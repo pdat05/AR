@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "octet", "titleVi": "Bài 1. Quy tắc octet",
+      "summaryVi": "Nguyên tử có xu hướng đạt 8 electron lớp ngoài cùng (H đạt 2 electron như He). Quét một thẻ ở chế độ Khám phá để xem lớp electron.",
+      "taskIds": [], "questionIds": ["Q01", "Q02"]
+    },
+    {
+      "id": "ionic", "titleVi": "Bài 2. Liên kết ion",
+      "summaryVi": "Kim loại nhường electron thành ion dương, phi kim nhận electron thành ion âm; các ion trái dấu hút nhau.",
+      "taskIds": ["T09"], "questionIds": ["Q03", "Q04"]
+    },
+    {
+      "id": "covalent", "titleVi": "Bài 3. Liên kết cộng hóa trị",
+      "summaryVi": "Các nguyên tử góp chung electron. Liên kết đơn có 1σ, liên kết đôi có 1σ và 1π, liên kết ba có 1σ và 2π.",
+      "taskIds": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T10", "T11"], "questionIds": ["Q05", "Q06", "Q07", "Q08"]
+    },
+    {
+      "id": "hbond", "titleVi": "Bài 4. Liên kết hydrogen",
+      "summaryVi": "H gắn với N, O hoặc F bị hút bởi cặp electron riêng của N, O, F ở phân tử khác.",
+      "taskIds": ["T12"], "questionIds": ["Q09", "Q10"]
+    }
+  ],
+  "tasks": [
+    {
+      "taskId": "T01", "lesson": "covalent", "promptVi": "Ghép phân tử có một liên kết đơn phân cực.",
+      "acceptedIds": ["HCl"],
+      "hintsVi": ["Liên kết phân cực nối hai nguyên tử có độ âm điện khác nhau.", "Cần 2 nguyên tử khác nhau.", "Dùng thẻ H và thẻ Cl."]
+    },
+    {
+      "taskId": "T02", "lesson": "covalent", "promptVi": "Ghép phân tử có liên kết đôi.",
+      "acceptedIds": ["O2", "CO2", "C2H4"],
+      "hintsVi": ["Liên kết đôi gồm 2 cặp electron dùng chung.", "Phân tử đơn giản nhất chỉ cần 2 nguyên tử cùng loại.", "Dùng 2 thẻ O, hoặc C ở giữa 2 thẻ O."]
+    },
+    {
+      "taskId": "T03", "lesson": "covalent", "promptVi": "Ghép phân tử có liên kết ba.",
+      "acceptedIds": ["N2", "C2H2", "CO"],
+      "hintsVi": ["Liên kết ba gồm 3 cặp electron dùng chung.", "Phân tử đơn giản nhất chỉ cần 2 nguyên tử.", "Dùng 2 thẻ N."]
+    },
+    {
+      "taskId": "T04", "lesson": "covalent", "promptVi": "Ghép phân tử có 2 cặp electron riêng ở nguyên tử trung tâm.",
+      "acceptedIds": ["H2O"],
+      "hintsVi": ["Nguyên tử trung tâm có 6 electron hóa trị, dùng 2 electron để liên kết.", "Cần 3 nguyên tử: 1 trung tâm và 2 H.", "Dùng thẻ O ở giữa 2 thẻ H."]
+    },
+    {
+      "taskId": "T05", "lesson": "covalent", "promptVi": "Ghép phân tử có 4 liên kết σ và không có liên kết π.",
+      "acceptedIds": ["CH4"],
+      "hintsVi": ["Mỗi liên kết đơn là một liên kết σ.", "Cần 1 nguyên tử trung tâm và 4 nguyên tử H.", "Dùng thẻ C ở giữa 4 thẻ H."]
+    },
+    {
+      "taskId": "T06", "lesson": "covalent", "promptVi": "Ghép phân tử có liên kết cho–nhận.",
+      "acceptedIds": ["CO"],
+      "hintsVi": ["Trong liên kết cho–nhận, cặp electron dùng chung chỉ do một nguyên tử đưa ra.", "Phân tử này chỉ có 2 nguyên tử khác nhau.", "Dùng thẻ C và thẻ O."]
+    },
+    {
+      "taskId": "T07", "lesson": "covalent", "promptVi": "Ghép phân tử có 3 liên kết σ và 2 liên kết π.",
+      "acceptedIds": ["C2H2"],
+      "hintsVi": ["Liên kết ba có 1σ và 2π, mỗi liên kết đơn có 1σ.", "Cần 4 nguyên tử: 2 C và 2 H.", "Xếp thẳng hàng H – C – C – H."]
+    },
+    {
+      "taskId": "T08", "lesson": "covalent", "promptVi": "Ghép đơn chất có 6 cặp electron riêng.",
+      "acceptedIds": ["Cl2"],
+      "hintsVi": ["Đơn chất gồm các nguyên tử cùng một nguyên tố.", "Mỗi nguyên tử có 3 cặp electron riêng, 7 electron hóa trị.", "Dùng 2 thẻ Cl."]
+    },
+    {
+      "taskId": "T09", "lesson": "ionic", "promptVi": "Ghép hợp chất ion trong đó một O nhận electron từ 2 nguyên tử kim loại.",
+      "acceptedIds": ["Na2O"],
+      "hintsVi": ["O cần nhận 2 electron để thành O²⁻.", "Mỗi nguyên tử kim loại chỉ nhường 1 electron, nên cần 2 nguyên tử.", "Dùng thẻ O ở giữa 2 thẻ Na."]
+    },
+    {
+      "taskId": "T10", "lesson": "covalent", "promptVi": "Ghép ion có 4 liên kết σ, trong đó có 1 liên kết cho–nhận.",
+      "acceptedIds": ["NH4"],
+      "hintsVi": ["Nguyên tử trung tâm dùng cặp electron riêng để nhận thêm H⁺.", "Cần 1 N, 3 H và 1 H⁺.", "Dùng thẻ N ở giữa 3 thẻ H và thẻ H⁺."]
+    },
+    {
+      "taskId": "T11", "lesson": "covalent", "promptVi": "Ghép phân tử có 1 liên kết đôi C=C bằng cách ghép dần.", "requiresAssemblyLock": true,
+      "acceptedIds": ["C2H4"],
+      "hintsVi": ["Mỗi C tạo 4 liên kết: 2 với H và 2 với C còn lại.", "Cần 2 C và 4 H. Ghép từng mảnh CH₂, giữ yên 1 giây để khóa.", "Đặt C-A với 2 thẻ H, chờ khóa, nhả H; làm tương tự với C-B rồi đặt hai thẻ C cạnh nhau."]
+    },
+    {
+      "taskId": "T12", "lesson": "hbond", "promptVi": "Đặt hai thẻ phân tử để tạo liên kết hydrogen.", "usesMoleculeCards": true,
+      "acceptedIds": ["HB-01", "HB-02", "HB-03"],
+      "hintsVi": ["Liên kết hydrogen cần H gắn với N, O hoặc F.", "Một phân tử cho H, phân tử kia có cặp electron riêng trên N, O hoặc F.", "Dùng 2 thẻ H₂O, hoặc thẻ H₂O với thẻ NH₃ hay HF."]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01", "lesson": "octet", "level": "biet",
+      "promptVi": "Theo quy tắc octet, khi tạo liên kết, nguyên tử các nguyên tố nhóm A có xu hướng đạt bao nhiêu electron ở lớp ngoài cùng?",
+      "options": ["2 electron", "6 electron", "8 electron", "18 electron"], "answer": 2,
+      "explanationVi": "Nguyên tử có xu hướng đạt cấu hình bền của khí hiếm với 8 electron lớp ngoài cùng (H là ngoại lệ, đạt 2)."
+    },
+    {
+      "id": "Q02", "lesson": "octet", "level": "hieu",
+      "promptVi": "Vì sao trong phân tử H₂, mỗi nguyên tử H chỉ cần 2 electron?",
+      "options": ["Vì H là kim loại", "Vì H chỉ có lớp electron thứ nhất, 2 electron là đủ giống He", "Vì H có 2 proton", "Vì H không tạo được liên kết"], "answer": 1,
+      "explanationVi": "Lớp thứ nhất chứa tối đa 2 electron, nên H đạt cấu hình bền của He với 2 electron."
+    },
+    {
+      "id": "Q03", "lesson": "ionic", "level": "biet",
+      "promptVi": "Nguyên tử Na (Z = 11) tạo ion bằng cách nào?",
+      "options": ["Nhận 1 electron tạo Na⁻", "Nhường 1 electron tạo Na⁺", "Nhường 2 electron tạo Na²⁺", "Góp chung 1 electron"], "answer": 1,
+      "explanationVi": "Na có 1 electron lớp ngoài cùng (2, 8, 1), nhường đi để đạt cấu hình 2, 8 của Ne."
+    },
+    {
+      "id": "Q04", "lesson": "ionic", "level": "hieu",
+      "promptVi": "Trong tinh thể NaCl, mỗi ion Na⁺ được bao quanh trực tiếp bởi bao nhiêu ion Cl⁻?",
+      "options": ["2", "4", "6", "8"], "answer": 2,
+      "explanationVi": "Trong mạng lập phương của NaCl, mỗi ion có 6 ion trái dấu gần nhất theo 3 trục."
+    },
+    {
+      "id": "Q05", "lesson": "covalent", "level": "biet",
+      "promptVi": "Một liên kết ba gồm những liên kết nào?",
+      "options": ["3 liên kết σ", "2 liên kết σ và 1 liên kết π", "1 liên kết σ và 2 liên kết π", "3 liên kết π"], "answer": 2,
+      "explanationVi": "Liên kết bội luôn có đúng 1 liên kết σ, phần còn lại là liên kết π."
+    },
+    {
+      "id": "Q06", "lesson": "covalent", "level": "hieu",
+      "promptVi": "Phân tử nào sau đây có liên kết cộng hóa trị không phân cực?",
+      "options": ["HCl", "H₂O", "NH₃", "N₂"], "answer": 3,
+      "explanationVi": "Trong N₂ hai nguyên tử giống nhau nên Δχ = 0, cặp electron dùng chung không lệch về phía nào."
+    },
+    {
+      "id": "Q07", "lesson": "covalent", "level": "hieu",
+      "promptVi": "Phân tử C₂H₄ có bao nhiêu liên kết σ và liên kết π?",
+      "options": ["4σ và 2π", "5σ và 1π", "6σ và 0π", "4σ và 1π"], "answer": 1,
+      "explanationVi": "4 liên kết C–H và 1 liên kết σ trong C=C cho 5σ; liên kết đôi C=C có thêm 1π."
+    },
+    {
+      "id": "Q08", "lesson": "covalent", "level": "vandung",
+      "promptVi": "Trong ion NH₄⁺, liên kết cho–nhận được tạo thành như thế nào?",
+      "options": ["H⁺ cho N một cặp electron", "N dùng cặp electron riêng của mình góp chung với H⁺", "N nhường 1 electron cho H⁺", "Hai nguyên tử H góp chung electron"], "answer": 1,
+      "explanationVi": "N trong NH₃ còn 1 cặp electron riêng; H⁺ không có electron nên nhận cặp này, tạo liên kết cho–nhận N → H⁺."
+    },
+    {
+      "id": "Q09", "lesson": "hbond", "level": "biet",
+      "promptVi": "Liên kết hydrogen hình thành khi nguyên tử H liên kết trực tiếp với nguyên tử nào?",
+      "options": ["C, Si, P", "N, O, F", "Na, K, Mg", "Cl, Br, I"], "answer": 1,
+      "explanationVi": "N, O, F có độ âm điện lớn và có cặp electron riêng, làm H mang điện dương rõ rệt."
+    },
+    {
+      "id": "Q10", "lesson": "hbond", "level": "vandung",
+      "promptVi": "Cặp phân tử nào sau đây KHÔNG tạo được liên kết hydrogen với nhau?",
+      "options": ["H₂O và H₂O", "H₂O và NH₃", "HF và H₂O", "CH₄ và CH₄"], "answer": 3,
+      "explanationVi": "H trong CH₄ gắn với C, độ âm điện của C nhỏ và C không có cặp electron riêng, nên không tạo liên kết hydrogen."
+    }
+  ]
+}

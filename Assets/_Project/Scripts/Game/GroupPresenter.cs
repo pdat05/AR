@@ -1,0 +1,113 @@
+using System.Collections.Generic;
+using MoleculeAR.AR;
+using MoleculeAR.Core;
+using MoleculeAR.View;
+using UnityEngine;
+
+namespace MoleculeAR.Game
+{
+    /// <summary>
+    /// Mô hình hoàn chỉnh của một nhóm thẻ hợp lệ: đặt ở trung điểm các thẻ, cao hơn mặt thẻ 8 cm,
+    /// xoay theo yaw của thẻ trung tâm (mục 8.5), phát hiệu ứng khi vừa ghép.
+    /// </summary>
+    public sealed class GroupPresenter
+    {
+        readonly GameObject _root;
+        readonly MoleculeRenderer _renderer;
+        readonly BondAnimator _animator;
+        readonly YawTracker _yaw = new YawTracker();
+        readonly List<string> _cardIds = new List<string>();
+        string _moleculeId;
+        string _anchorId;
+        Vector3 _baseForward;
+        Vector3 _lastPosition;
+
+        public GroupPresenter(string key, Transform parent)
+        {
+            _root = new GameObject("Model " + key);
+            _root.transform.SetParent(parent, false);
+            _renderer = _root.AddComponent<MoleculeRenderer>();
+            _animator = _root.AddComponent<BondAnimator>();
+        }
+
+        public void Update(CardGroup group, ValidationResult stable, MoleculeDatabase db, CardRegistry registry)
+        {
+            _cardIds.Clear();
+            foreach (var n in group.Nodes) _cardIds.Add(n.CardId);
+            var anchor = registry.Get(group.AnchorNode.CardId);
+            var up = anchor != null ? anchor.Rotation * Vector3.up : Vector3.up;
+            var forward = anchor != null ? anchor.Rotation * Vector3.forward : Vector3.forward;
+
+            if (_moleculeId != stable.MoleculeId)
+            {
+                _moleculeId = stable.MoleculeId;
+                _anchorId = group.AnchorNode.CardId;
+                _baseForward = forward;
+                _yaw.SetBase(0f);
+                var cards = new List<(Element, Vector3)>();
+                foreach (var n in group.Nodes)
+                {
+                    var e = registry.Get(n.CardId);
+                    if (e != null) cards.Add((n.Element, e.Position + up * MoleculeRenderer.HoverHeight));
+                }
+                Place(group, up, forward);
+                var m = db.Molecule(_moleculeId);
+                if (m != null)
+                {
+                    _renderer.ShowMolecule(m);
+                    _animator.PlayMolecule(m, cards);
+                }
+                else
+                {
+                    var c = db.Ionic(_moleculeId);
+                    if (c != null)
+                    {
+                        _renderer.ShowIonic(c, db);
+                        _animator.PlayIonic(c, db, cards);
+                    }
+                }
+            }
+            else if (_anchorId != group.AnchorNode.CardId)
+            {
+                _anchorId = group.AnchorNode.CardId;
+                _baseForward = forward;
+                _yaw.SetBase(0f);
+            }
+            Place(group, up, forward);
+        }
+
+        void Place(CardGroup group, Vector3 up, Vector3 forward)
+        {
+            _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight;
+            _root.transform.position = _lastPosition;
+            var baseFwd = Vector3.ProjectOnPlane(_baseForward, up);
+            var curFwd = Vector3.ProjectOnPlane(forward, up);
+            float delta = baseFwd.sqrMagnitude > 1e-6f && curFwd.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(baseFwd, curFwd, up) : 0f;
+            float applied = _yaw.Update(delta);
+            var look = baseFwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(baseFwd.normalized, up) : Quaternion.identity;
+            _root.transform.rotation = Quaternion.AngleAxis(applied, up) * look;
+        }
+
+        public float SecondsSinceAnyCardLost(CardRegistry registry)
+        {
+            float worst = 0f;
+            foreach (var id in _cardIds)
+            {
+                var e = registry.Get(id);
+                if (e == null) continue;
+                worst = Mathf.Max(worst, registry.SecondsSinceLost(e));
+            }
+            // Nhóm tách ra mà không có thẻ nào mất: giải tán ngay.
+            return worst <= 0f ? float.MaxValue : worst;
+        }
+
+        public void SetAlpha(float a) => _renderer.SetAlpha(a);
+
+        public void Destroy()
+        {
+            _animator.Stop();
+            _renderer.Clear();
+            Object.Destroy(_root);
+        }
+    }
+}

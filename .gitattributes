@@ -1,0 +1,14 @@
+# Chuẩn hoá xuống dòng, hợp nhất file Unity theo văn bản
+* text=auto eol=lf
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.asset text eol=lf merge=unityyamlmerge
+*.cs text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+# Ảnh/font/pdf là nhị phân
+*.png binary
+*.jpg binary
+*.ttf binary
+*.pdf binary
+*.mind binary

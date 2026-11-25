@@ -1,0 +1,29 @@
+{
+    "name": "MoleculeAR.Editor",
+    "rootNamespace": "MoleculeAR.EditorTools",
+    "references": [
+        "MoleculeAR.Core",
+        "MoleculeAR.App",
+        "Unity.TextMeshPro",
+        "Unity.TextMeshPro.Editor",
+        "UnityEngine.UI",
+        "VuforiaScripts"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.ptc.vuforia.engine",
+            "expression": "10.0.0",
+            "define": "VUFORIA_ENGINE"
+        }
+    ],
+    "noEngineReferences": false
+}

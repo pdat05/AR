@@ -1,0 +1,443 @@
+using System.Collections.Generic;
+using System.Linq;
+using MoleculeAR.AR;
+using MoleculeAR.Core;
+using MoleculeAR.View;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace MoleculeAR.Game
+{
+    /// <summary>
+    /// Điều phối scene ARMain (mục 7.3): CardRegistry → ProximityGraph → AssemblyLock → MoleculeValidator
+    /// → ResultStabilizer → hiển thị theo chế độ (Khám phá, Ghép, Nhiệm vụ).
+    /// </summary>
+    public sealed class GameModeManager : MonoBehaviour
+    {
+        [Header("Chu kỳ và ngưỡng (mục 8.1)")]
+        public float TickSeconds = 0.1f;
+        public float ConnectThreshold = 0.085f;
+        public float DisconnectThreshold = 0.105f;
+        public float MoleculeCardThreshold = 0.11f;
+
+        [Header("Nguồn thẻ")]
+        [Tooltip("Dùng thẻ mô phỏng bằng chuột thay cho camera (tự bật khi chưa cài Vuforia)")]
+        public bool ForceSimulator;
+        public bool ShowDebugGraph;
+
+        public AppSession.Mode Mode { get; private set; }
+
+        MoleculeDatabase _db;
+        MoleculeValidator _validator;
+        CardRegistry _registry;
+        readonly ProximityGraph _graph = new ProximityGraph();
+        AssemblyLock _lock;
+        readonly ResultStabilizer _stabilizer = new ResultStabilizer();
+        float _nextTick;
+
+        // Kết quả chu kỳ gần nhất.
+        readonly List<(CardGroup Group, ValidationResult Raw, ValidationResult Stable)> _results = new List<(CardGroup, ValidationResult, ValidationResult)>();
+
+        // Hiển thị.
+        readonly Dictionary<string, GroupPresenter> _presenters = new Dictionary<string, GroupPresenter>();
+        readonly Dictionary<string, CardDecor> _decor = new Dictionary<string, CardDecor>();
+        HBondView _hbond;
+        CrystalBuilder _crystal;
+        Canvas _canvas;
+        FeedbackUI _feedback;
+        InfoPanel _info;
+        QuizManager _quiz;
+        Button _unlockButton;
+        TextMeshProUGUI _modeLabel, _debugText;
+        RectTransform _hudRoot;
+        Image _liveDot;
+        ModelViewControl _view;
+        DebugGraphView _debugView;
+        string _lastInfoId;
+        string _lastLoggedError;
+
+        void Awake()
+        {
+            Application.targetFrameRate = 30;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            _db = GameData.Db;
+            _validator = GameData.Validator;
+            _lock = new AssemblyLock(_validator) { MaxSimultaneousCards = CardCatalog.MaxSimultaneous };
+            _graph.ConnectThreshold = ConnectThreshold;
+            _graph.DisconnectThreshold = DisconnectThreshold;
+
+            _registry = CardRegistry.Instance != null ? CardRegistry.Instance : new GameObject("CardRegistry").AddComponent<CardRegistry>();
+            ViewFactory.Ensure();
+            SetupCardSource();
+            _lock.FragmentLocked += f => _feedback?.Toast(ValidationState.Incomplete, "Đã khóa mảnh",
+                $"{Elements.Symbol(f.Center)} giữ {f.Total} nguyên tử ảo. Nhả thẻ ra để dùng lại cho mảnh sau.", 2.5f);
+        }
+
+        void SetupCardSource()
+        {
+#if VUFORIA_ENGINE
+            // Dùng Vuforia khi đã có license key; chưa có key thì tự chuyển sang bàn mô phỏng để vẫn bấm Play được.
+            bool hasLicense = !string.IsNullOrEmpty(Vuforia.VuforiaConfiguration.Instance.Vuforia.LicenseKey);
+            bool vuforia = !ForceSimulator && hasLicense;
+            if (!ForceSimulator && !hasLicense)
+                Debug.LogWarning("[AR] Chưa có Vuforia license key nên dùng bàn mô phỏng. " +
+                                 "Lấy Basic key ở developer.vuforia.com, lưu vào vuforia_license.txt rồi chạy MoleculeAR ▸ Setup Project.");
+#else
+            bool vuforia = false;
+#endif
+            if (vuforia)
+            {
+                if (FindAnyObjectByType<VuforiaTargetSpawner>() == null) new GameObject("VuforiaTargets").AddComponent<VuforiaTargetSpawner>();
+            }
+            else if (FindAnyObjectByType<CardSimulator>() == null)
+            {
+                new GameObject("CardSimulator").AddComponent<CardSimulator>();
+            }
+        }
+
+        void Start()
+        {
+            BuildHud();
+            _hbond = new GameObject("HBondView").AddComponent<HBondView>();
+            _hbond.Hide();
+            _crystal = new GameObject("Crystal").AddComponent<CrystalBuilder>();
+            _debugView = new GameObject("DebugGraph").AddComponent<DebugGraphView>();
+            SetMode(AppSession.CurrentMode);
+        }
+
+        // ---------------- Giao diện chung ----------------
+
+        void BuildHud()
+        {
+            _canvas = UIFactory.CreateCanvas("HUD");
+            _hudRoot = UIFactory.Empty(_canvas.transform, "SafeRoot");
+            UIFactory.Anchor(_hudRoot, 0, 0, 1, 1);
+
+            // Thanh trên: nút đóng · nhãn chế độ (chấm xanh khi thấy thẻ) · Mở khóa · Đồ thị.
+            var top = UIFactory.Empty(_hudRoot, "TopBar");
+            UIFactory.Anchor(top, 0, 1, 1, 1);
+            top.pivot = new Vector2(0.5f, 1);
+            top.sizeDelta = new Vector2(-72, 130);
+            top.anchoredPosition = new Vector2(0, -60);
+            var th = UIFactory.Horizontal(top, 22, 0, false);
+            th.childForceExpandHeight = false;
+            UIFactory.RoundButton(top, "close", () => SceneManager.LoadScene("Menu"), 130);
+            var chipHolder = UIFactory.Empty(top, "ModeHolder");
+            var ch = UIFactory.Horizontal(chipHolder, 0, 0, false);
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.childForceExpandHeight = false;
+            UIFactory.Width(chipHolder, 0, 1);
+            UIFactory.Size(chipHolder, 130, 130);
+            var chip = UIFactory.Box(chipHolder, "ModeChip", new Color(1, 1, 1, 0.97f), 60);
+            UIFactory.Float(chip);
+            var chh = UIFactory.Horizontal(chip.rectTransform, 18, 0, false);
+            UIFactory.Pad(chh, 40, 44, 28, 28);
+            _liveDot = UIFactory.Icon(chip.rectTransform, "circle", 30, UIFactory.Text3);
+            _modeLabel = UIFactory.Label(chip.rectTransform, "", UIFactory.FontBody, Weight.Black, TextAlignmentOptions.Center);
+            _modeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            chip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _unlockButton = UIFactory.Button(top, "Mở khóa", () => { _lock.UnlockAll(); _crystal.Clear(); }, ButtonStyle.Yellow, UIFactory.FontSmall, 110);
+            UIFactory.Width(_unlockButton, 250);
+            var debug = UIFactory.RoundButton(top, "graph", () => ShowDebugGraph = !ShowDebugGraph, 130);
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+            debug.gameObject.SetActive(false); // màn hình debug chỉ bật bằng cờ build (A-403)
+#endif
+
+            // Cột dưới đáy: phản hồi + bảng thông tin.
+            var bottom = UIFactory.Empty(_hudRoot, "Bottom");
+            UIFactory.Anchor(bottom, 0, 0, 1, 0);
+            bottom.pivot = new Vector2(0.5f, 0);
+            bottom.offsetMin = new Vector2(36, 50);
+            bottom.offsetMax = new Vector2(-36, 50);
+            var bv = UIFactory.Vertical(bottom, 26, 0, false, TextAnchor.LowerCenter);
+            bottom.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _feedback = FeedbackUI.Create(bottom);
+            _info = InfoPanel.Create(bottom);
+
+            _debugText = UIFactory.Label(_hudRoot, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
+            _debugText.outlineWidth = 0.2f;
+            _debugText.outlineColor = new Color32(0, 0, 0, 200);
+            UIFactory.Anchor(_debugText.rectTransform, 0, 0.62f, 1, 0.86f, 40);
+
+            _view = gameObject.AddComponent<ModelViewControl>(); // vuốt để xoay, chụm để phóng to
+        }
+
+        public void SetMode(AppSession.Mode mode)
+        {
+            Mode = mode;
+            _modeLabel.text = mode == AppSession.Mode.Explore ? "Khám phá" : mode == AppSession.Mode.Assemble ? "Ghép thẻ" : "Nhiệm vụ";
+            if (mode == AppSession.Mode.Mission && _quiz == null)
+            {
+                _quiz = gameObject.AddComponent<QuizManager>();
+                _quiz.Init(_db, _hudRoot, _feedback, AppSession.LessonId, 220);
+                _quiz.TaskStarted += _ => { _lock.UnlockAll(); _crystal.Clear(); };
+            }
+            _info.Hide();
+            ClearAllViews();
+        }
+
+        void ClearAllViews()
+        {
+            foreach (var p in _presenters.Values) p.Destroy();
+            _presenters.Clear();
+            foreach (var d in _decor.Values) d.Destroy();
+            _decor.Clear();
+            _hbond.Hide();
+            _crystal.Clear();
+            _stabilizer.Clear();
+            _lock.UnlockAll();
+        }
+
+        // ---------------- Vòng lặp ----------------
+
+        void Update()
+        {
+            if (Time.time >= _nextTick)
+            {
+                _nextTick = Time.time + TickSeconds;
+                Tick();
+            }
+            UpdateViews();
+        }
+
+        void Tick()
+        {
+            float now = Time.time;
+            _results.Clear();
+            if (Mode == AppSession.Mode.Explore) return;
+
+            var nodes = _registry.AtomNodes();
+            var groups = _graph.Build(nodes);
+            var visibleIds = nodes.Where(n => n.IsVisible).Select(n => n.CardId).ToList();
+            _lock.Enabled = true;
+            _lock.Update(groups, visibleIds, now);
+            foreach (var g in groups)
+            {
+                var raw = _validator.Validate(_lock.Augment(g));
+                var stable = _stabilizer.Push(g.Key, raw, now);
+                _results.Add((g, raw, stable));
+            }
+            _stabilizer.Sweep(now);
+        }
+
+        void UpdateViews()
+        {
+            switch (Mode)
+            {
+                case AppSession.Mode.Explore: UpdateExplore(); break;
+                default: UpdateAssemble(); break;
+            }
+            UpdateMoleculeCards();
+            UpdateDebug();
+            _unlockButton.gameObject.SetActive(Mode != AppSession.Mode.Explore && (_lock.Locks.Count > 0 || _crystal.IsShown));
+            _liveDot.color = _registry.TrackedCount() > 0 ? UIFactory.Green : UIFactory.Text3;
+        }
+
+        // ---------------- Khám phá ----------------
+
+        void UpdateExplore()
+        {
+            var seen = new HashSet<string>();
+            CardRegistry.Entry newest = null;
+            foreach (var e in _registry.Entries)
+            {
+                if (e.IsMoleculeCard || e.Node == null || !e.Tracked) continue;
+                seen.Add(e.CardId);
+                var d = Decor(e.CardId);
+                d.ShowShells(e.Element);
+                d.Place(e.Position, e.Rotation);
+                if (newest == null || string.CompareOrdinal(e.CardId, newest.CardId) < 0) newest = e;
+            }
+            RemoveDecorExcept(seen);
+            if (newest != null)
+            {
+                var info = Elements.Info(newest.Element);
+                _feedback.ShowExplore($"{info.Symbol} · {info.NameVi}", FeedbackText.ExploreMessage(newest.Element));
+                if (_lastInfoId != "explore:" + newest.Element)
+                {
+                    _lastInfoId = "explore:" + newest.Element;
+                    _info.ShowText($"{info.Symbol}  <size=60%><color=#9DB0C8>{info.NameVi}</color></size>",
+                        $"<b>Lớp electron:</b> {string.Join(", ", info.Shells)}\n<b>Electron hóa trị:</b> {info.ValenceElectrons}\n" +
+                        $"<b>Độ âm điện:</b> {info.Electronegativity:0.00}\n".Replace('.', ',') +
+                        (info.IsMetal ? "Kim loại: dễ nhường electron, tạo ion dương." : $"Cần thêm {info.OctetTarget - info.ValenceElectrons} electron để đạt octet."));
+                }
+            }
+            else
+            {
+                _feedback.Show(ValidationState.Idle, "Khám phá", "Hướng camera vào một thẻ nguyên tử để xem lớp electron.");
+            }
+        }
+
+        // ---------------- Ghép và Nhiệm vụ ----------------
+
+        void UpdateAssemble()
+        {
+            var activeKeys = new HashSet<string>();
+            var decorated = new HashSet<string>();
+            (CardGroup Group, ValidationResult Stable)? primary = null;
+
+            foreach (var (group, raw, stable) in _results)
+            {
+                var shown = stable ?? raw;
+                bool showModel = stable != null && stable.State == ValidationState.Valid;
+                if (showModel)
+                {
+                    activeKeys.Add(group.Key);
+                    if (!_presenters.TryGetValue(group.Key, out var p))
+                    {
+                        p = new GroupPresenter(group.Key, transform);
+                        _presenters[group.Key] = p;
+                    }
+                    p.Update(group, stable, _db, _registry);
+                }
+                // Thẻ không thuộc mô hình hoàn chỉnh: nguyên tử nổi trên thẻ và khung màu theo trạng thái.
+                foreach (var n in group.Nodes)
+                {
+                    var e = _registry.Get(n.CardId);
+                    if (e == null) continue;
+                    decorated.Add(n.CardId);
+                    var d = Decor(n.CardId);
+                    d.ShowAtom(n.Element, !showModel);
+                    d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
+                    d.SetLocked(_lock.GetLock(n.CardId));
+                    d.Place(e.Position, e.Rotation);
+                }
+                if (group.Nodes.Count > 1 && (primary == null || group.Nodes.Count > primary.Value.Group.Nodes.Count))
+                    primary = (group, shown);
+
+                if (stable != null && Mode == AppSession.Mode.Mission) _quiz.Observe(stable);
+                LogErrorOnce(stable);
+            }
+            RemoveDecorExcept(decorated);
+
+            // Mô hình có thẻ vừa mất: mờ dần tới 2 giây rồi giải tán (mục 8.6).
+            bool anyLost = false;
+            foreach (var key in _presenters.Keys.ToList())
+            {
+                if (activeKeys.Contains(key)) continue;
+                var p = _presenters[key];
+                float lost = p.SecondsSinceAnyCardLost(_registry);
+                var stage = LostCardPolicy.Stage(lost);
+                if (stage == LostCardStage.Fading) { p.SetAlpha(0.35f); anyLost = true; }
+                else if (stage == LostCardStage.Holding) { /* giữ nguyên */ }
+                else { p.Destroy(); _presenters.Remove(key); }
+            }
+            foreach (var key in activeKeys) _presenters[key].SetAlpha(1f);
+
+            // Phản hồi và bảng thông tin theo nhóm lớn nhất.
+            if (anyLost && primary == null) _feedback.ShowLost();
+            else if (primary != null && primary.Value.Stable != null) _feedback.Show(primary.Value.Stable, _db);
+            else if (Mode == AppSession.Mode.Mission && _quiz?.CurrentTask != null)
+                _feedback.Show(ValidationState.Idle, "Nhiệm vụ", "Đặt các thẻ lại gần nhau để ghép theo đề bài.");
+            else _feedback.Show(ValidationState.Idle, FeedbackText.Title(ValidationState.Idle), FeedbackText.WaitCards);
+
+            UpdateInfo(primary?.Stable);
+            _feedback.SetStatus($"Đang thấy {_registry.TrackedCount()}/{CardCatalog.MaxSimultaneous} thẻ" +
+                (_lock.Locks.Count > 0 ? " · Mảnh đã khóa: " + string.Join(", ", _lock.Locks.Values) : ""));
+            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * 0.12f;
+        }
+
+        void UpdateInfo(ValidationResult r)
+        {
+            string id = r != null && r.State == ValidationState.Valid ? r.MoleculeId : null;
+            if (id == _lastInfoId) return;
+            _lastInfoId = id;
+            if (id == null) { _info.Hide(); return; }
+            var m = _db.Molecule(id);
+            if (m != null) { _info.ShowMolecule(m); return; }
+            var c = _db.Ionic(id);
+            if (c != null) _info.ShowIonic(c, _db, () => _crystal.Build(_db));
+        }
+
+        void LogErrorOnce(ValidationResult r)
+        {
+            if (r == null) return;
+            if (r.State != ValidationState.WrongStructure && r.State != ValidationState.OverBonded && r.State != ValidationState.Unsupported) return;
+            if (r.StableKey == _lastLoggedError) return;
+            _lastLoggedError = r.StableKey;
+            ResultLogger.LogError(Mode.ToString(), r, _quiz?.CurrentTask?.TaskId);
+        }
+
+        // ---------------- Thẻ phân tử (liên kết hydrogen) ----------------
+
+        void UpdateMoleculeCards()
+        {
+            if (Mode == AppSession.Mode.Explore) { _hbond.Hide(); return; }
+            var cards = _registry.VisibleMoleculeCards();
+            CardRegistry.Entry a = null, b = null;
+            float best = MoleculeCardThreshold;
+            for (int i = 0; i < cards.Count; i++)
+            for (int j = i + 1; j < cards.Count; j++)
+            {
+                float d = Vector3.Distance(cards[i].Position, cards[j].Position);
+                if (d < best) { best = d; a = cards[i]; b = cards[j]; }
+            }
+            var paired = new HashSet<string>();
+            if (a != null)
+            {
+                var pair = _db.FindHBondPair(a.MoleculeId, b.MoleculeId);
+                var up = a.Rotation * Vector3.up;
+                _hbond.Show(_db.Molecule(a.MoleculeId), a.Position, _db.Molecule(b.MoleculeId), b.Position, pair, up);
+                paired.Add(a.CardId); paired.Add(b.CardId);
+                if (Mode == AppSession.Mode.Mission) _quiz.ObservePair(pair?.Id);
+                if (Mode == AppSession.Mode.Assemble && pair != null)
+                    _feedback.Show(pair.HasBond ? ValidationState.Valid : ValidationState.Unsupported,
+                        pair.HasBond ? $"Có liên kết hydrogen ({pair.Id})" : $"Không có liên kết hydrogen ({pair.Id})", pair.ExplanationVi);
+            }
+            else _hbond.Hide();
+
+            // Thẻ phân tử đứng riêng: hiện mô hình phân tử của nó.
+            foreach (var c in cards)
+            {
+                if (paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
+                var d = Decor(c.CardId);
+                d.ShowMolecule(_db.Molecule(c.MoleculeId));
+                d.Place(c.Position, c.Rotation);
+            }
+        }
+
+        // ---------------- Màn hình debug (A-403) ----------------
+
+        void UpdateDebug()
+        {
+            _debugView.gameObject.SetActive(ShowDebugGraph);
+            _debugText.gameObject.SetActive(ShowDebugGraph);
+            if (!ShowDebugGraph) return;
+            _debugView.Draw(_results.Select(r => r.Group));
+            float fps = 1f / Mathf.Max(1e-3f, Time.smoothDeltaTime);
+            _debugText.text = $"FPS {fps:0} · nối {_graph.ConnectThreshold * 100:0.0} cm / tách {_graph.DisconnectThreshold * 100:0.0} cm · " +
+                              $"đổi cạnh {_graph.LastEdgeChanges} · đổi kết quả {_stabilizer.ShownChanges}\n" +
+                              string.Join("\n", _results.Select(r => _validator.Describe(r.Raw)));
+        }
+
+        // ---------------- Tiện ích ----------------
+
+        CardDecor Decor(string cardId)
+        {
+            if (!_decor.TryGetValue(cardId, out var d)) _decor[cardId] = d = new CardDecor(cardId, transform);
+            return d;
+        }
+
+        void RemoveDecorExcept(HashSet<string> keep)
+        {
+            foreach (var key in _decor.Keys.ToList())
+            {
+                if (keep.Contains(key) || key.StartsWith("M-")) continue;
+                _decor[key].Destroy();
+                _decor.Remove(key);
+            }
+            // Thẻ phân tử không còn thấy.
+            var visibleMol = new HashSet<string>(_registry.VisibleMoleculeCards().Select(c => c.CardId));
+            foreach (var key in _decor.Keys.Where(k => k.StartsWith("M-") && !visibleMol.Contains(k)).ToList())
+            {
+                _decor[key].Destroy();
+                _decor.Remove(key);
+            }
+        }
+
+        /// <summary>Thí nghiệm TR-2: bật/tắt hai ngưỡng.</summary>
+        public void SetHysteresis(bool on) => _graph.DisconnectThreshold = on ? DisconnectThreshold : ConnectThreshold;
+    }
+}

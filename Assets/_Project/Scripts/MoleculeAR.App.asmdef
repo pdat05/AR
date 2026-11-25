@@ -1,0 +1,31 @@
+{
+    "name": "MoleculeAR.App",
+    "rootNamespace": "MoleculeAR",
+    "references": [
+        "MoleculeAR.Core",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "VuforiaScripts"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.ptc.vuforia.engine",
+            "expression": "10.0.0",
+            "define": "VUFORIA_ENGINE"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

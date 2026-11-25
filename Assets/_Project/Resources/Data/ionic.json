@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "unit": "angstrom",
+  "ions": [
+    { "id": "Na+", "label": "Na⁺", "el": "Na", "charge": 1, "radius": 1.02, "shells": [2, 8], "equationVi": "Na → Na⁺ + 1e" },
+    { "id": "Mg2+", "label": "Mg²⁺", "el": "Mg", "charge": 2, "radius": 0.72, "shells": [2, 8], "equationVi": "Mg → Mg²⁺ + 2e" },
+    { "id": "Cl-", "label": "Cl⁻", "el": "Cl", "charge": -1, "radius": 1.81, "shells": [2, 8, 8], "equationVi": "Cl + 1e → Cl⁻" },
+    { "id": "O2-", "label": "O²⁻", "el": "O", "charge": -2, "radius": 1.40, "shells": [2, 8], "equationVi": "O + 2e → O²⁻" }
+  ],
+  "compounds": [
+    {
+      "id": "NaCl", "code": "IF-01", "formula": "NaCl", "nameVi": "Sodium chloride",
+      "ions": [ { "ion": "Na+", "x": -1.415 }, { "ion": "Cl-", "x": 1.415 } ],
+      "links": [ [0, 1] ],
+      "transfers": [ { "from": 0, "to": 1, "electrons": 1 } ],
+      "transferVi": "Na nhường 1 electron cho Cl", "deltaChi": 2.23,
+      "noteVi": "Sơ đồ ion. Thực tế NaCl tồn tại dạng tinh thể."
+    },
+    {
+      "id": "Na2O", "code": "IF-02", "formula": "Na₂O", "nameVi": "Sodium oxide",
+      "ions": [ { "ion": "O2-", "x": 0.0 }, { "ion": "Na+", "x": -2.420 }, { "ion": "Na+", "x": 2.420 } ],
+      "links": [ [0, 1], [0, 2] ],
+      "transfers": [ { "from": 1, "to": 0, "electrons": 1 }, { "from": 2, "to": 0, "electrons": 1 } ],
+      "transferVi": "mỗi Na nhường 1 electron cho O", "deltaChi": 2.51,
+      "noteVi": "Sơ đồ ion, không phải phân tử rời."
+    },
+    {
+      "id": "MgO", "code": "IF-03", "formula": "MgO", "nameVi": "Magnesium oxide",
+      "ions": [ { "ion": "Mg2+", "x": -1.060 }, { "ion": "O2-", "x": 1.060 } ],
+      "links": [ [0, 1] ],
+      "transfers": [ { "from": 0, "to": 1, "electrons": 2 } ],
+      "transferVi": "Mg nhường 2 electron cho O", "deltaChi": 2.13,
+      "noteVi": "Sơ đồ ion, không phải phân tử rời."
+    },
+    {
+      "id": "MgCl2", "code": "IF-04", "formula": "MgCl₂", "nameVi": "Magnesium chloride",
+      "ions": [ { "ion": "Mg2+", "x": 0.0 }, { "ion": "Cl-", "x": -2.530 }, { "ion": "Cl-", "x": 2.530 } ],
+      "links": [ [0, 1], [0, 2] ],
+      "transfers": [ { "from": 0, "to": 1, "electrons": 1 }, { "from": 0, "to": 2, "electrons": 1 } ],
+      "transferVi": "Mg nhường cho mỗi Cl 1 electron", "deltaChi": 1.85,
+      "noteVi": "Sơ đồ ion, không phải phân tử rời."
+    }
+  ],
+  "crystal": { "id": "CR-01", "step": 2.82, "halfExtent": 1, "evenIon": "Cl-", "oddIon": "Na+" }
+}

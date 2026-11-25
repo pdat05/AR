@@ -1,0 +1,307 @@
+using System.Collections.Generic;
+using MoleculeAR.AR;
+using MoleculeAR.Core;
+using UnityEngine;
+
+namespace MoleculeAR.View
+{
+    /// <summary>
+    /// Sinh mô hình từ dữ liệu JSON (mục 4): phân tử (MO), sơ đồ ion (IF), ion đơn (IO), nguyên tử nổi (AT),
+    /// nguyên tử có lớp electron (BR). Gốc mô hình có scale theo tỉ lệ (1 Å = 0,03 m với phân tử),
+    /// mọi con dùng tọa độ Å.
+    /// </summary>
+    public sealed class MoleculeRenderer : MonoBehaviour
+    {
+        public const float MoleculeScale = 0.03f;
+        public const float IonicScale = 0.02f;
+        public const float CrystalScale = 0.015f;
+        public const float IonDisplayFactor = 0.6f;
+        /// <summary>Mô hình nổi cao hơn mặt thẻ 8 cm (mục 4.2).</summary>
+        public const float HoverHeight = 0.08f;
+
+        public bool ShowLonePairs = true;
+        public bool ShowPartialCharges = true;
+        public bool ShowDativeArrows = true;
+
+        /// <summary>Góc xoay và mức phóng to do người dùng vuốt/chụm (ModelViewControl), áp cho mọi mô hình.</summary>
+        public static Quaternion UserRotation = Quaternion.identity;
+        public static float UserZoom = 1f;
+        /// <summary>Tắt với mô hình cần giữ hướng cố định (cặp liên kết hydrogen).</summary>
+        public bool ApplyUserView = true;
+        float _baseScale = MoleculeScale;
+
+        void SetScale(float s) { _baseScale = s; Content.localScale = Vector3.one * s; }
+
+        void LateUpdate()
+        {
+            if (_content == null || !ApplyUserView) return;
+            _content.localRotation = UserRotation;
+            _content.localScale = Vector3.one * (_baseScale * UserZoom);
+        }
+
+        public string CurrentId { get; private set; }
+        public readonly List<AtomView> Atoms = new List<AtomView>();
+        public readonly List<BondView> Bonds = new List<BondView>();
+        public readonly List<ElectronDot> LonePairDots = new List<ElectronDot>();
+
+        Transform _content;
+        float _alpha = 1f;
+
+        Transform Content
+        {
+            get
+            {
+                if (_content == null)
+                {
+                    _content = new GameObject("Content").transform;
+                    _content.SetParent(transform, false);
+                }
+                return _content;
+            }
+        }
+
+        ViewFactory F => ViewFactory.Ensure();
+
+        public void Clear()
+        {
+            if (_content != null) F.ReleaseTree(_content);
+            Atoms.Clear();
+            Bonds.Clear();
+            LonePairDots.Clear();
+            CurrentId = null;
+            _alpha = 1f;
+        }
+
+        // ---------------- Phân tử ----------------
+
+        public void ShowMolecule(MoleculeData m, float scale = MoleculeScale)
+        {
+            if (CurrentId == m.Id) return;
+            Clear();
+            CurrentId = m.Id;
+            SetScale(scale);
+
+            foreach (var a in m.Atoms)
+            {
+                var v = F.Atom(Content);
+                v.Setup(a.El, Elements.Info(a.El).DisplayRadius);
+                v.transform.localPosition = a.Pos.ToUnity();
+                Atoms.Add(v);
+            }
+
+            var hint = PlaneHint(m);
+            foreach (var b in m.Bonds)
+            {
+                var bond = F.Bond(Content);
+                bond.Setup(m.Atoms[b.A].Pos.ToUnity(), m.Atoms[b.B].Pos.ToUnity(), b.Order,
+                    Elements.Info(m.Atoms[b.A].El).ColorHex.ToColor(), Elements.Info(m.Atoms[b.B].El).ColorHex.ToColor(), hint);
+                Bonds.Add(bond);
+
+                if (b.Dative && ShowDativeArrows && b.Donor >= 0)
+                {
+                    int acc = b.Donor == b.A ? b.B : b.A;
+                    var arrow = F.Arrow(Content);
+                    var side = Vector3.Cross((m.Atoms[acc].Pos - m.Atoms[b.Donor].Pos).ToUnity().normalized, hint).normalized * 0.32f;
+                    if (side.sqrMagnitude < 1e-4f) side = Vector3.up * 0.32f;
+                    arrow.Setup(m.Atoms[b.Donor].Pos.ToUnity(), m.Atoms[acc].Pos.ToUnity(),
+                        Elements.Info(m.Atoms[b.Donor].El).DisplayRadius, Elements.Info(m.Atoms[acc].El).DisplayRadius, side);
+                }
+            }
+
+            if (ShowLonePairs) BuildLonePairs(m);
+            if (ShowPartialCharges && m.BondPolarity == BondPolarity.Polar) BuildPartialCharges(m);
+            if (m.Charge != 0)
+            {
+                var label = F.Charge(Content);
+                label.Setup("[" + m.Formula + "]", Vector3.up * (MaxExtent(m) + 0.7f), ChargeLabel.Positive);
+            }
+        }
+
+        /// <summary>
+        /// Hướng xếp các trụ của liên kết bội. Phân tử thẳng nằm trên trục X và C₂H₄ nằm trong mặt XY,
+        /// nên dùng trục Y: các trụ nằm trong mặt phẳng phân tử.
+        /// </summary>
+        static Vector3 PlaneHint(MoleculeData m) => Vector3.up;
+
+        static float MaxExtent(MoleculeData m)
+        {
+            float r = 0f;
+            foreach (var a in m.Atoms) r = Mathf.Max(r, a.Pos.ToUnity().magnitude + Elements.Info(a.El).DisplayRadius);
+            return r;
+        }
+
+        /// <summary>Cặp electron riêng: hai chấm đặt ngoài nguyên tử, hướng ra xa các liên kết (B-503).</summary>
+        void BuildLonePairs(MoleculeData m)
+        {
+            for (int i = 0; i < m.Atoms.Count; i++)
+            {
+                int pairs = m.Atoms[i].LonePairs;
+                if (pairs == 0) continue;
+                var center = m.Atoms[i].Pos.ToUnity();
+                var bondDirs = new List<Vector3>();
+                foreach (var b in m.Bonds)
+                {
+                    if (b.A != i && b.B != i) continue;
+                    int other = b.A == i ? b.B : b.A;
+                    bondDirs.Add((m.Atoms[other].Pos.ToUnity() - center).normalized);
+                }
+                foreach (var dir in LonePairDirections(bondDirs, pairs))
+                {
+                    float r = Elements.Info(m.Atoms[i].El).DisplayRadius + 0.14f;
+                    var perp = Vector3.Cross(dir, Mathf.Abs(dir.y) < 0.9f ? Vector3.up : Vector3.right).normalized * 0.07f;
+                    foreach (var s in new[] { -1f, 1f })
+                    {
+                        var dot = F.Dot(Content);
+                        dot.Setup(center + dir * r + perp * s, ElectronDot.Default);
+                        LonePairDots.Add(dot);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Hướng các cặp riêng: phân bố đều quanh nguyên tử, tránh hướng liên kết.</summary>
+        public static List<Vector3> LonePairDirections(List<Vector3> bondDirs, int pairs)
+        {
+            var result = new List<Vector3>();
+            var sum = Vector3.zero;
+            foreach (var d in bondDirs) sum += d;
+            Vector3 away = sum.sqrMagnitude > 1e-4f ? -sum.normalized : (bondDirs.Count > 0 ? Vector3.Cross(bondDirs[0], Vector3.forward).normalized : Vector3.up);
+            if (away.sqrMagnitude < 1e-4f) away = Vector3.up;
+
+            if (pairs == 1) { result.Add(away); return result; }
+
+            // Trục để xoay: vuông góc với "away" và với liên kết đầu tiên.
+            Vector3 axis = bondDirs.Count > 0 ? Vector3.Cross(away, bondDirs[0]) : Vector3.Cross(away, Vector3.right);
+            if (axis.sqrMagnitude < 1e-4f) axis = Vector3.Cross(away, Vector3.up);
+            if (axis.sqrMagnitude < 1e-4f) axis = Vector3.forward;
+            axis.Normalize();
+
+            if (bondDirs.Count == 1)
+            {
+                // Nguyên tử đầu mút (Cl trong HCl, O trong CO₂...): xếp các cặp trên nón quanh trục ngược liên kết.
+                var back = -bondDirs[0];
+                var perp = Vector3.Cross(back, Mathf.Abs(back.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+                for (int k = 0; k < pairs; k++)
+                {
+                    var spin = Quaternion.AngleAxis(k * 360f / pairs, back) * perp;
+                    result.Add((back * 0.35f + spin).normalized);
+                }
+                return result;
+            }
+            if (bondDirs.Count == 0)
+            {
+                for (int k = 0; k < pairs; k++) result.Add(Quaternion.AngleAxis(k * 360f / pairs, Vector3.up) * Vector3.right);
+                return result;
+            }
+            // Hai cặp (O trong H₂O): tách đều quanh hướng "away" trong mặt phẳng vuông góc mặt phân tử.
+            for (int k = 0; k < pairs; k++)
+            {
+                float angle = (k - (pairs - 1) / 2f) * 109.5f / Mathf.Max(1, pairs - 1);
+                result.Add(Quaternion.AngleAxis(angle, axis) * away);
+            }
+            return result;
+        }
+
+        /// <summary>Điện tích riêng phần δ⁺/δ⁻ trên liên kết phân cực, cực âm ở nguyên tử có độ âm điện lớn hơn (B-902).</summary>
+        void BuildPartialCharges(MoleculeData m)
+        {
+            var sign = new int[m.Atoms.Count];
+            foreach (var b in m.Bonds)
+            {
+                float ea = Elements.Info(m.Atoms[b.A].El).Electronegativity, eb = Elements.Info(m.Atoms[b.B].El).Electronegativity;
+                if (Mathf.Abs(ea - eb) < 0.4f) continue;
+                if (ea > eb) { sign[b.A]--; sign[b.B]++; } else { sign[b.A]++; sign[b.B]--; }
+            }
+            for (int i = 0; i < m.Atoms.Count; i++)
+            {
+                if (sign[i] == 0) continue;
+                var label = F.Charge(Content);
+                var pos = m.Atoms[i].Pos.ToUnity();
+                var outward = pos.sqrMagnitude > 1e-4f ? pos.normalized : Vector3.down;
+                label.Setup(sign[i] < 0 ? "δ⁻" : "δ⁺", pos + outward * 0.15f + Vector3.up * (Elements.Info(m.Atoms[i].El).DisplayRadius + 0.5f),
+                    sign[i] < 0 ? ChargeLabel.Negative : ChargeLabel.Positive);
+            }
+        }
+
+        // ---------------- Hợp chất ion ----------------
+
+        public void ShowIonic(IonicCompoundData c, MoleculeDatabase db)
+        {
+            if (CurrentId == c.Id) return;
+            Clear();
+            CurrentId = c.Id;
+            SetScale(IonicScale);
+            foreach (var p in c.Ions)
+            {
+                var ion = db.Ions[p.IonId];
+                var v = F.Atom(Content);
+                v.Setup(ion.El, ion.Radius * IonDisplayFactor, ion.Label);
+                v.transform.localPosition = new Vector3(p.X, 0, 0);
+                Atoms.Add(v);
+                var charge = F.Charge(Content);
+                charge.Setup(ChargeLabel.Format(ion.Charge), new Vector3(p.X + ion.Radius * IonDisplayFactor * 0.8f, ion.Radius * IonDisplayFactor * 0.8f, 0),
+                    ion.Charge > 0 ? ChargeLabel.Positive : ChargeLabel.Negative);
+            }
+            var tag = F.Charge(Content);
+            tag.Setup("Sơ đồ ion", new Vector3(0, -2.0f, 0), new Color(1f, 1f, 1f, 0.85f));
+        }
+
+        /// <summary>Ion đơn nguyên tử IO-01..04: khối cầu theo bán kính ion và nhãn điện tích.</summary>
+        public void ShowIon(IonData ion)
+        {
+            if (CurrentId == "ion:" + ion.Id) return;
+            Clear();
+            CurrentId = "ion:" + ion.Id;
+            SetScale(IonicScale);
+            var v = F.Atom(Content);
+            v.Setup(ion.El, ion.Radius * IonDisplayFactor, ion.Label);
+            Atoms.Add(v);
+        }
+
+        // ---------------- Nguyên tử đơn (AT) và lớp electron (BR) ----------------
+
+        public void ShowAtom(Element e)
+        {
+            if (CurrentId == "atom:" + e) return;
+            Clear();
+            CurrentId = "atom:" + e;
+            SetScale(MoleculeScale);
+            var v = F.Atom(Content);
+            v.Setup(e, Elements.Info(e).DisplayRadius);
+            Atoms.Add(v);
+        }
+
+        /// <summary>Mô hình Bohr cho chế độ Khám phá: hạt nhân và các lớp electron, chấm mờ là chỗ còn thiếu tới octet.</summary>
+        public void ShowShells(Element e)
+        {
+            if (CurrentId == "shell:" + e) return;
+            Clear();
+            CurrentId = "shell:" + e;
+            SetScale(MoleculeScale);
+            var info = Elements.Info(e);
+            var nucleus = F.Atom(Content);
+            nucleus.Setup(e, 0.35f);
+            Atoms.Add(nucleus);
+            for (int k = 0; k < info.Shells.Length; k++)
+            {
+                var ring = F.Shell(Content);
+                bool outer = k == info.Shells.Length - 1;
+                int missing = outer && !info.IsMetal ? Mathf.Max(0, info.OctetTarget - info.Shells[k]) : 0;
+                ring.Setup(0.8f + 0.55f * k, info.Shells[k], missing);
+                ring.transform.localRotation = Quaternion.Euler(20f, 0, 0);
+            }
+        }
+
+        // ---------------- Hiệu ứng ----------------
+
+        public void SetAlpha(float a)
+        {
+            if (Mathf.Approximately(a, _alpha)) return;
+            _alpha = a;
+            foreach (var v in Atoms) v.SetAlpha(a);
+            foreach (var b in Bonds) b.SetAlpha(a);
+        }
+
+        public Transform ContentRoot => Content;
+    }
+}

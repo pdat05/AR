@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "moleculeCards": [
+    { "cardId": "M-H2O-A", "moleculeId": "H2O" },
+    { "cardId": "M-H2O-B", "moleculeId": "H2O" },
+    { "cardId": "M-NH3-A", "moleculeId": "NH3" },
+    { "cardId": "M-HF-A", "moleculeId": "HF" },
+    { "cardId": "M-CH4-A", "moleculeId": "CH4" }
+  ],
+  "pairs": [
+    {
+      "id": "HB-01", "a": "H2O", "b": "H2O", "hasBond": true,
+      "donorMolecule": "H2O", "donorH": 1, "donorHeavy": 0, "acceptorMolecule": "H2O", "acceptorAtom": 0,
+      "explanationVi": "H gắn với O, O của phân tử kia có cặp electron riêng."
+    },
+    {
+      "id": "HB-02", "a": "H2O", "b": "NH3", "hasBond": true,
+      "donorMolecule": "H2O", "donorH": 1, "donorHeavy": 0, "acceptorMolecule": "NH3", "acceptorAtom": 0,
+      "explanationVi": "H trong O–H hướng về N, N có cặp electron riêng."
+    },
+    {
+      "id": "HB-03", "a": "HF", "b": "H2O", "hasBond": true,
+      "donorMolecule": "HF", "donorH": 0, "donorHeavy": 1, "acceptorMolecule": "H2O", "acceptorAtom": 0,
+      "explanationVi": "F có độ âm điện rất lớn nên H trong F–H mang điện dương mạnh, hút cặp electron riêng của O."
+    },
+    {
+      "id": "HB-04", "a": "CH4", "b": "H2O", "hasBond": false,
+      "explanationVi": "H trong C–H không tạo liên kết hydrogen vì C có độ âm điện nhỏ."
+    }
+  ]
+}
