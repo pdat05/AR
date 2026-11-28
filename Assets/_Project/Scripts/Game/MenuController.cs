@@ -111,11 +111,9 @@ namespace MoleculeAR.Game
 
         LessonData CurrentLesson() => _db.Lessons.FirstOrDefault(l => !ProgressStore.LessonDone(l.Id)) ?? _db.Lessons.Last();
 
-        void StartLesson(LessonData l)
-        {
-            if (l.Id == "octet" && l.TaskIds.Count == 0) { ProgressStore.MarkLessonDone("octet"); Go(AppSession.Mode.Explore, l.Id); }
-            else Go(AppSession.Mode.Mission, l.Id);
-        }
+        // Mọi bài vào chế độ Nhiệm vụ: làm các nhiệm vụ ghép thẻ của bài (nếu có) rồi trắc nghiệm.
+        // Bài octet không có nhiệm vụ nên vào thẳng trắc nghiệm; làm xong trắc nghiệm mới đánh dấu hoàn thành.
+        void StartLesson(LessonData l) => Go(AppSession.Mode.Mission, l.Id);
 
         // ---------------- Trang chủ ----------------
 

@@ -43,3 +43,7 @@ __pycache__/
 # Gói Vuforia lớn (thêm lại từ add-vuforia-package-*.unitypackage), không đẩy lên GitHub
 Packages/com.ptc.vuforia.engine-*.tgz
 /Builds/
+
+# Thư mục Vuforia/chứng chỉ tự sinh, không đưa lên repo
+.cert/
+/QCAR/

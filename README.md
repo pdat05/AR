@@ -15,8 +15,6 @@ và hiện mô hình 3D, công thức Lewis, σ/π, phân cực, hiệu ứng el
    kéo thẻ từ khay lên bàn bằng chuột, **Q/E** xoay, **H** che thẻ. Có key (lưu vào `vuforia_license.txt`) thì
    Play dùng webcam để quét thẻ in.
 
-Bản web chạy thử bằng camera (MindAR): `python tools/serve.py` rồi mở `https://<IP>:8443/web/` trên điện thoại.
-
 ## Nội dung
 
 | Hạng mục | Số lượng | Nằm ở |

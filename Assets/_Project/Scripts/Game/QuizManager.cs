@@ -5,6 +5,7 @@ using MoleculeAR.Core;
 using MoleculeAR.View;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace MoleculeAR.Game
@@ -227,6 +228,7 @@ namespace MoleculeAR.Game
         {
             _mcqPanel.gameObject.SetActive(false);
             if (CurrentTask != null) _taskPanel.gameObject.SetActive(true);
+            else SceneManager.LoadScene("Menu"); // đã xong hết nhiệm vụ và trắc nghiệm: về menu
         }
 
         static void Clear(Transform t) { foreach (Transform c in t) Destroy(c.gameObject); }
