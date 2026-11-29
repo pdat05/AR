@@ -15,7 +15,7 @@ namespace MoleculeAR.AR
     }
 
     /// <summary>
-    /// Danh sách thẻ đang thấy (mục 7.3). Mỗi thẻ (Vuforia hoặc mô phỏng) báo vị trí và trạng thái TRACKED;
+    /// Danh sách thẻ đang thấy (mục 7.3). Mỗi thẻ Vuforia báo vị trí và trạng thái TRACKED;
     /// registry giữ vị trí cũ 0,3 giây khi mất thẻ (mục 8.6) và tách luồng thẻ nguyên tử với thẻ phân tử (A-702).
     /// </summary>
     public sealed class CardRegistry : MonoBehaviour

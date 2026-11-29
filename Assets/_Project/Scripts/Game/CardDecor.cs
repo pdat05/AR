@@ -15,6 +15,7 @@ namespace MoleculeAR.Game
         readonly MoleculeRenderer _model;
         CardHighlight _highlight;
         TextMeshPro _lockLabel;
+        bool _placed;
 
         public CardDecor(string cardId, Transform parent)
         {
@@ -28,7 +29,7 @@ namespace MoleculeAR.Game
 
         public void Place(Vector3 position, Quaternion rotation)
         {
-            _root.transform.SetPositionAndRotation(position, rotation);
+            MoleculeRenderer.Follow(_root.transform, position, rotation, ref _placed);
         }
 
         public void ShowAtom(Element e, bool visible)

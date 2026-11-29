@@ -303,20 +303,22 @@ namespace MoleculeAR.Game
         {
             UIFactory.Label(_page, "Kết quả", UIFactory.FontTitle, Weight.Black);
             var records = ResultLogger.ReadAll();
-            var questions = records.Where(r => (r.TryGetValue("taskId", out var t) ? t as string : "")?.StartsWith("Q") == true).ToList();
-            int right = questions.Count(q => q.TryGetValue("stars", out var s) && s is double d && d > 0);
+            // Mỗi câu trắc nghiệm chỉ tính một lần theo kết quả tốt nhất (tránh đếm trùng khi làm lại) để phần trăm đúng chính xác.
+            var questionBest = records
+                .Where(r => (r.TryGetValue("taskId", out var t) ? t as string : "")?.StartsWith("Q") == true)
+                .GroupBy(r => r.TryGetValue("taskId", out var t) ? t as string : "")
+                .Select(g => g.Any(q => q.TryGetValue("stars", out var s) && s is double d && d > 0) ? 1 : 0)
+                .ToList();
+            int answered = questionBest.Count;
+            int right = questionBest.Sum();
             int doneTasks = _db.Tasks.Count(t => ProgressStore.Stars(t.TaskId) >= 0);
 
             var stats = UIFactory.Empty(_page, "Stats");
             UIFactory.Horizontal(stats, 30, 0);
             Stat(stats, ProgressStore.TotalStars().ToString(), "Sao", UIFactory.YellowDark);
             Stat(stats, $"{doneTasks}/{_db.Tasks.Count}", "Nhiệm vụ", UIFactory.GreenDark);
-            Stat(stats, questions.Count > 0 ? $"{100 * right / questions.Count}%" : "–", "Trắc nghiệm đúng", UIFactory.Primary);
+            Stat(stats, answered > 0 ? $"{100 * right / answered}%" : "–", "Trắc nghiệm đúng", UIFactory.Primary);
             UIFactory.Size(stats, 230, 230);
-
-            UIFactory.Label(_page, "Mã học sinh (không ghi họ tên)", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, UIFactory.Text2);
-            var input = UIFactory.Input(_page, "Ví dụ: A07", AppSession.ParticipantId);
-            input.onEndEdit.AddListener(v => AppSession.ParticipantId = v.Trim().ToUpperInvariant());
 
             UIFactory.Label(_page, "Lần làm gần đây", UIFactory.FontH3, Weight.Black);
             var list = UIFactory.CardBox(_page, "Records", 0, 0);
@@ -350,7 +352,12 @@ namespace MoleculeAR.Game
             var buttons = UIFactory.Empty(_page, "Buttons");
             UIFactory.Horizontal(buttons, 30, 0);
             UIFactory.Size(buttons, 150, 150);
-            UIFactory.Button(buttons, "Xuất CSV", () => { var file = ResultLogger.ExportCsv(); path.text = "Đã lưu: " + file; GUIUtility.systemCopyBuffer = file; }, ButtonStyle.Primary);
+            UIFactory.Button(buttons, "Xuất file CSV", () =>
+            {
+                var file = ResultLogger.ExportCsv();
+                path.text = "Đã lưu file (mở bằng Excel):\n" + file;
+                GUIUtility.systemCopyBuffer = file;
+            }, ButtonStyle.Primary);
             var clear = UIFactory.Button(buttons, "Xóa dữ liệu", () => { ResultLogger.Clear(); ProgressStore.ResetAll(); Show("results"); }, ButtonStyle.White);
             clear.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = UIFactory.Red;
         }

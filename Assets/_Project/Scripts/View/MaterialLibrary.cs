@@ -24,11 +24,24 @@ namespace MoleculeAR.View
         static Material Load(string name, string shaderName, bool transparent)
         {
             var m = Resources.Load<Material>("Materials/" + name);
-            if (m != null) return m;
-            var shader = Shader.Find(shaderName) ?? Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
-            m = new Material(shader) { name = name, enableInstancing = true };
-            if (transparent) MakeTransparent(m);
+            if (m == null)
+            {
+                var shader = Shader.Find(shaderName) ?? Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
+                m = new Material(shader) { name = name, enableInstancing = true };
+                if (transparent) MakeTransparent(m);
+            }
+            Beautify(m, shaderName);
             return m;
+        }
+
+        /// <summary>Làm mặt cầu bóng, hơi ánh kim và bật phát sáng để mô hình nổi bật hơn (dùng cả material có sẵn lẫn tạo mới).</summary>
+        public static void Beautify(Material m, string shaderName)
+        {
+            if (shaderName == null || !shaderName.Contains("Lit") || shaderName.Contains("Unlit")) return;
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.72f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.12f);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
         }
 
         /// <summary>Đặt material URP sang chế độ trong suốt (dùng cả trong Editor khi tạo asset).</summary>
@@ -51,6 +64,8 @@ namespace MoleculeAR.View
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
             r.GetPropertyBlock(_mpb);
             _mpb.SetColor(BaseColorId, c);
+            // Phát sáng nhẹ theo màu nguyên tố để khối cầu sống động hơn, mờ dần theo alpha.
+            _mpb.SetColor(EmissionId, new Color(c.r, c.g, c.b, 1f) * (0.22f * c.a));
             r.SetPropertyBlock(_mpb);
         }
     }

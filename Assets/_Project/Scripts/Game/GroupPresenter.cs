@@ -21,6 +21,7 @@ namespace MoleculeAR.Game
         string _anchorId;
         Vector3 _baseForward;
         Vector3 _lastPosition;
+        bool _placed;
 
         public GroupPresenter(string key, Transform parent)
         {
@@ -79,13 +80,13 @@ namespace MoleculeAR.Game
         void Place(CardGroup group, Vector3 up, Vector3 forward)
         {
             _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight;
-            _root.transform.position = _lastPosition;
             var baseFwd = Vector3.ProjectOnPlane(_baseForward, up);
             var curFwd = Vector3.ProjectOnPlane(forward, up);
             float delta = baseFwd.sqrMagnitude > 1e-6f && curFwd.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(baseFwd, curFwd, up) : 0f;
             float applied = _yaw.Update(delta);
             var look = baseFwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(baseFwd.normalized, up) : Quaternion.identity;
-            _root.transform.rotation = Quaternion.AngleAxis(applied, up) * look;
+            var targetRot = Quaternion.AngleAxis(applied, up) * look;
+            MoleculeRenderer.Follow(_root.transform, _lastPosition, targetRot, ref _placed);
         }
 
         public float SecondsSinceAnyCardLost(CardRegistry registry)

@@ -8,8 +8,9 @@ và hiện mô hình 3D, công thức Lewis, σ/π, phân cực, hiệu ứng el
 ## Chạy nhanh (Unity)
 
 1. Mở thư mục này bằng Unity 6 (6000.0.38f1 trở lên).
-2. Thêm gói Vuforia (không kèm trong repo vì nặng 132 MB): import `add-vuforia-package-11-4-4.unitypackage`
-   từ Developer Portal, hoặc đặt file `com.ptc.vuforia.engine-11.4.4.tgz` vào thư mục `Packages/`.
+2. Thêm gói Vuforia (không kèm trong repo vì nặng 132 MB): giải nén `com.ptc.vuforia.engine-11.4.4.tgz`
+   vào `C:\UnityPackages\com.ptc.vuforia.engine` (manifest trỏ tới đường dẫn này). Gói phải nằm ở đường dẫn
+   chỉ có chữ không dấu: Vuforia không nạp được `UnityDriver.dll` khi đường dẫn có tiếng Việt.
 3. **MoleculeAR ▸ Setup Project** (tạo font, prefab, scene, cấu hình).
 4. Mở `Assets/_Project/Scenes/Menu.unity`, bấm Play. Chưa có Vuforia license key thì app dùng thẻ mô phỏng:
    kéo thẻ từ khay lên bàn bằng chuột, **Q/E** xoay, **H** che thẻ. Có key (lưu vào `vuforia_license.txt`) thì
@@ -51,12 +52,9 @@ Vuforia ImageTarget / CardSimulator
   ghép dần C₂H₄, chống nhấp nháy, xoay thẻ, chấm nhiệm vụ.
 - **MoleculeAR ▸ Kiểm tra dữ liệu molecules.json** chạy `DataChecker` trên dữ liệu thật.
 
-## Công cụ
+## Thẻ in
 
-| Lệnh | Việc |
-|---|---|
-| `python tools/make_cards.py` | Sinh 21 marker, ảnh in 7 × 7 cm, PDF A4 |
-| `python tools/make_lewis.py` | Sinh ảnh Lewis từ dữ liệu JSON |
+Thẻ in sẵn ở `cards/`: `AR_Molecule_Cards_21.pdf` (in cả bộ 21 thẻ), `markers/` (ảnh marker gốc), `print/` (ảnh in 7 × 7 cm).
 
 ## Giấy phép tài nguyên
 

@@ -33,6 +33,7 @@ sysinfo.txt
 
 # Không commit license key Vuforia (mục 14)
 Assets/Resources/VuforiaConfiguration.asset
+Assets/Resources/VuforiaConfiguration.asset.meta
 vuforia_license.txt
 
 # Python

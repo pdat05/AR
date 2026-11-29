@@ -23,8 +23,6 @@ namespace MoleculeAR.Game
         public float MoleculeCardThreshold = 0.11f;
 
         [Header("Nguồn thẻ")]
-        [Tooltip("Dùng thẻ mô phỏng bằng chuột thay cho camera (tự bật khi chưa cài Vuforia)")]
-        public bool ForceSimulator;
         public bool ShowDebugGraph;
 
         public AppSession.Mode Mode { get; private set; }
@@ -70,31 +68,37 @@ namespace MoleculeAR.Game
 
             _registry = CardRegistry.Instance != null ? CardRegistry.Instance : new GameObject("CardRegistry").AddComponent<CardRegistry>();
             ViewFactory.Ensure();
+            SetupArCamera();
             SetupCardSource();
             _lock.FragmentLocked += f => _feedback?.Toast(ValidationState.Incomplete, "Đã khóa mảnh",
                 $"{Elements.Symbol(f.Center)} giữ {f.Total} nguyên tử ảo. Nhả thẻ ra để dùng lại cho mảnh sau.", 2.5f);
         }
 
+        /// <summary>
+        /// Camera AR phải xóa nền bằng màu đặc: hình webcam của Vuforia không ghi depth, nên nếu để Skybox
+        /// thì URP vẽ bầu trời đè lên hình camera. Mặt phẳng gần 2 cm để thẻ đưa sát camera không bị cắt.
+        /// </summary>
+        static void SetupArCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.nearClipPlane = 0.02f;
+            cam.farClipPlane = 50f;
+        }
+
         void SetupCardSource()
         {
 #if VUFORIA_ENGINE
-            // Dùng Vuforia khi đã có license key; chưa có key thì tự chuyển sang bàn mô phỏng để vẫn bấm Play được.
-            bool hasLicense = !string.IsNullOrEmpty(Vuforia.VuforiaConfiguration.Instance.Vuforia.LicenseKey);
-            bool vuforia = !ForceSimulator && hasLicense;
-            if (!ForceSimulator && !hasLicense)
-                Debug.LogWarning("[AR] Chưa có Vuforia license key nên dùng bàn mô phỏng. " +
-                                 "Lấy Basic key ở developer.vuforia.com, lưu vào vuforia_license.txt rồi chạy MoleculeAR ▸ Setup Project.");
+            // Chỉ dùng camera qua Vuforia. Thiếu license key thì camera không quét được thẻ.
+            if (string.IsNullOrEmpty(Vuforia.VuforiaConfiguration.Instance.Vuforia.LicenseKey))
+                Debug.LogWarning("[AR] Chưa có Vuforia license key nên camera không quét được thẻ. " +
+                                 "Lấy Basic key ở developer.vuforia.com, lưu vào vuforia_license.txt rồi chạy MoleculeAR ▸ Cấu hình Vuforia.");
+            if (FindAnyObjectByType<VuforiaTargetSpawner>() == null) new GameObject("VuforiaTargets").AddComponent<VuforiaTargetSpawner>();
 #else
-            bool vuforia = false;
+            Debug.LogError("[AR] Chưa cài gói Vuforia (com.ptc.vuforia.engine). App chỉ chạy bằng camera qua Vuforia.");
 #endif
-            if (vuforia)
-            {
-                if (FindAnyObjectByType<VuforiaTargetSpawner>() == null) new GameObject("VuforiaTargets").AddComponent<VuforiaTargetSpawner>();
-            }
-            else if (FindAnyObjectByType<CardSimulator>() == null)
-            {
-                new GameObject("CardSimulator").AddComponent<CardSimulator>();
-            }
         }
 
         void Start()
@@ -336,7 +340,7 @@ namespace MoleculeAR.Game
             UpdateInfo(primary?.Stable);
             _feedback.SetStatus($"Đang thấy {_registry.TrackedCount()}/{CardCatalog.MaxSimultaneous} thẻ" +
                 (_lock.Locks.Count > 0 ? " · Mảnh đã khóa: " + string.Join(", ", _lock.Locks.Values) : ""));
-            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * 0.12f;
+            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * MoleculeRenderer.HoverHeight;
         }
 
         void UpdateInfo(ValidationResult r)

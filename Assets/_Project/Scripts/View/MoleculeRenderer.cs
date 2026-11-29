@@ -12,12 +12,23 @@ namespace MoleculeAR.View
     /// </summary>
     public sealed class MoleculeRenderer : MonoBehaviour
     {
-        public const float MoleculeScale = 0.03f;
-        public const float IonicScale = 0.02f;
-        public const float CrystalScale = 0.015f;
+        public const float MoleculeScale = 0.045f;
+        public const float IonicScale = 0.03f;
+        public const float CrystalScale = 0.02f;
         public const float IonDisplayFactor = 0.6f;
-        /// <summary>Mô hình nổi cao hơn mặt thẻ 8 cm (mục 4.2).</summary>
-        public const float HoverHeight = 0.08f;
+        /// <summary>Mô hình nổi ngay trên mặt thẻ 5 cm: sát thẻ, dễ nhìn cùng lúc cả thẻ lẫn mô hình (mục 4.2).</summary>
+        public const float HoverHeight = 0.05f;
+
+        /// <summary>Tốc độ bám mượt của mô hình theo thẻ: cao = bám sát, thấp = mượt hơn nhưng trễ hơn.</summary>
+        public const float TrackLambda = 16f;
+
+        /// <summary>Cho mô hình bám theo thẻ một cách mượt, giảm rung do Vuforia nhận diện giật.</summary>
+        public static void Follow(Transform t, Vector3 pos, Quaternion rot, ref bool placed)
+        {
+            if (!placed) { t.SetPositionAndRotation(pos, rot); placed = true; return; }
+            float k = 1f - Mathf.Exp(-TrackLambda * Mathf.Max(1e-4f, Time.deltaTime));
+            t.SetPositionAndRotation(Vector3.Lerp(t.position, pos, k), Quaternion.Slerp(t.rotation, rot, k));
+        }
 
         public bool ShowLonePairs = true;
         public bool ShowPartialCharges = true;

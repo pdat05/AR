@@ -252,8 +252,8 @@ namespace MoleculeAR.EditorTools
         static void CreateMaterials()
         {
             Ensure($"{Res}/Materials");
-            Make("AtomOpaque", "Universal Render Pipeline/Lit", false, m => { m.SetFloat("_Smoothness", 0.55f); });
-            Make("AtomFade", "Universal Render Pipeline/Lit", true, m => { m.SetFloat("_Smoothness", 0.55f); });
+            Make("AtomOpaque", "Universal Render Pipeline/Lit", false, m => MaterialLibrary.Beautify(m, "Universal Render Pipeline/Lit"));
+            Make("AtomFade", "Universal Render Pipeline/Lit", true, m => MaterialLibrary.Beautify(m, "Universal Render Pipeline/Lit"));
             Make("Unlit", "Universal Render Pipeline/Unlit", false, null);
             Make("ElectronGlow", "Universal Render Pipeline/Unlit", true, null);
             Make("CardFace", "Universal Render Pipeline/Unlit", false, null);
@@ -324,6 +324,14 @@ namespace MoleculeAR.EditorTools
             new GameObject("GameModeManager").AddComponent<GameModeManager>();
 #if VUFORIA_ENGINE
             var cam = Camera.main;
+            if (cam != null)
+            {
+                // Nền đặc thay Skybox: Skybox của URP vẽ đè lên hình webcam.
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+                cam.nearClipPlane = 0.02f;
+                cam.farClipPlane = 50f;
+            }
             if (cam != null && cam.GetComponent<Vuforia.VuforiaBehaviour>() == null)
             {
                 cam.gameObject.AddComponent<Vuforia.VuforiaBehaviour>();

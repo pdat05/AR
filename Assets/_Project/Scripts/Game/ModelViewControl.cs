@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 namespace MoleculeAR.Game
 {
     /// <summary>
-    /// Xoay mô hình 360° bằng tay (giống bản web): vuốt một ngón (chỗ không có nút và không có thẻ mô phỏng) để xoay,
+    /// Xoay mô hình 360° bằng tay: vuốt một ngón (chỗ không có nút) để xoay,
     /// chụm hai ngón hoặc lăn chuột để phóng to/thu nhỏ, nút "Tự xoay" và "Đặt lại".
     /// Góc xoay áp lên mọi mô hình qua <see cref="MoleculeRenderer.UserRotation"/>.
     /// </summary>
@@ -23,11 +23,8 @@ namespace MoleculeAR.Game
         bool _auto, _dragging;
         Vector2 _last;
         float _pinchStart, _zoomStart;
-        CardSimulator _sim;
 
         public event Action<bool> AutoChanged;
-
-        void Start() => _sim = FindAnyObjectByType<CardSimulator>();
 
         public void ToggleAuto()
         {
@@ -50,7 +47,7 @@ namespace MoleculeAR.Game
             var es = EventSystem.current;
             if (es != null && es.IsPointerOverGameObject(pointerId)) return true;
             if (es != null && es.IsPointerOverGameObject()) return true;
-            return _sim != null && _sim.IsOverCard(screen);
+            return false;
         }
 
         void Update()

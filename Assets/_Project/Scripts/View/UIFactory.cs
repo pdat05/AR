@@ -410,33 +410,6 @@ namespace MoleculeAR.View
             return content;
         }
 
-        public static TMP_InputField Input(Transform parent, string placeholder, string value)
-        {
-            var img = Box(parent, "Input", Surface, 40);
-            img.raycastTarget = true;
-            var o = img.gameObject.AddComponent<Outline>();
-            o.effectColor = Line2;
-            o.effectDistance = new Vector2(4, -4);
-            var go = img.gameObject;
-            var area = Empty(go.transform, "TextArea");
-            Anchor(area, 0, 0, 1, 1, 0);
-            area.offsetMin = new Vector2(40, 10);
-            area.offsetMax = new Vector2(-40, -10);
-            area.gameObject.AddComponent<RectMask2D>();
-            var ph = Label(area, placeholder, FontBody, Weight.Bold, TextAlignmentOptions.Left, Text3);
-            Anchor(ph.rectTransform, 0, 0, 1, 1);
-            var txt = Label(area, "", FontBody, Weight.Bold, TextAlignmentOptions.Left);
-            Anchor(txt.rectTransform, 0, 0, 1, 1);
-            var input = go.AddComponent<TMP_InputField>();
-            input.textViewport = area;
-            input.textComponent = txt;
-            input.placeholder = ph;
-            input.fontAsset = FontLibrary.Bold;
-            input.text = value ?? "";
-            Size(img, 140, 140);
-            return input;
-        }
-
         // ---------- Nhãn 3D ----------
 
         /// <summary>Nhãn 3D trong không gian thế giới, luôn quay về camera.</summary>

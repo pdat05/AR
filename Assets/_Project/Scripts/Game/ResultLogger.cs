@@ -11,7 +11,7 @@ namespace MoleculeAR.Game
 {
     /// <summary>
     /// Ghi kết quả từng nhiệm vụ và câu hỏi theo lược đồ mục 7.4 (C-803), mỗi dòng một bản ghi JSON.
-    /// Chỉ ghi mã người tham gia, không ghi họ tên. Xuất CSV mở được bằng Excel (C-902).
+    /// Ẩn danh, không ghi họ tên hay mã học sinh. Xuất CSV mở được bằng Excel (C-902).
     /// </summary>
     public static class ResultLogger
     {
@@ -24,8 +24,6 @@ namespace MoleculeAR.Game
         {
             Append(JsonPath, new Dictionary<string, object>
             {
-                ["participant"] = AppSession.ParticipantId,
-                ["group"] = AppSession.Group,
                 ["taskId"] = s.Spec.TaskId,
                 ["acceptedId"] = s.AcceptedId,
                 ["attempts"] = s.Attempts,
@@ -40,8 +38,6 @@ namespace MoleculeAR.Game
         {
             Append(JsonPath, new Dictionary<string, object>
             {
-                ["participant"] = AppSession.ParticipantId,
-                ["group"] = AppSession.Group,
                 ["taskId"] = questionId,
                 ["acceptedId"] = chosen.ToString(CultureInfo.InvariantCulture),
                 ["attempts"] = 1,
@@ -57,7 +53,6 @@ namespace MoleculeAR.Game
         {
             Append(ErrorLogPath, new Dictionary<string, object>
             {
-                ["participant"] = AppSession.ParticipantId,
                 ["mode"] = mode,
                 ["taskId"] = taskId,
                 ["state"] = r.State.ToString(),
@@ -98,7 +93,7 @@ namespace MoleculeAR.Game
         /// <summary>Xuất CSV (UTF-8 có BOM, dấu phẩy) để mở bằng Excel. Trả về đường dẫn file.</summary>
         public static string ExportCsv()
         {
-            var cols = new[] { "participant", "group", "taskId", "acceptedId", "attempts", "errors", "seconds", "stars", "timestamp" };
+            var cols = new[] { "taskId", "acceptedId", "attempts", "errors", "seconds", "stars", "timestamp" };
             var sb = new StringBuilder();
             sb.AppendLine(string.Join(",", cols));
             foreach (var r in ReadAll())

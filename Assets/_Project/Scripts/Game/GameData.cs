@@ -47,17 +47,5 @@ namespace MoleculeAR
         public static string MenuPage;
         /// <summary>Bài đang học trong lộ trình (octet, ionic, covalent, hbond) hoặc null.</summary>
         public static string LessonId;
-        /// <summary>Mã người tham gia thực nghiệm, ví dụ "A07". Không ghi họ tên.</summary>
-        public static string ParticipantId
-        {
-            get => PlayerPrefs.GetString("participant", "");
-            set { PlayerPrefs.SetString("participant", value ?? ""); PlayerPrefs.Save(); }
-        }
-        /// <summary>"app" hoặc "control".</summary>
-        public static string Group
-        {
-            get => PlayerPrefs.GetString("group", "app");
-            set { PlayerPrefs.SetString("group", value ?? "app"); PlayerPrefs.Save(); }
-        }
     }
 }
