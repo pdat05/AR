@@ -104,14 +104,19 @@ namespace MoleculeAR.AR
             return _atomNodes;
         }
 
-        public List<Entry> VisibleMoleculeCards()
+        public List<Entry> VisibleMoleculeCards() => VisibleMoleculeCards(new List<Entry>());
+
+        /// <summary>Điền thẻ phân tử đang thấy vào danh sách có sẵn (gọi mỗi khung hình, không cấp phát).</summary>
+        public List<Entry> VisibleMoleculeCards(List<Entry> into)
         {
-            var list = new List<Entry>();
+            into.Clear();
             foreach (var e in _entries.Values)
-                if (e.IsMoleculeCard && e.MoleculeId != null && SecondsSinceLost(e) < LostCardPolicy.HoldSeconds) list.Add(e);
-            list.Sort((a, b) => string.CompareOrdinal(a.CardId, b.CardId));
-            return list;
+                if (e.IsMoleculeCard && e.MoleculeId != null && SecondsSinceLost(e) < LostCardPolicy.HoldSeconds) into.Add(e);
+            into.Sort(ByCardId);
+            return into;
         }
+
+        static readonly System.Comparison<Entry> ByCardId = (a, b) => string.CompareOrdinal(a.CardId, b.CardId);
 
         public int TrackedCount()
         {

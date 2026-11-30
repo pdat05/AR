@@ -61,6 +61,20 @@ namespace MoleculeAR.Core
         /// <summary>Mức gợi ý 0..3: không, nhắc khái niệm, số nguyên tử, thẻ cần dùng.</summary>
         public int HintLevel => Math.Min(3, Errors.Count);
 
+        /// <summary>Cứ mỗi khoảng này chưa xong thì mở thêm một mức gợi ý (không trừ sao).</summary>
+        public const float HintSeconds = 45f;
+
+        /// <summary>
+        /// Mức gợi ý tính cả số lần sai lẫn thời gian: học sinh chưa đặt thẻ nào (không có lần sai)
+        /// vẫn nhận gợi ý sau 45, 90, 135 giây thay vì bị kẹt.
+        /// </summary>
+        public int HintLevelAt(float now)
+        {
+            if (Completed) return HintLevel;
+            int byTime = (int)((now - StartTime) / HintSeconds);
+            return Math.Min(3, Math.Max(Errors.Count, byTime));
+        }
+
         /// <summary>Đưa kết quả ổn định của một nhóm thẻ nguyên tử.</summary>
         public TaskEvent Observe(ValidationResult r, float now)
         {

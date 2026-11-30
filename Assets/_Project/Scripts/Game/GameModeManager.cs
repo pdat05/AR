@@ -52,9 +52,23 @@ namespace MoleculeAR.Game
         RectTransform _hudRoot;
         Image _liveDot;
         ModelViewControl _view;
+        Image _autoIcon;
+        static bool _rotateHinted; // nhắc cách xoay một lần mỗi lần mở app
         DebugGraphView _debugView;
         string _lastInfoId;
-        string _lastLoggedError;
+
+        // Bộ nhớ dùng lại mỗi khung hình (tránh cấp phát rác trên điện thoại).
+        readonly Dictionary<string, string> _loggedErrors = new Dictionary<string, string>();
+        readonly HashSet<string> _logKeysSeen = new HashSet<string>();
+        readonly HashSet<string> _activeKeys = new HashSet<string>();
+        readonly HashSet<string> _decorated = new HashSet<string>();
+        readonly HashSet<string> _visibleMol = new HashSet<string>();
+        readonly HashSet<string> _paired = new HashSet<string>();
+        readonly List<string> _keysTmp = new List<string>();
+        readonly List<CardRegistry.Entry> _molCards = new List<CardRegistry.Entry>();
+        Element? _exploreElement;
+        string _exploreTitle, _exploreMessage;
+        int _statusTracked = -1, _statusLocks = -1;
 
         void Awake()
         {
@@ -166,6 +180,17 @@ namespace MoleculeAR.Game
             UIFactory.Anchor(_debugText.rectTransform, 0, 0.62f, 1, 0.86f, 40);
 
             _view = gameObject.AddComponent<ModelViewControl>(); // vuốt để xoay, chụm để phóng to
+
+            // Cột nút bên phải: Tự xoay (sáng màu khi đang bật) và Đặt lại góc nhìn.
+            var side = UIFactory.Empty(_hudRoot, "ViewButtons");
+            UIFactory.Anchor(side, 1, 0.5f, 1, 0.5f);
+            side.pivot = new Vector2(1, 0.5f);
+            side.sizeDelta = new Vector2(130, 290);
+            side.anchoredPosition = new Vector2(-36, 160);
+            UIFactory.Vertical(side, 30, 0, false, TextAnchor.MiddleCenter);
+            var auto = UIFactory.RoundButton(side, "rotate", _view.ToggleAuto, 130);
+            _autoIcon = auto.transform.GetChild(0).GetComponent<Image>();
+            UIFactory.RoundButton(side, "recenter", _view.ResetView, 130);
         }
 
         public void SetMode(AppSession.Mode mode)
@@ -224,6 +249,30 @@ namespace MoleculeAR.Game
                 _results.Add((g, raw, stable));
             }
             _stabilizer.Sweep(now);
+            ObserveResults();
+        }
+
+        /// <summary>
+        /// Chấm nhiệm vụ và ghi log lỗi mỗi chu kỳ một lần. Chỉ chấm nhóm thẻ lớn nhất: nếu chấm mọi nhóm,
+        /// thẻ lẻ (Idle) sẽ xóa bộ nhớ lỗi của nhóm ghép sai và lỗi bị đếm lại liên tục.
+        /// </summary>
+        void ObserveResults()
+        {
+            ValidationResult main = null;
+            int mainSize = 0;
+            _logKeysSeen.Clear();
+            foreach (var (group, _, stable) in _results)
+            {
+                if (stable == null) continue;
+                if (group.Nodes.Count > mainSize) { mainSize = group.Nodes.Count; main = stable; }
+                _logKeysSeen.Add(group.Key);
+                LogErrorOnce(group.Key, stable);
+            }
+            // Quên các nhóm đã tách ra để lần ghép sai sau vẫn được ghi.
+            _keysTmp.Clear();
+            foreach (var k in _loggedErrors.Keys) if (!_logKeysSeen.Contains(k)) _keysTmp.Add(k);
+            foreach (var k in _keysTmp) _loggedErrors.Remove(k);
+            if (Mode == AppSession.Mode.Mission && main != null) _quiz.Observe(main);
         }
 
         void UpdateViews()
@@ -237,39 +286,51 @@ namespace MoleculeAR.Game
             UpdateDebug();
             _unlockButton.gameObject.SetActive(Mode != AppSession.Mode.Explore && (_lock.Locks.Count > 0 || _crystal.IsShown));
             _liveDot.color = _registry.TrackedCount() > 0 ? UIFactory.Green : UIFactory.Text3;
+            _autoIcon.color = _view.AutoRotate ? UIFactory.Primary : UIFactory.Text2;
+            // Lần đầu có mô hình nổi trên thẻ: nhắc cách xoay (một lần mỗi lần mở app).
+            if (!_rotateHinted && (_decor.Count > 0 || _presenters.Count > 0))
+            {
+                _rotateHinted = true;
+                _feedback.Toast(ValidationState.Idle, "Xoay mô hình",
+                    "Vuốt để xoay 360°, chụm hai ngón để phóng to. Nút bên phải: tự xoay và đặt lại.", 3.5f);
+            }
         }
 
         // ---------------- Khám phá ----------------
 
         void UpdateExplore()
         {
-            var seen = new HashSet<string>();
-            CardRegistry.Entry newest = null;
+            _decorated.Clear();
+            CardRegistry.Entry shown = null; // thẻ có mã nhỏ nhất: chọn cố định, không nhảy qua lại giữa các thẻ
             foreach (var e in _registry.Entries)
             {
                 if (e.IsMoleculeCard || e.Node == null || !e.Tracked) continue;
-                seen.Add(e.CardId);
+                _decorated.Add(e.CardId);
                 var d = Decor(e.CardId);
                 d.ShowShells(e.Element);
                 d.Place(e.Position, e.Rotation);
-                if (newest == null || string.CompareOrdinal(e.CardId, newest.CardId) < 0) newest = e;
+                if (shown == null || string.CompareOrdinal(e.CardId, shown.CardId) < 0) shown = e;
             }
-            RemoveDecorExcept(seen);
-            if (newest != null)
+            RemoveDecorExcept(_decorated);
+            if (shown != null)
             {
-                var info = Elements.Info(newest.Element);
-                _feedback.ShowExplore($"{info.Symbol} · {info.NameVi}", FeedbackText.ExploreMessage(newest.Element));
-                if (_lastInfoId != "explore:" + newest.Element)
+                var info = Elements.Info(shown.Element);
+                if (_exploreElement != shown.Element)
                 {
-                    _lastInfoId = "explore:" + newest.Element;
+                    _exploreElement = shown.Element;
+                    _exploreTitle = $"{info.Symbol} · {info.NameVi}";
+                    _exploreMessage = FeedbackText.ExploreMessage(shown.Element);
                     _info.ShowText($"{info.Symbol}  <size=60%><color=#9DB0C8>{info.NameVi}</color></size>",
                         $"<b>Lớp electron:</b> {string.Join(", ", info.Shells)}\n<b>Electron hóa trị:</b> {info.ValenceElectrons}\n" +
                         $"<b>Độ âm điện:</b> {info.Electronegativity:0.00}\n".Replace('.', ',') +
                         (info.IsMetal ? "Kim loại: dễ nhường electron, tạo ion dương." : $"Cần thêm {info.OctetTarget - info.ValenceElectrons} electron để đạt octet."));
                 }
+                _feedback.ShowExplore(_exploreTitle, _exploreMessage);
             }
             else
             {
+                // Không còn thẻ: ẩn bảng thông tin cũ để không hiện nhầm nguyên tố đã rời khung hình.
+                if (_exploreElement != null) { _exploreElement = null; _info.Hide(); }
                 _feedback.Show(ValidationState.Idle, "Khám phá", "Hướng camera vào một thẻ nguyên tử để xem lớp electron.");
             }
         }
@@ -278,8 +339,8 @@ namespace MoleculeAR.Game
 
         void UpdateAssemble()
         {
-            var activeKeys = new HashSet<string>();
-            var decorated = new HashSet<string>();
+            _activeKeys.Clear();
+            _decorated.Clear();
             (CardGroup Group, ValidationResult Stable)? primary = null;
 
             foreach (var (group, raw, stable) in _results)
@@ -288,7 +349,7 @@ namespace MoleculeAR.Game
                 bool showModel = stable != null && stable.State == ValidationState.Valid;
                 if (showModel)
                 {
-                    activeKeys.Add(group.Key);
+                    _activeKeys.Add(group.Key);
                     if (!_presenters.TryGetValue(group.Key, out var p))
                     {
                         p = new GroupPresenter(group.Key, transform);
@@ -301,7 +362,7 @@ namespace MoleculeAR.Game
                 {
                     var e = _registry.Get(n.CardId);
                     if (e == null) continue;
-                    decorated.Add(n.CardId);
+                    _decorated.Add(n.CardId);
                     var d = Decor(n.CardId);
                     d.ShowAtom(n.Element, !showModel);
                     d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
@@ -310,17 +371,16 @@ namespace MoleculeAR.Game
                 }
                 if (group.Nodes.Count > 1 && (primary == null || group.Nodes.Count > primary.Value.Group.Nodes.Count))
                     primary = (group, shown);
-
-                if (stable != null && Mode == AppSession.Mode.Mission) _quiz.Observe(stable);
-                LogErrorOnce(stable);
             }
-            RemoveDecorExcept(decorated);
+            RemoveDecorExcept(_decorated);
 
             // Mô hình có thẻ vừa mất: mờ dần tới 2 giây rồi giải tán (mục 8.6).
             bool anyLost = false;
-            foreach (var key in _presenters.Keys.ToList())
+            _keysTmp.Clear();
+            _keysTmp.AddRange(_presenters.Keys);
+            foreach (var key in _keysTmp)
             {
-                if (activeKeys.Contains(key)) continue;
+                if (_activeKeys.Contains(key)) continue;
                 var p = _presenters[key];
                 float lost = p.SecondsSinceAnyCardLost(_registry);
                 var stage = LostCardPolicy.Stage(lost);
@@ -328,7 +388,7 @@ namespace MoleculeAR.Game
                 else if (stage == LostCardStage.Holding) { /* giữ nguyên */ }
                 else { p.Destroy(); _presenters.Remove(key); }
             }
-            foreach (var key in activeKeys) _presenters[key].SetAlpha(1f);
+            foreach (var key in _activeKeys) _presenters[key].SetAlpha(1f);
 
             // Phản hồi và bảng thông tin theo nhóm lớn nhất.
             if (anyLost && primary == null) _feedback.ShowLost();
@@ -338,8 +398,14 @@ namespace MoleculeAR.Game
             else _feedback.Show(ValidationState.Idle, FeedbackText.Title(ValidationState.Idle), FeedbackText.WaitCards);
 
             UpdateInfo(primary?.Stable);
-            _feedback.SetStatus($"Đang thấy {_registry.TrackedCount()}/{CardCatalog.MaxSimultaneous} thẻ" +
-                (_lock.Locks.Count > 0 ? " · Mảnh đã khóa: " + string.Join(", ", _lock.Locks.Values) : ""));
+            int tracked = _registry.TrackedCount();
+            if (tracked != _statusTracked || _lock.Locks.Count != _statusLocks)
+            {
+                _statusTracked = tracked;
+                _statusLocks = _lock.Locks.Count;
+                _feedback.SetStatus($"Đang thấy {tracked}/{CardCatalog.MaxSimultaneous} thẻ" +
+                    (_lock.Locks.Count > 0 ? " · Mảnh đã khóa: " + string.Join(", ", _lock.Locks.Values) : ""));
+            }
             if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * MoleculeRenderer.HoverHeight;
         }
 
@@ -355,13 +421,14 @@ namespace MoleculeAR.Game
             if (c != null) _info.ShowIonic(c, _db, () => _crystal.Build(_db));
         }
 
-        void LogErrorOnce(ValidationResult r)
+        /// <summary>Ghi lỗi ghép (B-803) một lần cho mỗi nhóm đến khi kết quả đổi. Chế độ Nhiệm vụ do QuizManager ghi.</summary>
+        void LogErrorOnce(string groupKey, ValidationResult r)
         {
-            if (r == null) return;
+            if (Mode == AppSession.Mode.Mission) return;
             if (r.State != ValidationState.WrongStructure && r.State != ValidationState.OverBonded && r.State != ValidationState.Unsupported) return;
-            if (r.StableKey == _lastLoggedError) return;
-            _lastLoggedError = r.StableKey;
-            ResultLogger.LogError(Mode.ToString(), r, _quiz?.CurrentTask?.TaskId);
+            if (_loggedErrors.TryGetValue(groupKey, out var last) && last == r.StableKey) return;
+            _loggedErrors[groupKey] = r.StableKey;
+            ResultLogger.LogError(Mode.ToString(), r);
         }
 
         // ---------------- Thẻ phân tử (liên kết hydrogen) ----------------
@@ -369,7 +436,7 @@ namespace MoleculeAR.Game
         void UpdateMoleculeCards()
         {
             if (Mode == AppSession.Mode.Explore) { _hbond.Hide(); return; }
-            var cards = _registry.VisibleMoleculeCards();
+            var cards = _registry.VisibleMoleculeCards(_molCards);
             CardRegistry.Entry a = null, b = null;
             float best = MoleculeCardThreshold;
             for (int i = 0; i < cards.Count; i++)
@@ -378,13 +445,13 @@ namespace MoleculeAR.Game
                 float d = Vector3.Distance(cards[i].Position, cards[j].Position);
                 if (d < best) { best = d; a = cards[i]; b = cards[j]; }
             }
-            var paired = new HashSet<string>();
+            _paired.Clear();
             if (a != null)
             {
                 var pair = _db.FindHBondPair(a.MoleculeId, b.MoleculeId);
                 var up = a.Rotation * Vector3.up;
                 _hbond.Show(_db.Molecule(a.MoleculeId), a.Position, _db.Molecule(b.MoleculeId), b.Position, pair, up);
-                paired.Add(a.CardId); paired.Add(b.CardId);
+                _paired.Add(a.CardId); _paired.Add(b.CardId);
                 if (Mode == AppSession.Mode.Mission) _quiz.ObservePair(pair?.Id);
                 if (Mode == AppSession.Mode.Assemble && pair != null)
                     _feedback.Show(pair.HasBond ? ValidationState.Valid : ValidationState.Unsupported,
@@ -395,7 +462,7 @@ namespace MoleculeAR.Game
             // Thẻ phân tử đứng riêng: hiện mô hình phân tử của nó.
             foreach (var c in cards)
             {
-                if (paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
+                if (_paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
                 var d = Decor(c.CardId);
                 d.ShowMolecule(_db.Molecule(c.MoleculeId));
                 d.Place(c.Position, c.Rotation);
@@ -426,22 +493,21 @@ namespace MoleculeAR.Game
 
         void RemoveDecorExcept(HashSet<string> keep)
         {
-            foreach (var key in _decor.Keys.ToList())
+            // Thẻ nguyên tử không còn trong nhóm nào, và thẻ phân tử không còn thấy.
+            _visibleMol.Clear();
+            foreach (var c in _registry.VisibleMoleculeCards(_molCards)) _visibleMol.Add(c.CardId);
+            _keysTmp.Clear();
+            foreach (var key in _decor.Keys)
             {
-                if (keep.Contains(key) || key.StartsWith("M-")) continue;
-                _decor[key].Destroy();
-                _decor.Remove(key);
+                bool isMol = key.StartsWith("M-", System.StringComparison.Ordinal);
+                if (isMol ? !_visibleMol.Contains(key) : !keep.Contains(key)) _keysTmp.Add(key);
             }
-            // Thẻ phân tử không còn thấy.
-            var visibleMol = new HashSet<string>(_registry.VisibleMoleculeCards().Select(c => c.CardId));
-            foreach (var key in _decor.Keys.Where(k => k.StartsWith("M-") && !visibleMol.Contains(k)).ToList())
+            foreach (var key in _keysTmp)
             {
                 _decor[key].Destroy();
                 _decor.Remove(key);
             }
         }
 
-        /// <summary>Thí nghiệm TR-2: bật/tắt hai ngưỡng.</summary>
-        public void SetHysteresis(bool on) => _graph.DisconnectThreshold = on ? DisconnectThreshold : ConnectThreshold;
     }
 }

@@ -112,12 +112,6 @@ namespace MoleculeAR.Core
             return id;
         }
 
-        public string NameOf(string id)
-        {
-            if (Molecules.TryGetValue(id, out var m)) return m.NameVi;
-            if (IonicCompounds.TryGetValue(id, out var c)) return c.NameVi;
-            return id;
-        }
 
         public string MoleculeIdForCard(string cardId) => MoleculeCards.FirstOrDefault(c => c.CardId == cardId)?.MoleculeId;
 

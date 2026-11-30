@@ -79,12 +79,6 @@ namespace MoleculeAR.Game
             return _answers.TryGetValue(questionId, out var c) ? c : (bool?)null;
         }
 
-        /// <summary>Câu sai cần ôn lại.</summary>
-        public static List<string> WrongQuestions()
-        {
-            Ensure();
-            return _answers.Where(kv => !kv.Value).Select(kv => kv.Key).OrderBy(k => k).ToList();
-        }
 
         public static void MarkLessonDone(string lessonId)
         {
@@ -99,7 +93,36 @@ namespace MoleculeAR.Game
             return _lessonsDone.Contains(lessonId);
         }
 
-        /// <summary>Bài được mở khi bài trước đã xong; người học vẫn có thể bỏ qua để mở bài sau.</summary>
+        /// <summary>Tỉ lệ câu trắc nghiệm phải đúng để qua bài.</summary>
+        public const float PassRatio = 0.5f;
+
+        /// <summary>Số câu đúng tối thiểu để qua bài có <paramref name="total"/> câu (2 câu → 1, 4 câu → 2).</summary>
+        public static int PassCount(int total) => Mathf.CeilToInt(total * PassRatio);
+
+        /// <summary>Trọng số phần ghép thẻ AR trong điểm bài; phần còn lại là câu hỏi (trắc nghiệm + câu hỏi tại chỗ).</summary>
+        public const float ArWeight = 0.6f;
+
+        /// <summary>
+        /// Điểm bài thang 10 = 6 × (sao ghép thẻ / sao tối đa) + 4 × (câu đúng / số câu).
+        /// Số câu gồm trắc nghiệm của bài và các câu hỏi tại chỗ đã được hỏi sau mỗi lần ghép đúng.
+        /// Bài không có nhiệm vụ ghép (octet) tính hoàn toàn theo câu hỏi.
+        /// </summary>
+        public static float LessonScore(LessonData lesson)
+        {
+            Ensure();
+            int maxStars = lesson.TaskIds.Count * 3;
+            int stars = lesson.TaskIds.Sum(id => Mathf.Max(0, Stars(id)));
+            var ids = lesson.QuestionIds.Concat(lesson.TaskIds.Select(InSituQuestion.IdFor).Where(_answers.ContainsKey)).ToList();
+            int correct = ids.Count(id => Answer(id) == true);
+            float quiz = ids.Count > 0 ? (float)correct / ids.Count : 0f;
+            if (maxStars == 0) return 10f * quiz;
+            return 10f * (ArWeight * stars / maxStars + (1f - ArWeight) * quiz);
+        }
+
+        /// <summary>"8,5" — một chữ số thập phân, dấu phẩy kiểu Việt.</summary>
+        public static string FormatScore(float score) => score.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
+        /// <summary>Bài đầu luôn mở; bài sau chỉ mở khi bài ngay trước đã xong (đạt trắc nghiệm).</summary>
         public static bool LessonUnlocked(MoleculeDatabase db, string lessonId)
         {
             int i = db.Lessons.FindIndex(l => l.Id == lessonId);

@@ -1,5 +1,3 @@
-using System;
-using MoleculeAR.AR;
 using MoleculeAR.View;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -11,7 +9,7 @@ namespace MoleculeAR.Game
 {
     /// <summary>
     /// Xoay mô hình 360° bằng tay: vuốt một ngón (chỗ không có nút) để xoay,
-    /// chụm hai ngón hoặc lăn chuột để phóng to/thu nhỏ, nút "Tự xoay" và "Đặt lại".
+    /// chụm hai ngón hoặc lăn chuột để phóng to/thu nhỏ; nút "Tự xoay" quay mô hình liên tục, nút "Đặt lại" về góc nhìn gốc.
     /// Góc xoay áp lên mọi mô hình qua <see cref="MoleculeRenderer.UserRotation"/>.
     /// </summary>
     public sealed class ModelViewControl : MonoBehaviour
@@ -20,29 +18,27 @@ namespace MoleculeAR.Game
         public float AutoDegreesPerSecond = 40f;
 
         float _yaw, _pitch;
-        bool _auto, _dragging;
+        bool _dragging;
         Vector2 _last;
         float _pinchStart, _zoomStart;
 
-        public event Action<bool> AutoChanged;
+        public bool AutoRotate { get; private set; }
 
-        public void ToggleAuto()
-        {
-            _auto = !_auto;
-            AutoChanged?.Invoke(_auto);
-        }
+        /// <summary>Bật/tắt tự xoay quanh trục đứng.</summary>
+        public void ToggleAuto() => AutoRotate = !AutoRotate;
 
+        /// <summary>Về góc nhìn và cỡ gốc, tắt tự xoay.</summary>
         public void ResetView()
         {
             _yaw = _pitch = 0;
             MoleculeRenderer.UserZoom = 1f;
-            if (_auto) ToggleAuto();
+            AutoRotate = false;
             Apply();
         }
 
         void Apply() => MoleculeRenderer.UserRotation = Quaternion.Euler(_pitch, _yaw, 0);
 
-        bool Blocked(Vector2 screen, int pointerId)
+        bool Blocked(int pointerId)
         {
             var es = EventSystem.current;
             if (es != null && es.IsPointerOverGameObject(pointerId)) return true;
@@ -52,8 +48,7 @@ namespace MoleculeAR.Game
 
         void Update()
         {
-            if (_auto) { _yaw += AutoDegreesPerSecond * Time.deltaTime; Apply(); }
-
+            if (AutoRotate) { _yaw += AutoDegreesPerSecond * Time.deltaTime; Apply(); }
 #if INPUT_SYSTEM
             var ts = Touchscreen.current;
             if (ts != null && ts.touches.Count > 1 && ts.touches[0].isInProgress && ts.touches[1].isInProgress)
@@ -80,7 +75,7 @@ namespace MoleculeAR.Game
                 down = Mouse.current.leftButton.wasPressedThisFrame;
                 held = Mouse.current.leftButton.isPressed;
                 float scroll = Mouse.current.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > 0.01f && !Blocked(pos, -1))
+                if (Mathf.Abs(scroll) > 0.01f && !Blocked(-1))
                     MoleculeRenderer.UserZoom = Mathf.Clamp(MoleculeRenderer.UserZoom * (1 + Mathf.Sign(scroll) * 0.1f), 0.4f, 4f);
             }
             else return;
@@ -88,13 +83,13 @@ namespace MoleculeAR.Game
             Vector2 pos = Input.mousePosition;
             bool down = Input.GetMouseButtonDown(0), held = Input.GetMouseButton(0);
 #endif
-            if (down) { _dragging = !Blocked(pos, 0); _last = pos; }
+            if (down) { _dragging = !Blocked(0); _last = pos; }
             if (!held) { _dragging = false; return; }
             if (!_dragging) return;
             var delta = pos - _last;
             _last = pos;
             if (delta.sqrMagnitude < 0.01f) return;
-            if (_auto) ToggleAuto();
+            AutoRotate = false; // tự tay xoay thì dừng tự xoay
             _yaw -= delta.x * DegreesPerPixel;
             _pitch += delta.y * DegreesPerPixel;
             Apply();

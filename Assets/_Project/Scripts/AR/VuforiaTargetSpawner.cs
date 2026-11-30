@@ -7,28 +7,12 @@ using Vuforia;
 namespace MoleculeAR.AR
 {
     /// <summary>
-    /// Tạo 21 Image Target lúc chạy. Ưu tiên device database "AtomCards" xuất từ Target Manager (A-203);
-    /// nếu tắt, tạo target trực tiếp từ ảnh trong Resources/Cards (instant image target).
+    /// Tạo 21 Image Target lúc chạy, trực tiếp từ ảnh thẻ trong Resources/Cards (instant image target),
+    /// không cần database xuất từ Target Manager.
     /// Số target theo dõi đồng thời đặt trong Vuforia Configuration: Max Simultaneous Tracked Images = 5.
     /// </summary>
     public sealed class VuforiaTargetSpawner : MonoBehaviour
     {
-        [Tooltip("Bật khi đã có database AtomCards xuất từ Target Manager; tắt: tạo target trực tiếp từ ảnh Resources/Cards")]
-        public bool UseDeviceDatabase = false;
-        [Tooltip("Đường dẫn trong StreamingAssets")]
-        public string DatabasePath = "Vuforia/AtomCards.xml";
-
-        public bool IsAvailable
-        {
-            get
-            {
-#if VUFORIA_ENGINE
-                return true;
-#else
-                return false;
-#endif
-            }
-        }
 
 #if VUFORIA_ENGINE
         void Start()
@@ -50,16 +34,9 @@ namespace MoleculeAR.AR
                 ImageTargetBehaviour target = null;
                 try
                 {
-                    if (UseDeviceDatabase)
-                    {
-                        target = VuforiaBehaviour.Instance.ObserverFactory.CreateImageTarget(DatabasePath, id);
-                    }
-                    else
-                    {
-                        var tex = Resources.Load<Texture2D>("Cards/" + id);
-                        if (tex == null) { Debug.LogError("Thiếu ảnh Resources/Cards/" + id); continue; }
-                        target = VuforiaBehaviour.Instance.ObserverFactory.CreateImageTarget(tex, CardCatalog.MarkerWidthMeters, id);
-                    }
+                    var tex = Resources.Load<Texture2D>("Cards/" + id);
+                    if (tex == null) { Debug.LogError("Thiếu ảnh Resources/Cards/" + id); continue; }
+                    target = VuforiaBehaviour.Instance.ObserverFactory.CreateImageTarget(tex, CardCatalog.MarkerWidthMeters, id);
                 }
                 catch (System.Exception ex)
                 {

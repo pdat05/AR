@@ -34,13 +34,7 @@ namespace MoleculeAR.View
         public static readonly Color Purple = Hex("#8b5cf6"), PurpleDark = Hex("#6f42d8"), PurpleSoft = Hex("#f0eaff");
         public static readonly Color Orange = Hex("#ff8a3d"), OrangeDark = Hex("#e86f1f"), OrangeSoft = Hex("#fff0e5");
 
-        // Tên cũ, giữ để mã khác vẫn dùng được.
-        public static Color Accent => Primary;
-        public static Color Good => Green;
         public static Color Warn => YellowDark;
-        public static Color Bad => Red;
-        public static Color Muted => Text3;
-        public static Color Card => Surface;
 
         // ---------- Cỡ chữ (đơn vị canvas 1080 × 1920) ----------
         public const float FontTitle = 72, FontH2 = 56, FontH3 = 50, FontBody = 44, FontSmall = 38, FontTiny = 32, FontButton = 46;
@@ -457,10 +451,6 @@ namespace MoleculeAR.View
         }
 
         /// <summary>Tên cũ.</summary>
-        public static Sprite RoundedSprite => Rounded(20);
-
-        /// <summary>Tên cũ: khối màu bo tròn.</summary>
-        public static RectTransform Panel(Transform parent, string name, Color color) => Box(parent, name, color, 48).rectTransform;
     }
 
     /// <summary>Hiệu ứng nút lún xuống khi bấm (đáy đổ bóng ngắn lại).</summary>

@@ -17,6 +17,10 @@ namespace MoleculeAR.View
         TextMeshPro _label;
         HBondPairData _pair;
         string _aMol, _bMol;
+        // Vị trí thẻ đã làm mượt (giảm rung do Vuforia) và nhãn đang hiện (chỉ dựng lại chuỗi khi đổi cặp).
+        Vector3 _cardA, _cardB;
+        bool _tracking;
+        string _labelKey;
 
         public HBondPairData Pair => _pair;
 
@@ -39,8 +43,18 @@ namespace MoleculeAR.View
             gameObject.SetActive(true);
             _pair = pair;
 
-            if (_aMol != molA.Id) { _a.Clear(); _a.ShowMolecule(molA); _aMol = molA.Id; }
-            if (_bMol != molB.Id) { _b.Clear(); _b.ShowMolecule(molB); _bMol = molB.Id; }
+            bool changed = false;
+            if (_aMol != molA.Id) { _a.Clear(); _a.ShowMolecule(molA); _aMol = molA.Id; changed = true; }
+            if (_bMol != molB.Id) { _b.Clear(); _b.ShowMolecule(molB); _bMol = molB.Id; changed = true; }
+            if (!_tracking || changed) { _cardA = cardA; _cardB = cardB; _tracking = true; }
+            else
+            {
+                float k = 1f - Mathf.Exp(-MoleculeRenderer.TrackLambda * Mathf.Max(1e-4f, Time.deltaTime));
+                _cardA = Vector3.Lerp(_cardA, cardA, k);
+                _cardB = Vector3.Lerp(_cardB, cardB, k);
+            }
+            cardA = _cardA;
+            cardB = _cardB;
             _a.transform.position = cardA + up * MoleculeRenderer.HoverHeight;
             _b.transform.position = cardB + up * MoleculeRenderer.HoverHeight;
 
@@ -49,8 +63,9 @@ namespace MoleculeAR.View
                 _a.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(cardB - cardA, up), up);
                 _b.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(cardA - cardB, up), up);
                 _dash.gameObject.SetActive(false);
-                _label.text = pair == null ? "Cặp này chưa có trong bài học." : "Không có liên kết hydrogen\n" + pair.ExplanationVi;
-                _label.color = new Color(1f, 0.8f, 0.5f);
+                SetLabel(pair == null ? "none" : "no:" + pair.Id,
+                    pair == null ? "Cặp này chưa có trong bài học." : "Không có liên kết hydrogen\n" + pair.ExplanationVi,
+                    new Color(1f, 0.8f, 0.5f));
                 _label.transform.position = (_a.transform.position + _b.transform.position) * 0.5f + up * 0.05f;
                 return;
             }
@@ -82,14 +97,22 @@ namespace MoleculeAR.View
             var accWorld = accR.ContentRoot.TransformPoint(accAtom);
             var dir = (accWorld - hWorld).normalized;
             _dash.Setup(hWorld + dir * 0.006f, accWorld - dir * 0.01f);
-            _label.text = "Liên kết hydrogen\n" + pair.ExplanationVi;
-            _label.color = HBondDash.DashColor;
+            SetLabel("yes:" + pair.Id, "Liên kết hydrogen\n" + pair.ExplanationVi, HBondDash.DashColor);
             _label.transform.position = (hWorld + accWorld) * 0.5f + up * 0.035f;
+        }
+
+        void SetLabel(string key, string text, Color color)
+        {
+            if (_labelKey == key) return;
+            _labelKey = key;
+            _label.text = text;
+            _label.color = color;
         }
 
         public void Hide()
         {
             _pair = null;
+            _tracking = false;
             gameObject.SetActive(false);
         }
     }

@@ -19,6 +19,8 @@ namespace MoleculeAR.Game
         MoleculeDatabase _db;
         FeedbackUI _feedback;
         List<QuizTaskData> _tasks;
+        LessonData _lesson;                     // null khi vào Nhiệm vụ tự do từ trang chủ
+        List<QuizQuestionData> _lessonQuestions; // toàn bộ câu của bài, để xét đạt/chưa đạt
         int _index;
         TaskSession _session;
 
@@ -27,6 +29,10 @@ namespace MoleculeAR.Game
         TextMeshProUGUI _taskTitle, _taskPrompt;
         Image _taskBar;
         readonly List<Image> _taskStars = new List<Image>();
+        int _hintShown;                 // mức gợi ý đang hiện, để gợi ý theo thời gian chỉ mở thêm, không lặp
+        InSituQuestion _inSitu;         // câu hỏi tại chỗ sau khi ghép đúng
+        RectTransform _inSituBox;
+        float _inSituStart;
 
         // Trắc nghiệm.
         RectTransform _mcqPanel, _qBody, _qFoot;
@@ -36,7 +42,6 @@ namespace MoleculeAR.Game
         float _qStart;
 
         public event Action<string> TaskStarted;
-        public TaskSession Session => _session;
         public bool InQuestions => _mcqPanel != null && _mcqPanel.gameObject.activeSelf;
 
         /// <param name="root">SafeRoot của HUD</param>
@@ -48,10 +53,22 @@ namespace MoleculeAR.Game
             var lesson = lessonId != null ? db.Lessons.FirstOrDefault(l => l.Id == lessonId) : null;
             _tasks = lesson != null ? lesson.TaskIds.Select(db.Task).Where(t => t != null).ToList() : db.Tasks.ToList();
             _questions = lesson != null ? db.Questions.Where(q => lesson.QuestionIds.Contains(q.Id)).ToList() : db.Questions.ToList();
+            _lesson = lesson;
+            _lessonQuestions = _questions;
             BuildTaskPanel(root, topOffset);
             BuildQuestionPanel(root);
-            if (_tasks.Count > 0) StartTask(0);
-            else StartQuestions(_questions);
+            StartTask(FirstTaskToDo());
+        }
+
+        /// <summary>
+        /// Học dở bài thì làm tiếp từ nhiệm vụ chưa xong; bài đã xong (học lại) hoặc luyện tự do thì làm từ đầu.
+        /// Trả về _tasks.Count khi mọi nhiệm vụ đã xong: StartTask sẽ chuyển thẳng sang trắc nghiệm.
+        /// </summary>
+        int FirstTaskToDo()
+        {
+            if (_lesson == null || ProgressStore.LessonDone(_lesson.Id)) return 0;
+            int i = _tasks.FindIndex(t => ProgressStore.Stars(t.TaskId) < 0);
+            return i < 0 ? _tasks.Count : i;
         }
 
         // ---------------- Nhiệm vụ ghép thẻ ----------------
@@ -77,12 +94,20 @@ namespace MoleculeAR.Game
             var buttons = UIFactory.Empty(_taskPanel, "Buttons");
             UIFactory.Horizontal(buttons, 24, 0);
             UIFactory.Size(buttons, 120, 120);
-            UIFactory.Button(buttons, "Bỏ qua", SkipTask, ButtonStyle.White, UIFactory.FontSmall, 120);
-            UIFactory.Button(buttons, "Trắc nghiệm", () => StartQuestions(_questions), ButtonStyle.Primary, UIFactory.FontSmall, 120);
+            // Trong bài học, ghép thẻ là bắt buộc: không có nút bỏ qua hay lối tắt sang trắc nghiệm
+            // (bí thì có gợi ý tăng dần tới mức chỉ rõ thẻ cần dùng). Chế độ luyện tập tự do vẫn cho bỏ qua.
+            if (_lesson == null)
+                UIFactory.Button(buttons, "Bỏ qua nhiệm vụ này", SkipTask, ButtonStyle.White, UIFactory.FontSmall, 120);
+            else
+                buttons.gameObject.SetActive(false);
         }
 
         void StartTask(int i)
         {
+            CancelInvoke(nameof(NextTask)); // bấm "Bỏ qua" trong 3 giây chờ không được nhảy thêm một nhiệm vụ
+            CancelInvoke(nameof(AskInSitu));
+            ClearInSitu();
+            _hintShown = 0;
             _index = i;
             if (_index >= _tasks.Count) { StartQuestions(_questions); return; }
             var t = _tasks[_index];
@@ -135,8 +160,7 @@ namespace MoleculeAR.Game
             if (e.Kind == TaskEventKind.Error)
             {
                 if (r != null) ResultLogger.LogError("mission", r, task.TaskId);
-                int level = _session.HintLevel;
-                _feedback.SetHint(level > 0 && level <= task.HintsVi.Count ? $"Gợi ý {level}: {task.HintsVi[level - 1]}" : null);
+                ShowHint(_session.HintLevelAt(Time.time));
                 _feedback.Toast(ValidationState.WrongStructure, "Chưa đúng, thử lại nhé!", WrongReason(e), 2.5f);
                 UpdateStars();
             }
@@ -149,8 +173,74 @@ namespace MoleculeAR.Game
                 _feedback.SetHint(null);
                 _feedback.Toast(ValidationState.Valid, $"{Praise[_index % Praise.Length]} {_db.FormulaOf(e.MoleculeId)}",
                     $"{_session.Stars} sao · {_session.Seconds(Time.time):0} giây · {_session.Errors.Count} lần sai", 3f);
-                Invoke(nameof(NextTask), 3f);
+                // Phân tử cộng hóa trị: hỏi ngay một câu về chính mô hình đang nổi trên thẻ.
+                _inSitu = InSituQuestion.For(_db.Molecule(e.MoleculeId), _index);
+                if (_inSitu != null) Invoke(nameof(AskInSitu), 1.5f);
+                else Invoke(nameof(NextTask), 3f);
             }
+        }
+
+        void ShowHint(int level)
+        {
+            var task = CurrentTask;
+            if (task == null || level <= _hintShown) return;
+            _hintShown = level;
+            _feedback.SetHint(level <= task.HintsVi.Count ? $"Gợi ý {level}: {task.HintsVi[level - 1]}" : null);
+        }
+
+        void Update()
+        {
+            // Gợi ý theo thời gian: chưa ghép được (kể cả chưa đặt thẻ nào) thì cứ 45 giây mở thêm một mức.
+            if (_session == null || _session.Completed || InQuestions) return;
+            int level = _session.HintLevelAt(Time.time);
+            if (level > _hintShown) ShowHint(level);
+        }
+
+        // ---------------- Câu hỏi tại chỗ ----------------
+
+        void AskInSitu()
+        {
+            if (_inSitu == null) { NextTask(); return; }
+            ClearInSitu();
+            _taskTitle.text = "CÂU HỎI NHANH · NHÌN MÔ HÌNH";
+            _taskPrompt.text = _inSitu.PromptVi;
+            _inSituBox = UIFactory.Empty(_taskPanel, "InSitu");
+            UIFactory.Horizontal(_inSituBox, 16, 0);
+            UIFactory.Size(_inSituBox, 120, 120);
+            for (int i = 0; i < _inSitu.Options.Count; i++)
+            {
+                int k = i;
+                UIFactory.Button(_inSituBox, _inSitu.Options[i], () => AnswerInSitu(k), ButtonStyle.White, UIFactory.FontSmall, 120);
+            }
+            _inSituStart = Time.time;
+        }
+
+        void AnswerInSitu(int chosen)
+        {
+            if (_inSitu == null || _inSituBox == null) return;
+            var task = CurrentTask;
+            bool ok = chosen == _inSitu.Answer;
+            string id = InSituQuestion.IdFor(task.TaskId);
+            ResultLogger.LogQuestion(id, chosen, ok, Time.time - _inSituStart);
+            ProgressStore.SaveAnswer(id, ok);
+            for (int i = 0; i < _inSituBox.childCount; i++)
+            {
+                var b = _inSituBox.GetChild(i).GetComponent<Button>();
+                if (b == null) continue;
+                b.interactable = false;
+                if (i == _inSitu.Answer) UIFactory.SetButtonStyle(b, ButtonStyle.Green);
+                else if (i == chosen) UIFactory.SetButtonStyle(b, ButtonStyle.Red);
+            }
+            _feedback.Toast(ok ? ValidationState.Valid : ValidationState.WrongStructure,
+                ok ? "Chính xác!" : "Chưa đúng", _inSitu.ExplanationVi, 4f);
+            _inSitu = null;
+            Invoke(nameof(NextTask), 4f);
+        }
+
+        void ClearInSitu()
+        {
+            if (_inSituBox != null) Destroy(_inSituBox.gameObject);
+            _inSituBox = null;
         }
 
         string WrongReason(TaskEvent e)
@@ -215,6 +305,9 @@ namespace MoleculeAR.Game
 
         public void StartQuestions(List<QuizQuestionData> questions)
         {
+            CancelInvoke(nameof(NextTask)); // đang làm trắc nghiệm thì không bị đẩy về màn nhiệm vụ
+            CancelInvoke(nameof(AskInSitu));
+            ClearInSitu();
             _questions = questions;
             _qIndex = 0;
             _qRight = 0;
@@ -335,22 +428,29 @@ namespace MoleculeAR.Game
             Clear(_qBody);
             Clear(_qFoot);
             _qFoot.GetComponent<Image>().color = UIFactory.Surface;
-            var wrong = _questions.Where(q => ProgressStore.Answer(q.Id) == false).ToList();
-            if (AppSession.LessonId != null) ProgressStore.MarkLessonDone(AppSession.LessonId);
+            // Xét cả bài (không chỉ lượt vừa làm): câu nào từng ôn lại mà đúng thì tính đúng.
+            var wrong = _lessonQuestions.Where(q => ProgressStore.Answer(q.Id) != true).ToList();
+            int correct = _lessonQuestions.Count - wrong.Count;
+            int need = ProgressStore.PassCount(_lessonQuestions.Count);
+            bool passed = correct >= need;
+            if (_lesson != null && passed) ProgressStore.MarkLessonDone(_lesson.Id);
+
             var spacer = UIFactory.Empty(_qBody, "Spacer");
             UIFactory.Size(spacer, 200, 200);
-            UIFactory.Label(_qBody, $"{_qRight}/{_questions.Count}", 170, Weight.Black, TextAlignmentOptions.Center, UIFactory.Green);
-            string title = _qRight == _questions.Count ? "Hoàn hảo!" : _qRight * 2 >= _questions.Count ? "Làm tốt lắm!" : "Cố gắng thêm nhé!";
+            UIFactory.Label(_qBody, $"{_qRight}/{_questions.Count}", 170, Weight.Black, TextAlignmentOptions.Center, passed ? UIFactory.Green : UIFactory.Red);
+            string title = _lesson == null ? (_qRight == _questions.Count ? "Hoàn hảo!" : "Làm tốt lắm!")
+                : passed ? (correct == _lessonQuestions.Count ? "Hoàn hảo! Đã xong bài" : "Đạt! Đã xong bài") : "Chưa đạt";
             UIFactory.Label(_qBody, title, UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Center);
-            UIFactory.Label(_qBody, wrong.Count > 0 ? "Câu cần ôn: " + string.Join(", ", wrong.Select(q => q.Id)) : "Bạn không còn câu sai nào.",
+            string detail = _lesson == null ? ""
+                : passed ? $"Đúng {correct}/{_lessonQuestions.Count} câu của bài. Bài tiếp theo đã được mở.\n"
+                         : $"Đúng {correct}/{_lessonQuestions.Count} câu, cần ít nhất {need} câu để qua bài.\n";
+            if (_lesson != null)
+                detail = $"<b>Điểm bài: {ProgressStore.FormatScore(ProgressStore.LessonScore(_lesson))}/10</b> (ghép thẻ + câu hỏi)\n" + detail;
+            UIFactory.Label(_qBody, detail + (wrong.Count > 0 ? "Câu cần ôn: " + string.Join(", ", wrong.Select(q => q.Id)) : "Bạn không còn câu sai nào."),
                 UIFactory.FontBody, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text2);
             if (wrong.Count > 0) UIFactory.Button(_qFoot, "ÔN LẠI CÂU SAI", () => StartQuestions(wrong), ButtonStyle.Primary, UIFactory.FontButton, 160);
             UIFactory.Button(_qFoot, "XONG", CloseQuestions, ButtonStyle.White, UIFactory.FontButton, 160);
         }
 
-        public void SetVisible(bool v)
-        {
-            if (_taskPanel != null) _taskPanel.gameObject.SetActive(v && !InQuestions);
-        }
     }
 }

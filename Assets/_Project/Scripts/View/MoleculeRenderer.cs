@@ -257,17 +257,6 @@ namespace MoleculeAR.View
             tag.Setup("Sơ đồ ion", new Vector3(0, -2.0f, 0), new Color(1f, 1f, 1f, 0.85f));
         }
 
-        /// <summary>Ion đơn nguyên tử IO-01..04: khối cầu theo bán kính ion và nhãn điện tích.</summary>
-        public void ShowIon(IonData ion)
-        {
-            if (CurrentId == "ion:" + ion.Id) return;
-            Clear();
-            CurrentId = "ion:" + ion.Id;
-            SetScale(IonicScale);
-            var v = F.Atom(Content);
-            v.Setup(ion.El, ion.Radius * IonDisplayFactor, ion.Label);
-            Atoms.Add(v);
-        }
 
         // ---------------- Nguyên tử đơn (AT) và lớp electron (BR) ----------------
 

@@ -86,7 +86,6 @@ namespace MoleculeAR.Core
         float _target;
         public float Current { get; private set; }
 
-        public bool HasBase => _baseYaw.HasValue;
 
         public void SetBase(float yawDegrees)
         {

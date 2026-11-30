@@ -214,6 +214,7 @@ namespace MoleculeAR.Game
                 var l = _db.Lessons[i];
                 bool lessonDone = ProgressStore.LessonDone(l.Id);
                 bool isCur = l.Id == cur.Id && !lessonDone;
+                bool locked = !lessonDone && !ProgressStore.LessonUnlocked(_db, l.Id);
                 var st = LessonStyle[i % LessonStyle.Length];
                 var color = lessonDone ? UIFactory.Yellow : isCur ? st.color : UIFactory.Hex("#c9cedb");
                 var dark = lessonDone ? UIFactory.YellowDark : isCur ? st.dark : UIFactory.Hex("#aab1c2");
@@ -223,22 +224,28 @@ namespace MoleculeAR.Game
                 dot.raycastTarget = true;
                 var ds = dot.gameObject.AddComponent<Shadow>(); ds.effectColor = dark; ds.effectDistance = new Vector2(0, -16);
                 var lesson = l;
-                var db = dot.gameObject.AddComponent<Button>();
-                db.transition = Selectable.Transition.None;
-                db.onClick.AddListener(() => StartLesson(lesson));
-                dot.gameObject.AddComponent<PressEffect>().Depth = ds;
-                var ic = UIFactory.Icon(dot.transform, lessonDone ? "check" : st.icon, 96, Color.white);
+                if (!locked)
+                {
+                    var db = dot.gameObject.AddComponent<Button>();
+                    db.transition = Selectable.Transition.None;
+                    db.onClick.AddListener(() => StartLesson(lesson));
+                    dot.gameObject.AddComponent<PressEffect>().Depth = ds;
+                }
+                var ic = UIFactory.Icon(dot.transform, lessonDone ? "check" : locked ? "lock" : st.icon, 96, Color.white);
                 UIFactory.Anchor((RectTransform)ic.transform, 0.26f, 0.26f, 0.74f, 0.74f);
                 Centered(dot.rectTransform, 200, 190);
 
                 var card = UIFactory.CardBox(_page, "Card " + l.Id, 40, 10);
                 card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                string state = lessonDone ? "ĐÃ XONG" : isCur ? "BẮT ĐẦU" : "CÓ THỂ HỌC TRƯỚC";
+                string state = lessonDone ? "ĐÃ XONG" : isCur ? "BẮT ĐẦU" : "CHƯA MỞ";
                 UIFactory.Label(card, state, UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Center, lessonDone ? UIFactory.YellowDark : isCur ? st.color : UIFactory.Text3);
-                UIFactory.Label(card, l.TitleVi, UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center);
-                UIFactory.Label(card, l.SummaryVi, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text2);
+                UIFactory.Label(card, l.TitleVi, UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center, locked ? UIFactory.Text3 : UIFactory.Text);
+                UIFactory.Label(card, locked ? $"Hoàn thành {_db.Lessons[i - 1].TitleVi.Split('.')[0]} để mở bài này." : l.SummaryVi, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text2);
                 int stars = l.TaskIds.Sum(id => Mathf.Max(0, ProgressStore.Stars(id)));
                 if (l.TaskIds.Count > 0) StarsRow(card, stars, l.TaskIds.Count * 3);
+                if (lessonDone)
+                    UIFactory.Label(card, $"Điểm bài {ProgressStore.FormatScore(ProgressStore.LessonScore(l))}/10", UIFactory.FontSmall, Weight.Black,
+                        TextAlignmentOptions.Center, UIFactory.GreenDark);
             }
         }
 
@@ -332,7 +339,8 @@ namespace MoleculeAR.Game
                 string id = r.TryGetValue("taskId", out var t) ? t as string : "";
                 int stars = r.TryGetValue("stars", out var s) && s is double d ? (int)d : 0;
                 string secs = r.TryGetValue("seconds", out var sc) ? Convert.ToString(sc, System.Globalization.CultureInfo.InvariantCulture) : "";
-                string prompt = _db.Task(id)?.PromptVi ?? _db.Questions.FirstOrDefault(q => q.Id == id)?.PromptVi ?? "";
+                string prompt = InSituQuestion.IsInSituId(id) ? "Câu hỏi nhanh sau khi ghép " + (_db.Task(id.Substring(3))?.TaskId ?? "")
+                    : _db.Task(id)?.PromptVi ?? _db.Questions.FirstOrDefault(q => q.Id == id)?.PromptVi ?? "";
                 var row = UIFactory.Empty(list, "Row");
                 var h = UIFactory.Horizontal(row, 20, 0, false);
                 UIFactory.Pad(h, 40, 40, 26, 26); h.childForceExpandHeight = false;

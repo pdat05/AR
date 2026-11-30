@@ -10,7 +10,6 @@ namespace MoleculeAR.View
     public static class MaterialLibrary
     {
         public static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        public static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         public static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
         static Material _opaque, _fade, _unlit, _card, _glow;

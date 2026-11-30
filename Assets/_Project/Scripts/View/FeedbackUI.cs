@@ -159,6 +159,5 @@ namespace MoleculeAR.View
             _status.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
-        public void SetVisible(bool v) => _root.gameObject.SetActive(v);
     }
 }

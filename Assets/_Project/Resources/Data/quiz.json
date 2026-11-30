@@ -2,22 +2,22 @@
   "version": 1,
   "lessons": [
     {
-      "id": "octet", "titleVi": "Bài 1. Quy tắc octet",
+      "id": "octet", "titleVi": "Bài 10. Quy tắc octet",
       "summaryVi": "Nguyên tử có xu hướng đạt 8 electron lớp ngoài cùng (H đạt 2 electron như He). Quét một thẻ ở chế độ Khám phá để xem lớp electron.",
       "taskIds": [], "questionIds": ["Q01", "Q02"]
     },
     {
-      "id": "ionic", "titleVi": "Bài 2. Liên kết ion",
+      "id": "ionic", "titleVi": "Bài 11. Liên kết ion",
       "summaryVi": "Kim loại nhường electron thành ion dương, phi kim nhận electron thành ion âm; các ion trái dấu hút nhau.",
       "taskIds": ["T09"], "questionIds": ["Q03", "Q04"]
     },
     {
-      "id": "covalent", "titleVi": "Bài 3. Liên kết cộng hóa trị",
+      "id": "covalent", "titleVi": "Bài 12. Liên kết cộng hóa trị",
       "summaryVi": "Các nguyên tử góp chung electron. Liên kết đơn có 1σ, liên kết đôi có 1σ và 1π, liên kết ba có 1σ và 2π.",
       "taskIds": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T10", "T11"], "questionIds": ["Q05", "Q06", "Q07", "Q08"]
     },
     {
-      "id": "hbond", "titleVi": "Bài 4. Liên kết hydrogen",
+      "id": "hbond", "titleVi": "Bài 13. Liên kết hydrogen và tương tác van der Waals",
       "summaryVi": "H gắn với N, O hoặc F bị hút bởi cặp electron riêng của N, O, F ở phân tử khác.",
       "taskIds": ["T12"], "questionIds": ["Q09", "Q10"]
     }
@@ -137,7 +137,7 @@
       "id": "Q09", "lesson": "hbond", "level": "biet",
       "promptVi": "Liên kết hydrogen hình thành khi nguyên tử H liên kết trực tiếp với nguyên tử nào?",
       "options": ["C, Si, P", "N, O, F", "Na, K, Mg", "Cl, Br, I"], "answer": 1,
-      "explanationVi": "N, O, F có độ âm điện lớn và có cặp electron riêng, làm H mang điện dương rõ rệt."
+      "explanationVi": "N, O, F có độ âm điện lớn nên kéo lệch cặp electron dùng chung, làm H mang một phần điện tích dương (δ⁺). H này hút cặp electron riêng của N, O hoặc F ở phân tử khác, tạo liên kết hydrogen."
     },
     {
       "id": "Q10", "lesson": "hbond", "level": "vandung",

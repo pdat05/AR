@@ -430,40 +430,6 @@ namespace MoleculeAR.EditorTools
             EditorPrefs.SetBool("kAutoRefresh", true);
         }
 
-        // ---------------- Build Windows (xem thử giao diện trên máy tính) ----------------
-
-        [MenuItem("MoleculeAR/Build bản Windows dọc (xem thử)", priority = 30)]
-        public static void BuildWindows()
-        {
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 540;
-            PlayerSettings.defaultScreenHeight = 1080;
-            PlayerSettings.resizableWindow = true;
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
-            {
-                scenes = new[] { $"{Scenes}/Menu.unity", $"{Scenes}/ARMain.unity" },
-                locationPathName = "Builds/Windows/ARMoleculeBuilder.exe",
-                target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None,
-            });
-            Debug.Log("[Build] " + report.summary.result + " · " + report.summary.totalSize / (1024 * 1024) + " MB · lỗi " + report.summary.totalErrors);
-        }
-
-        public static void RunBatchBuildWindows()
-        {
-            try
-            {
-                SetupAll();
-                BuildWindows();
-                EditorApplication.Exit(0);
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogException(e);
-                EditorApplication.Exit(1);
-            }
-        }
-
         // ---------------- Kiểm tra dữ liệu ----------------
 
         [MenuItem("MoleculeAR/Kiểm tra dữ liệu molecules.json", priority = 20)]
@@ -478,12 +444,5 @@ namespace MoleculeAR.EditorTools
                 foreach (var e in errors) Debug.LogError("[Dữ liệu] " + e);
         }
 
-        [MenuItem("MoleculeAR/Xóa tiến độ và log trên máy này", priority = 40)]
-        public static void ClearProgress()
-        {
-            ProgressStore.ResetAll();
-            ResultLogger.Clear();
-            Debug.Log("[Setup] Đã xóa tiến độ và log tại " + Application.persistentDataPath);
-        }
     }
 }
