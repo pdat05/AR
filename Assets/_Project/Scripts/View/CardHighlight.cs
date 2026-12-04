@@ -17,7 +17,7 @@ namespace MoleculeAR.View
             var go = new GameObject("CardHighlight");
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<CardHighlight>();
-            float half = CardCatalog.CardSizeMeters * 0.5f + 0.003f;
+            float half = CardCatalog.FaceSizeMeters * 0.5f + 0.004f;   // ngoài mép mặt thẻ ảo
             float arm = 0.018f, thick = 0.0025f;
             var corners = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
             foreach (var c in corners)

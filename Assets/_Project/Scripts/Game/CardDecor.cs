@@ -11,36 +11,65 @@ namespace MoleculeAR.Game
     /// </summary>
     public sealed class CardDecor
     {
+        /// <summary>
+        /// Nguyên tử / phân tử của thẻ nổi lệch về phía mép trên thẻ, như video mẫu: nhìn từ phía người cầm máy
+        /// (mép dưới thẻ) mô hình nằm phía trên thẻ, không che ký hiệu trên mặt thẻ ảo.
+        /// </summary>
+        static readonly Vector3 AtomSpot = new Vector3(0f, 0.045f, 0.03f);
+        /// <summary>Mô hình lớp electron (Khám phá) lớn hơn nhiều: nổi cao hơn để vòng electron không che ký hiệu trên thẻ.</summary>
+        static readonly Vector3 ShellSpot = new Vector3(0f, 0.065f, 0.03f);
+
+        readonly string _cardId;
         readonly GameObject _root;
         readonly MoleculeRenderer _model;
+        float _footprint;
+        bool _bob, _spotInit;
+        Vector3 _spotBase = AtomSpot, _spot;
         CardHighlight _highlight;
         TextMeshPro _lockLabel;
         bool _placed;
 
         public CardDecor(string cardId, Transform parent)
         {
+            _cardId = cardId;
             _root = new GameObject("Card " + cardId);
             _root.transform.SetParent(parent, false);
             var modelGo = new GameObject("Model");
             modelGo.transform.SetParent(_root.transform, false);
-            modelGo.transform.localPosition = new Vector3(0, MoleculeRenderer.HoverHeight, 0);
+            modelGo.transform.localPosition = AtomSpot;
             _model = modelGo.AddComponent<MoleculeRenderer>();
         }
 
         public void Place(Vector3 position, Quaternion rotation)
         {
             MoleculeRenderer.Follow(_root.transform, position, rotation, ref _placed);
+            // Mô hình nổi ở phía mép trên của chữ trên thẻ (thẻ tự xoay chữ về phía người nhìn nên mô hình đi theo),
+            // lơ lửng nhè nhẹ (biên độ 2,5 mm, chu kỳ 3 giây) và đổ bóng xuống mặt thẻ ảo ngay bên dưới.
+            var face = CardFace.For(_cardId);
+            var target = (face != null ? face.Turn : Quaternion.identity) * _spotBase;
+            if (_bob) target += new Vector3(0f, 0.0025f * Mathf.Sin(Time.time * 2.1f + _cardId.GetHashCode() % 7), 0f);
+            _spot = _spotInit ? Vector3.Lerp(_spot, target, 1f - Mathf.Exp(-10f * Time.deltaTime)) : target;
+            _spotInit = true;
+            _model.transform.localPosition = _spot;
+            if (face != null)
+                face.SetModelShadow(_footprint > 0f && _model.AtHome ? _footprint * _model.ViewScale : 0f, new Vector2(_spotBase.x, _spotBase.z));
         }
 
         public void ShowAtom(Element e, bool visible)
         {
             _model.gameObject.SetActive(visible);
+            _bob = true;
+            _spotBase = AtomSpot;
+            _footprint = visible ? Elements.Info(e).DisplayRadius * 2f * MoleculeRenderer.MoleculeScale * 1.25f : 0f;
             if (visible) _model.ShowAtom(e);
         }
 
         public void ShowShells(Element e)
         {
             _model.gameObject.SetActive(true);
+            _bob = false;
+            _spotBase = ShellSpot;
+            _footprint = 0.035f;   // bóng của hạt nhân
             _model.ShowShells(e);
         }
 
@@ -48,10 +77,18 @@ namespace MoleculeAR.Game
         {
             if (m == null) return;
             _model.gameObject.SetActive(true);
+            _bob = true;
+            _spotBase = AtomSpot;
+            _footprint = 0.075f;
             _model.ShowMolecule(m);
         }
 
-        public void HideModel() => _model.gameObject.SetActive(false);
+        public void HideModel()
+        {
+            _model.gameObject.SetActive(false);
+            _footprint = 0f;
+            CardFace.For(_cardId)?.SetModelShadow(0f, Vector2.zero);
+        }
 
         public void SetHighlight(ValidationState state)
         {
@@ -78,6 +115,7 @@ namespace MoleculeAR.Game
 
         public void Destroy()
         {
+            CardFace.For(_cardId)?.SetModelShadow(0f, Vector2.zero);
             _model.Clear();
             if (_highlight != null) ViewFactory.Ensure().Release(_highlight);
             Object.Destroy(_root);

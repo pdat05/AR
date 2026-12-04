@@ -34,8 +34,10 @@ namespace MoleculeAR.Core
 
         /// <summary>Chiều rộng khai báo trong Target Manager, mét (vùng marker 6 × 6 cm).</summary>
         public const float MarkerWidthMeters = 0.06f;
-        /// <summary>Cạnh thẻ in, mét.</summary>
-        public const float CardSizeMeters = 0.07f;
+        /// <summary>Cạnh thẻ in, mét: marker ArUco 5 cm và viền trắng 8 mm như thẻ trong video mẫu.</summary>
+        public const float CardSizeMeters = 0.066f;
+        /// <summary>Cạnh mặt thẻ ảo phủ lên thẻ in, mét: rộng hơn thẻ in để che kín mép (cả thẻ 7 cm in theo bản cũ).</summary>
+        public const float FaceSizeMeters = 0.07f;
         /// <summary>Số target theo dõi đồng thời tối đa.</summary>
         public const int MaxSimultaneous = 5;
     }

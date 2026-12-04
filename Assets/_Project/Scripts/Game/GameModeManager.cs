@@ -41,6 +41,8 @@ namespace MoleculeAR.Game
         // Hiển thị.
         readonly Dictionary<string, GroupPresenter> _presenters = new Dictionary<string, GroupPresenter>();
         readonly Dictionary<string, CardDecor> _decor = new Dictionary<string, CardDecor>();
+        /// <summary>Thẻ thuộc một chất đã ghép xong: mặt thẻ ảo chuyển xám, thẻ ghép hiện ở giữa (như video mẫu).</summary>
+        readonly HashSet<string> _mergedCards = new HashSet<string>();
         HBondView _hbond;
         CrystalBuilder _crystal;
         Canvas _canvas;
@@ -100,6 +102,7 @@ namespace MoleculeAR.Game
             cam.backgroundColor = Color.black;
             cam.nearClipPlane = 0.02f;
             cam.farClipPlane = 50f;
+            WorldAnchors.EnsureDeviceTracking(cam); // camera có vị trí trong thế giới → neo được mô hình vào không gian
         }
 
         void SetupCardSource()
@@ -109,7 +112,9 @@ namespace MoleculeAR.Game
             if (string.IsNullOrEmpty(Vuforia.VuforiaConfiguration.Instance.Vuforia.LicenseKey))
                 Debug.LogWarning("[AR] Chưa có Vuforia license key nên camera không quét được thẻ. " +
                                  "Lấy Basic key ở developer.vuforia.com, lưu vào vuforia_license.txt rồi chạy MoleculeAR ▸ Cấu hình Vuforia.");
-            if (FindAnyObjectByType<VuforiaTargetSpawner>() == null) new GameObject("VuforiaTargets").AddComponent<VuforiaTargetSpawner>();
+            // Thẻ là marker ArUco (như OpenCV): bộ dò riêng chạy trên khung hình camera của Vuforia, tính đủ 6 bậc tự do.
+            // Vuforia vẫn lo camera và Device Tracking (ARKit) để thẻ và mô hình đứng yên trong không gian.
+            if (FindAnyObjectByType<ArucoCardTracker>() == null) new GameObject("ArucoCards").AddComponent<ArucoCardTracker>();
 #else
             Debug.LogError("[AR] Chưa cài gói Vuforia (com.ptc.vuforia.engine). App chỉ chạy bằng camera qua Vuforia.");
 #endif
@@ -185,12 +190,23 @@ namespace MoleculeAR.Game
             var side = UIFactory.Empty(_hudRoot, "ViewButtons");
             UIFactory.Anchor(side, 1, 0.5f, 1, 0.5f);
             side.pivot = new Vector2(1, 0.5f);
-            side.sizeDelta = new Vector2(130, 290);
+            side.sizeDelta = new Vector2(130, 450);
             side.anchoredPosition = new Vector2(-36, 160);
             UIFactory.Vertical(side, 30, 0, false, TextAnchor.MiddleCenter);
             var auto = UIFactory.RoundButton(side, "rotate", _view.ToggleAuto, 130);
             _autoIcon = auto.transform.GetChild(0).GetComponent<Image>();
             UIFactory.RoundButton(side, "recenter", _view.ResetView, 130);
+            var axesBtn = UIFactory.RoundButton(side, "target", ToggleAxes, 130);
+            _axesIcon = axesBtn.transform.GetChild(0).GetComponent<Image>();
+        }
+
+        Image _axesIcon;
+
+        void ToggleAxes()
+        {
+            ArucoCardTracker.ShowAxes = !ArucoCardTracker.ShowAxes;
+            _feedback.Toast(ValidationState.Idle, ArucoCardTracker.ShowAxes ? "Hiện trục tọa độ thẻ" : "Ẩn trục tọa độ thẻ",
+                "Trục trên mỗi marker: X đỏ, Y xanh lá (mép trên thẻ), Z xanh dương (vuông góc mặt thẻ).", 2.5f);
         }
 
         public void SetMode(AppSession.Mode mode)
@@ -277,22 +293,25 @@ namespace MoleculeAR.Game
 
         void UpdateViews()
         {
+            _mergedCards.Clear();
             switch (Mode)
             {
                 case AppSession.Mode.Explore: UpdateExplore(); break;
                 default: UpdateAssemble(); break;
             }
             UpdateMoleculeCards();
+            CardFace.DimOnly(_mergedCards);
             UpdateDebug();
             _unlockButton.gameObject.SetActive(Mode != AppSession.Mode.Explore && (_lock.Locks.Count > 0 || _crystal.IsShown));
             _liveDot.color = _registry.TrackedCount() > 0 ? UIFactory.Green : UIFactory.Text3;
             _autoIcon.color = _view.AutoRotate ? UIFactory.Primary : UIFactory.Text2;
+            _axesIcon.color = ArucoCardTracker.ShowAxes ? UIFactory.Primary : UIFactory.Text2;
             // Lần đầu có mô hình nổi trên thẻ: nhắc cách xoay (một lần mỗi lần mở app).
             if (!_rotateHinted && (_decor.Count > 0 || _presenters.Count > 0))
             {
                 _rotateHinted = true;
                 _feedback.Toast(ValidationState.Idle, "Xoay mô hình",
-                    "Vuốt để xoay 360°, chụm hai ngón để phóng to. Nút bên phải: tự xoay và đặt lại.", 3.5f);
+                    "Vuốt để xoay 360°, chụm hai ngón để phóng to. Nút bên phải: tự xoay và đặt lại.", 5f);
             }
         }
 
@@ -363,6 +382,7 @@ namespace MoleculeAR.Game
                     var e = _registry.Get(n.CardId);
                     if (e == null) continue;
                     _decorated.Add(n.CardId);
+                    if (showModel) _mergedCards.Add(n.CardId);
                     var d = Decor(n.CardId);
                     d.ShowAtom(n.Element, !showModel);
                     d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);

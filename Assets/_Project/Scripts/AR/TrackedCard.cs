@@ -6,7 +6,7 @@ using Vuforia;
 namespace MoleculeAR.AR
 {
     /// <summary>
-    /// Gắn vào một ImageTarget của Vuforia. Báo vị trí và trạng thái TRACKED cho CardRegistry.
+    /// Gắn vào một thẻ (marker ArUco, hoặc ImageTarget của Vuforia). Báo vị trí và trạng thái TRACKED cho CardRegistry.
     /// Chỉ trạng thái TRACKED được tính là thấy thẻ; LIMITED và EXTENDED_TRACKED coi như mất thẻ (mục 8.2 bước 1).
     /// </summary>
     public abstract class TrackedCard : MonoBehaviour
@@ -16,7 +16,10 @@ namespace MoleculeAR.AR
 
         bool _vuforiaTracked;
 
-        public bool IsTracked => _vuforiaTracked;
+        /// <summary>Do bộ dò ngoài (ArUco) đặt khi thẻ không phải Image Target của Vuforia.</summary>
+        public bool ExternalTracked { get; set; }
+
+        public bool IsTracked => _vuforiaTracked || ExternalTracked;
 
         protected virtual void Start()
         {

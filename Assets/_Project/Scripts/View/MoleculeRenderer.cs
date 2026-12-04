@@ -43,11 +43,107 @@ namespace MoleculeAR.View
 
         void SetScale(float s) { _baseScale = s; Content.localScale = Vector3.one * s; }
 
+        /// <summary>
+        /// Cầm bằng tay (HandInteraction): khi HandHeld, mô hình đi theo điểm chụm tay (HandWorldPos).
+        /// Thả ra thì mô hình ở lại đúng chỗ đặt, tính theo hệ trục của thẻ (thẻ di chuyển thì mô hình đi cùng).
+        /// HandTurn, HandScale cũng giữ lại; ReturnHome() (nút Đặt lại) đưa mô hình trượt về trên thẻ.
+        /// </summary>
+        public bool HandHeld;
+        public Vector3 HandWorldPos;
+        public Quaternion HandTurn = Quaternion.identity;
+        public float HandScale = 1f;
+        Vector3 _handOffsetLocal;   // vị trí đặt so với gốc mô hình, theo hệ trục của thẻ
+        bool _returning;
+
+        public Transform ContentTransform => _content;
+
+        /// <summary>Mô hình đang ở đúng chỗ của nó trên thẻ (không bị tay cầm, kéo đi hay ẩn): dùng để vẽ bóng đổ xuống thẻ.</summary>
+        public bool AtHome => _content != null && isActiveAndEnabled && _content.gameObject.activeSelf && !Suppressed && !HandHeld && !_returning
+                              && _handOffsetLocal.sqrMagnitude < 1e-5f;
+
+        /// <summary>Hệ số phóng to hiện tại do người dùng (chụm ngón, tay kéo giãn).</summary>
+        public float ViewScale => ApplyUserView ? UserZoom * HandScale : 1f;
+
+        /// <summary>Ẩn mô hình trên thẻ vì cùng chất đã được lấy ra đặt vào không gian (HandInteraction quản lý).</summary>
+        public bool Suppressed;
+        /// <summary>Bản sao đã đặt vào không gian (gắn anchor), không thuộc thẻ nào.</summary>
+        public bool WorldPlaced { get; private set; }
+
+        /// <summary>
+        /// Tạo bản sao mô hình đang hiển thị, đặt đúng chỗ đang thấy, làm con của parent (anchor).
+        /// Màu của nguyên tử/liên kết nằm trong MaterialPropertyBlock (Instantiate không chép) nên chép tay.
+        /// </summary>
+        public MoleculeRenderer CloneToWorld(Transform parent)
+        {
+            if (_content == null) return null;
+            SetAlpha(1f);
+            var go = Instantiate(gameObject, _content.position, transform.rotation, parent);
+            go.name = "Placed " + CurrentId;
+            foreach (var mb in go.GetComponents<MonoBehaviour>())
+                if (!(mb is MoleculeRenderer)) Destroy(mb);
+            // Chỉ lấy mô hình: bỏ các phần khác gắn cùng gốc (thẻ ghép CardFace của nhóm...).
+            foreach (Transform child in go.transform)
+                if (child.name != "Content") Destroy(child.gameObject);
+            var r = go.GetComponent<MoleculeRenderer>();
+            r._content = go.transform.Find("Content");
+            r._content.localPosition = Vector3.zero;
+            r._content.gameObject.SetActive(true);
+            r.CurrentId = CurrentId;
+            r._baseScale = _baseScale;
+            r.HandTurn = HandTurn;
+            r.HandScale = HandScale;
+            r.HandHeld = false;
+            r.Suppressed = false;
+            r.ApplyUserView = ApplyUserView;
+            r.WorldPlaced = true;
+            var src = _content.GetComponentsInChildren<Renderer>(true);
+            var dst = r._content.GetComponentsInChildren<Renderer>(true);
+            var mpb = new MaterialPropertyBlock();
+            for (int i = 0; i < Mathf.Min(src.Length, dst.Length); i++)
+            {
+                src[i].GetPropertyBlock(mpb);
+                dst[i].SetPropertyBlock(mpb);
+            }
+            return r;
+        }
+
+        /// <summary>Bỏ phần lệch do tay kéo: mô hình về sát gốc ngay (không trượt).</summary>
+        public void ClearHandOffset()
+        {
+            HandHeld = false;
+            _handOffsetLocal = Vector3.zero;
+            _returning = false;
+            if (_content != null) _content.localPosition = Vector3.zero;
+        }
+
+        public void ReturnHome()
+        {
+            HandHeld = false;
+            HandTurn = Quaternion.identity;
+            HandScale = 1f;
+            _returning = true;
+        }
+
         void LateUpdate()
         {
-            if (_content == null || !ApplyUserView) return;
-            _content.localRotation = UserRotation;
-            _content.localScale = Vector3.one * (_baseScale * UserZoom);
+            if (_content == null) return;
+            if (_content.gameObject.activeSelf == Suppressed) _content.gameObject.SetActive(!Suppressed);
+            if (ApplyUserView)
+            {
+                _content.localRotation = HandTurn * UserRotation;
+                _content.localScale = Vector3.one * (_baseScale * UserZoom * HandScale);
+            }
+            if (HandHeld)
+            {
+                _returning = false;
+                _handOffsetLocal = Quaternion.Inverse(transform.rotation) * (HandWorldPos - transform.position);
+            }
+            else if (_returning)
+            {
+                _handOffsetLocal = Vector3.Lerp(_handOffsetLocal, Vector3.zero, 1f - Mathf.Exp(-8f * Time.deltaTime));
+                if (_handOffsetLocal.sqrMagnitude < 1e-6f) { _handOffsetLocal = Vector3.zero; _returning = false; }
+            }
+            _content.position = transform.position + transform.rotation * _handOffsetLocal;
         }
 
         public string CurrentId { get; private set; }

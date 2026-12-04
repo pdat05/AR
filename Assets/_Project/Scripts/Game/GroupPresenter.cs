@@ -16,6 +16,12 @@ namespace MoleculeAR.Game
         readonly MoleculeRenderer _renderer;
         readonly BondAnimator _animator;
         readonly YawTracker _yaw = new YawTracker();
+        /// <summary>Thẻ ghép (công thức chất) nằm trên mặt bàn giữa các thẻ thành phần, như video mẫu.</summary>
+        readonly CardFace _face;
+        bool _faceReady;
+        float _footprint = 0.08f;
+        /// <summary>Mô hình nổi lệch về phía mép trên thẻ (như mô hình trên từng thẻ) để không che công thức trên thẻ ghép.</summary>
+        const float ModelBack = 0.025f;
         readonly List<string> _cardIds = new List<string>();
         string _moleculeId;
         string _anchorId;
@@ -29,6 +35,8 @@ namespace MoleculeAR.Game
             _root.transform.SetParent(parent, false);
             _renderer = _root.AddComponent<MoleculeRenderer>();
             _animator = _root.AddComponent<BondAnimator>();
+            _face = CardFace.CreateMerged(_root.transform);
+            _face.SetVisible(false);
         }
 
         public void Update(CardGroup group, ValidationResult stable, MoleculeDatabase db, CardRegistry registry)
@@ -52,11 +60,19 @@ namespace MoleculeAR.Game
                     if (e != null) cards.Add((n.Element, e.Position + up * MoleculeRenderer.HoverHeight));
                 }
                 Place(group, up, forward);
+                PlaceFace(group, up);
                 var m = db.Molecule(_moleculeId);
                 if (m != null)
                 {
                     _renderer.ShowMolecule(m);
                     _animator.PlayMolecule(m, cards);
+                    var fc = CardFace.MoleculeContent(m, m.Formula, m.Charge != 0 ? "Ion" : "Phân tử", CardFace.MoleculeColor);
+                    _face.SetContent(fc.Number, fc.Mass, fc.Big, fc.Name, fc.Foot, fc.Band);
+                    float extent = 0f;
+                    foreach (var a in m.Atoms) extent = Mathf.Max(extent, a.Pos.ToUnity().magnitude + Elements.Info(a.El).DisplayRadius);
+                    _footprint = Mathf.Clamp(extent * 2f * MoleculeRenderer.MoleculeScale, 0.035f, 0.12f);
+                    _faceReady = true;
+                    _face.SetVisible(true);
                 }
                 else
                 {
@@ -65,7 +81,12 @@ namespace MoleculeAR.Game
                     {
                         _renderer.ShowIonic(c, db);
                         _animator.PlayIonic(c, db, cards);
+                        _face.SetContent("Hợp chất ion", "", c.Formula, c.NameVi, "Liên kết ion", CardFace.IonicColor);
+                        _footprint = 0.09f;
+                        _faceReady = true;
+                        _face.SetVisible(true);
                     }
+                    else { _faceReady = false; _face.SetVisible(false); }
                 }
             }
             else if (_anchorId != group.AnchorNode.CardId)
@@ -75,18 +96,29 @@ namespace MoleculeAR.Game
                 _yaw.SetBase(0f);
             }
             Place(group, up, forward);
+            PlaceFace(group, up);
+            _face.SetModelShadow(_renderer.AtHome ? _footprint * _renderer.ViewScale : 0f, new Vector2(0f, ModelBack));
         }
 
         void Place(CardGroup group, Vector3 up, Vector3 forward)
         {
-            _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight;
             var baseFwd = Vector3.ProjectOnPlane(_baseForward, up);
             var curFwd = Vector3.ProjectOnPlane(forward, up);
             float delta = baseFwd.sqrMagnitude > 1e-6f && curFwd.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(baseFwd, curFwd, up) : 0f;
             float applied = _yaw.Update(delta);
             var look = baseFwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(baseFwd.normalized, up) : Quaternion.identity;
             var targetRot = Quaternion.AngleAxis(applied, up) * look;
+            // Lùi về phía mép trên chữ của thẻ ghép (thẻ ghép tự xoay chữ về phía người nhìn).
+            _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight + targetRot * (_face.Turn * new Vector3(0f, 0f, ModelBack));
             MoleculeRenderer.Follow(_root.transform, _lastPosition, targetRot, ref _placed);
+        }
+
+        /// <summary>Thẻ ghép nằm đúng trọng tâm nhóm trên mặt bàn, không theo độ trễ / độ lệch của mô hình phía trên.</summary>
+        void PlaceFace(CardGroup group, Vector3 up)
+        {
+            var t = _root.transform;
+            var p = group.Centroid.ToUnity() + up * CardFace.MergedLift;
+            _face.SetBasePosition(Quaternion.Inverse(t.rotation) * (p - t.position));
         }
 
         public float SecondsSinceAnyCardLost(CardRegistry registry)
@@ -102,7 +134,12 @@ namespace MoleculeAR.Game
             return worst <= 0f ? float.MaxValue : worst;
         }
 
-        public void SetAlpha(float a) => _renderer.SetAlpha(a);
+        public void SetAlpha(float a)
+        {
+            _renderer.SetAlpha(a);
+            // Đang mờ dần vì mất thẻ: cất thẻ ghép, mặt các thẻ còn thấy trở lại bình thường.
+            _face.SetVisible(_faceReady && a >= 0.999f);
+        }
 
         public void Destroy()
         {
