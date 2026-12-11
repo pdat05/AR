@@ -490,16 +490,19 @@ namespace MoleculeAR.View
     {
         Rect _last;
 
-        /// <summary>Áp vùng an toàn cho con trực tiếp tên "SafeRoot" (nếu có).</summary>
+        /// <summary>
+        /// Áp vùng an toàn cho con trực tiếp tên "SafeRoot" (nếu có). App chạy dọc nên chỉ chừa trên/dưới
+        /// (tai thỏ, thanh gạt), giữ full chiều ngang để thanh điều hướng không bị kéo lệch sang một bên.
+        /// </summary>
         void Update()
         {
             var area = Screen.safeArea;
-            if (area == _last || Screen.width == 0) return;
+            if (area == _last || Screen.width == 0 || Screen.height == 0) return;
             var root = transform.Find("SafeRoot") as RectTransform;
             if (root == null) return;
             _last = area;
-            root.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-            root.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
+            root.anchorMin = new Vector2(0f, area.yMin / Screen.height);
+            root.anchorMax = new Vector2(1f, area.yMax / Screen.height);
             root.offsetMin = root.offsetMax = Vector2.zero;
         }
     }

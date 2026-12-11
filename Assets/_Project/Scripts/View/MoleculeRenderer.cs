@@ -12,10 +12,12 @@ namespace MoleculeAR.View
     /// </summary>
     public sealed class MoleculeRenderer : MonoBehaviour
     {
-        public const float MoleculeScale = 0.045f;
-        public const float IonicScale = 0.03f;
-        public const float CrystalScale = 0.02f;
+        public const float MoleculeScale = 0.026f;  // nhỏ lại để mô hình lọt gọn trong mặt thẻ 7 cm
+        public const float IonicScale = 0.02f;
+        public const float CrystalScale = 0.015f;
         public const float IonDisplayFactor = 0.6f;
+        /// <summary>Cỡ riêng cho mô hình lớp electron (Bohr) để cả vòng ngoài cùng vẫn nằm trong thẻ.</summary>
+        public const float ShellScale = 0.016f;
         /// <summary>Mô hình nổi ngay trên mặt thẻ 5 cm: sát thẻ, dễ nhìn cùng lúc cả thẻ lẫn mô hình (mục 4.2).</summary>
         public const float HoverHeight = 0.05f;
 
@@ -373,17 +375,18 @@ namespace MoleculeAR.View
             if (CurrentId == "shell:" + e) return;
             Clear();
             CurrentId = "shell:" + e;
-            SetScale(MoleculeScale);
+            SetScale(ShellScale);
             var info = Elements.Info(e);
             var nucleus = F.Atom(Content);
-            nucleus.Setup(e, 0.35f);
+            nucleus.Setup(e, 0.5f);
             Atoms.Add(nucleus);
             for (int k = 0; k < info.Shells.Length; k++)
             {
                 var ring = F.Shell(Content);
                 bool outer = k == info.Shells.Length - 1;
                 int missing = outer && !info.IsMetal ? Mathf.Max(0, info.OctetTarget - info.Shells[k]) : 0;
-                ring.Setup(0.8f + 0.55f * k, info.Shells[k], missing);
+                // Vòng sít nhau (0,8 + 0,5k) để cả vòng ngoài cùng của Cl/Na (3 lớp) vẫn nằm trong thẻ 7 cm.
+                ring.Setup(0.8f + 0.5f * k, info.Shells[k], missing);
                 ring.transform.localRotation = Quaternion.Euler(20f, 0, 0);
             }
         }

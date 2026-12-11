@@ -61,17 +61,16 @@ namespace MoleculeAR.Game
             {
                 var item = UIFactory.Box(items, "Nav " + id, new Color(0, 0, 0, 0), 36);
                 item.raycastTarget = true;
+                UIFactory.Width(item, 0, 1); // 4 mục chia đều đúng 1/4 chiều ngang, không mục nào tràn ra ngoài
                 var btn = item.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 string target = id;
                 btn.onClick.AddListener(() => Show(target));
                 var col = item.rectTransform;
-                var v = UIFactory.Vertical(col, 6, 8, false, TextAnchor.MiddleCenter);
-                v.childControlWidth = false;
-                var ic = UIFactory.Icon(col, icon, 72, UIFactory.Text3);
+                UIFactory.Vertical(col, 6, 8, false, TextAnchor.MiddleCenter);
+                var ic = UIFactory.Icon(col, icon, 64, UIFactory.Text3);
                 var t = UIFactory.Label(col, label, UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Center, UIFactory.Text3);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
-                UIFactory.Width(t, 220);
                 _nav[id] = (item, ic, t);
             }
         }
@@ -164,7 +163,11 @@ namespace MoleculeAR.Game
             UIFactory.Size(grid, 836, 836);
             Tile(grid, "atom", UIFactory.PrimarySoft, UIFactory.Primary, "Khám phá", "Quét một thẻ để xem lớp electron", () => Go(AppSession.Mode.Explore, null));
             Tile(grid, "molecule", UIFactory.GreenSoft, UIFactory.GreenDark, "Ghép thẻ", "Đặt thẻ cạnh nhau để tạo chất", () => Go(AppSession.Mode.Assemble, null));
-            Tile(grid, "target", UIFactory.OrangeSoft, UIFactory.Orange, "Nhiệm vụ", "12 thử thách và 10 câu hỏi", () => Go(AppSession.Mode.Mission, null));
+            int toReview = _db.Tasks.Count(t => ProgressStore.TaskNeedsReview(t.TaskId))
+                         + _db.Questions.Count(q => ProgressStore.QuestionNeedsReview(q.Id));
+            Tile(grid, "target", UIFactory.OrangeSoft, UIFactory.Orange, "Ôn tập",
+                toReview > 0 ? $"{toReview} câu/nhiệm vụ làm sai cần ôn" : "Ôn lại nhiệm vụ và câu từng làm sai",
+                () => Go(AppSession.Mode.Mission, AppSession.ReviewLesson));
             Tile(grid, "path", UIFactory.PurpleSoft, UIFactory.Purple, "Lộ trình", "4 bài của Chương 3", () => Show("path"));
             UIFactory.Label(_page, "Hóa học 10 · Chương 3 · Liên kết hóa học", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text3);
         }
@@ -283,7 +286,8 @@ namespace MoleculeAR.Game
                 ("Khám phá", "Đưa một thẻ vào khung hình để xem lớp electron và số electron còn thiếu."),
                 ("Ghép", "Đặt các thẻ sát nhau (tâm cách dưới 8,5 cm), nguyên tử trung tâm ở giữa, ví dụ H – O – H."),
                 ("Đọc phản hồi", "Xanh: đúng. Vàng: chưa đủ. Đỏ: sai. Xám: chưa có trong bài học."),
-                ("Nhiệm vụ", "Làm 12 nhiệm vụ ghép thẻ rồi 10 câu trắc nghiệm, có chấm sao."),
+                ("Lộ trình", "Học 4 bài theo thứ tự: mỗi bài ghép thẻ rồi trắc nghiệm, có chấm sao và điểm."),
+                ("Ôn tập", "Làm lại những nhiệm vụ và câu trắc nghiệm bạn từng làm sai."),
                 ("Liên kết hydrogen", "Đưa hai thẻ phân tử (H₂O, NH₃, HF, CH₄) lại gần nhau."),
             };
             for (int i = 0; i < steps.Length; i++)
@@ -356,16 +360,9 @@ namespace MoleculeAR.Game
                 sep.type = Image.Type.Simple; sep.sprite = null; UIFactory.Size(sep, 3, 3);
             }
 
-            var path = UIFactory.Label(_page, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.Left, UIFactory.Text2);
             var buttons = UIFactory.Empty(_page, "Buttons");
             UIFactory.Horizontal(buttons, 30, 0);
             UIFactory.Size(buttons, 150, 150);
-            UIFactory.Button(buttons, "Xuất file CSV", () =>
-            {
-                var file = ResultLogger.ExportCsv();
-                path.text = "Đã lưu file (mở bằng Excel):\n" + file;
-                GUIUtility.systemCopyBuffer = file;
-            }, ButtonStyle.Primary);
             var clear = UIFactory.Button(buttons, "Xóa dữ liệu", () => { ResultLogger.Clear(); ProgressStore.ResetAll(); Show("results"); }, ButtonStyle.White);
             clear.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = UIFactory.Red;
         }

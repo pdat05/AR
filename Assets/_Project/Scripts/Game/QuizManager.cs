@@ -19,7 +19,8 @@ namespace MoleculeAR.Game
         MoleculeDatabase _db;
         FeedbackUI _feedback;
         List<QuizTaskData> _tasks;
-        LessonData _lesson;                     // null khi vào Nhiệm vụ tự do từ trang chủ
+        LessonData _lesson;                     // null khi vào Ôn tập (không thuộc bài nào)
+        bool _review;                           // chế độ Ôn tập: chỉ làm lại nhiệm vụ/câu từng sai
         List<QuizQuestionData> _lessonQuestions; // toàn bộ câu của bài, để xét đạt/chưa đạt
         int _index;
         TaskSession _session;
@@ -50,14 +51,41 @@ namespace MoleculeAR.Game
         {
             _db = db;
             _feedback = feedback;
-            var lesson = lessonId != null ? db.Lessons.FirstOrDefault(l => l.Id == lessonId) : null;
-            _tasks = lesson != null ? lesson.TaskIds.Select(db.Task).Where(t => t != null).ToList() : db.Tasks.ToList();
-            _questions = lesson != null ? db.Questions.Where(q => lesson.QuestionIds.Contains(q.Id)).ToList() : db.Questions.ToList();
+            _review = lessonId == AppSession.ReviewLesson;
+            var lesson = (!_review && lessonId != null) ? db.Lessons.FirstOrDefault(l => l.Id == lessonId) : null;
+            if (_review)
+            {
+                // Ôn tập: chỉ làm lại nhiệm vụ chưa đạt 3 sao và câu trắc nghiệm từng trả lời sai.
+                _tasks = db.Tasks.Where(t => ProgressStore.TaskNeedsReview(t.TaskId)).ToList();
+                _questions = db.Questions.Where(q => ProgressStore.QuestionNeedsReview(q.Id)).ToList();
+            }
+            else
+            {
+                _tasks = lesson != null ? lesson.TaskIds.Select(db.Task).Where(t => t != null).ToList() : db.Tasks.ToList();
+                _questions = lesson != null ? db.Questions.Where(q => lesson.QuestionIds.Contains(q.Id)).ToList() : db.Questions.ToList();
+            }
             _lesson = lesson;
             _lessonQuestions = _questions;
             BuildTaskPanel(root, topOffset);
             BuildQuestionPanel(root);
-            StartTask(FirstTaskToDo());
+            if (_review && _tasks.Count == 0 && _questions.Count == 0) ShowReviewEmpty();
+            else StartTask(FirstTaskToDo());
+        }
+
+        /// <summary>Không còn gì để ôn: hiện lời nhắn thay vì vào quiz rỗng.</summary>
+        void ShowReviewEmpty()
+        {
+            _taskPanel.gameObject.SetActive(false);
+            _mcqPanel.gameObject.SetActive(true);
+            Clear(_qBody);
+            Clear(_qFoot);
+            _qFoot.GetComponent<Image>().color = UIFactory.Surface;
+            var spacer = UIFactory.Empty(_qBody, "Spacer");
+            UIFactory.Size(spacer, 200, 200);
+            UIFactory.Label(_qBody, "Chưa có gì để ôn", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Center, UIFactory.Green);
+            UIFactory.Label(_qBody, "Bạn chưa làm sai nhiệm vụ hay câu hỏi nào. Hãy học các bài trong Lộ trình trước nhé!",
+                UIFactory.FontBody, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text2);
+            UIFactory.Button(_qFoot, "XONG", CloseQuestions, ButtonStyle.White, UIFactory.FontButton, 160);
         }
 
         /// <summary>

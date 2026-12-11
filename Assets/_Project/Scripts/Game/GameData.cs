@@ -45,7 +45,9 @@ namespace MoleculeAR
         public static Mode CurrentMode = Mode.Assemble;
         /// <summary>Trang đang mở ở scene Menu (home, path, results, guide) để quay lại đúng chỗ.</summary>
         public static string MenuPage;
-        /// <summary>Bài đang học trong lộ trình (octet, ionic, covalent, hbond) hoặc null.</summary>
+        /// <summary>Bài đang học trong lộ trình (octet, ionic, covalent, hbond), ReviewLesson, hoặc null.</summary>
         public static string LessonId;
+        /// <summary>Mã lộ trình đặc biệt: chế độ Ôn tập, chỉ làm lại nhiệm vụ/câu từng sai.</summary>
+        public const string ReviewLesson = "__review__";
     }
 }

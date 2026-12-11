@@ -22,8 +22,8 @@ namespace MoleculeAR.View
             ring.transform.SetParent(go.transform, false);
             ring.AddComponent<MeshFilter>().sharedMesh = MeshLibrary.Ring;
             view.Ring = ring.AddComponent<MeshRenderer>();
-            view.Ring.sharedMaterial = MaterialLibrary.Unlit;
-            MaterialLibrary.SetColor(view.Ring, new Color(0.75f, 0.85f, 1f));
+            view.Ring.sharedMaterial = MaterialLibrary.Glow;   // trong suốt: vòng quỹ đạo chỉ hiện mờ, không át electron
+            MaterialLibrary.SetColor(view.Ring, new Color(0.7f, 0.82f, 1f, 0.28f));
             return view;
         }
 

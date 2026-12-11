@@ -79,6 +79,16 @@ namespace MoleculeAR.Game
             return _answers.TryGetValue(questionId, out var c) ? c : (bool?)null;
         }
 
+        /// <summary>Nhiệm vụ cần ôn: đã làm xong nhưng chưa đạt 3 sao (từng sai ít nhất một lần).</summary>
+        public static bool TaskNeedsReview(string taskId)
+        {
+            int s = Stars(taskId);
+            return s >= 0 && s < 3;
+        }
+
+        /// <summary>Câu trắc nghiệm cần ôn: đã trả lời và sai.</summary>
+        public static bool QuestionNeedsReview(string questionId) => Answer(questionId) == false;
+
 
         public static void MarkLessonDone(string lessonId)
         {

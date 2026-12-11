@@ -11,13 +11,12 @@ namespace MoleculeAR.Game
 {
     /// <summary>
     /// Ghi kết quả từng nhiệm vụ và câu hỏi theo lược đồ mục 7.4 (C-803), mỗi dòng một bản ghi JSON.
-    /// Ẩn danh, không ghi họ tên hay mã học sinh. Xuất CSV mở được bằng Excel (C-902).
+    /// Ẩn danh, không ghi họ tên hay mã học sinh.
     /// </summary>
     public static class ResultLogger
     {
         public static string Directory => Application.persistentDataPath;
         public static string JsonPath => Path.Combine(Directory, "results.jsonl");
-        public static string CsvPath => Path.Combine(Directory, "results.csv");
         public static string ErrorLogPath => Path.Combine(Directory, "errors.jsonl");
 
         public static void LogTask(TaskSession s, float now)
@@ -88,26 +87,6 @@ namespace MoleculeAR.Game
                 try { list.Add(MiniJson.Obj(MiniJson.Parse(line))); } catch { /* bỏ dòng hỏng */ }
             }
             return list;
-        }
-
-        /// <summary>Xuất CSV (UTF-8 có BOM, dấu phẩy) để mở bằng Excel. Trả về đường dẫn file.</summary>
-        public static string ExportCsv()
-        {
-            var cols = new[] { "taskId", "acceptedId", "attempts", "errors", "seconds", "stars", "timestamp" };
-            var sb = new StringBuilder();
-            sb.AppendLine(string.Join(",", cols));
-            foreach (var r in ReadAll())
-            {
-                sb.AppendLine(string.Join(",", cols.Select(c =>
-                {
-                    r.TryGetValue(c, out var v);
-                    string s = v is List<object> l ? string.Join(";", l) :
-                               v is double d ? d.ToString(CultureInfo.InvariantCulture) : v?.ToString() ?? "";
-                    return s.Contains(",") || s.Contains("\"") ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
-                })));
-            }
-            File.WriteAllText(CsvPath, sb.ToString(), new UTF8Encoding(true));
-            return CsvPath;
         }
 
         public static void Clear()
