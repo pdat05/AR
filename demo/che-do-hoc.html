@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo chế độ học – AR Molecule Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1c8cf0;--blue-d:#1268b8;--blue-l:#e8f3fe;--green:#3cbf3c;--green-d:#2c962c;--green-l:#e3f7e3;--red:#e5484d;--red-d:#b4343a;--red-l:#fde8e9;--amber:#f5b800;--amber-l:#fff6dc;--violet:#7b5cf0;--ink:#1d2433;--ink2:#4a5468;--mute:#8a92a6;--line:#e3e7f0;--bg:#f4f6fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;background:#e7eaf2;color:var(--ink);display:flex;gap:24px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+button{font-family:inherit;cursor:pointer;color:inherit}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.phone{width:390px;height:812px;background:#0f1115;border-radius:46px;padding:11px;flex-shrink:0;box-shadow:0 18px 50px rgba(20,30,60,.22)}
+.scr{user-select:none;width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:var(--bg);display:flex;flex-direction:column}
+.status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:12px;font-weight:900;flex-shrink:0}
+.pg{flex:1;min-height:0;overflow-y:auto;padding:6px 18px 120px;scrollbar-width:none}.pg::-webkit-scrollbar{display:none}
+.pg:has(+ .tabbar){padding-bottom:28px}
+.tabbar{flex-shrink:0;background:#fff;border-top:1.5px solid var(--line);display:flex;padding:8px 10px 22px}
+.tabbar button{flex:1;border:0;background:none;color:var(--mute);font-weight:800;font-size:11px;padding:6px 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar button.on{color:var(--blue);background:var(--blue-l)}
+h1{font-size:26px;font-weight:900;margin:6px 0 14px;letter-spacing:-.2px}
+.eyebrow{font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--violet)}
+.muted{color:var(--mute)}
+.card{background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:20px;padding:14px 16px}
+.btn{border:0;border-radius:16px;padding:15px;font-weight:900;font-size:15px;width:100%;letter-spacing:.6px;text-transform:uppercase;transition:transform .05s}
+.btn:active{transform:translateY(2px)}
+.b-blue{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
+.b-green{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
+.b-red{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-d)}
+.b-ghost{background:#fff;color:var(--blue);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.b-off{background:#e5e8ef;color:#a9b0bf;box-shadow:none;cursor:default}
+.hero{background:var(--blue);color:#fff;border-radius:22px;padding:16px 16px 14px;box-shadow:0 5px 0 var(--blue-d);position:relative;overflow:hidden}
+.hero .bub{position:absolute;right:-18px;top:-18px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.tile{text-align:left;background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:20px;padding:14px;min-height:124px}
+.ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.tile b{display:block;font-size:16px;font-weight:900}.tile span{font-size:12px;color:var(--mute);font-weight:700}
+.stat{display:flex;gap:6px;align-items:center;font-weight:900;font-size:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 10px}
+.unit{width:100%;border:0;text-align:left;border-radius:20px;padding:14px 16px;color:#fff;margin:10px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.unit .prog{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:8px;width:170px}.unit .prog i{display:block;height:6px;background:#fff;border-radius:3px}
+.chev{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s}.chev.open{transform:rotate(180deg)}
+.unitwrap{background:#fff;border:2px solid var(--line);border-top:0;border-radius:0 0 20px 20px;margin:-14px 0 6px;padding:18px 14px 6px;animation:drop .2s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.goalrow{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;color:var(--violet);background:#f4f1ff;border:0;border-radius:12px;padding:8px 10px;width:100%;text-align:left;margin-bottom:4px}
+.unit .t{font-size:18px;font-weight:900}.unit .s{font-size:12px;font-weight:800;opacity:.9}
+.goalbtn{border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;border-radius:12px;padding:7px 9px;flex-shrink:0;display:flex}
+.track{position:relative;padding:6px 0 10px 0}
+.track:before{content:'';position:absolute;left:29px;top:20px;bottom:30px;width:4px;background:var(--line);border-radius:2px}
+.node{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;text-align:left;padding:8px 0;position:relative}
+.dot{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;box-shadow:0 5px 0 rgba(0,0,0,.2);position:relative;z-index:1}
+.dot svg.i{width:28px;height:28px;stroke-width:2.6}
+.node b{display:block;font-size:15px;font-weight:900}.node small{font-size:12px;color:var(--mute);font-weight:800}
+.ring{position:absolute;inset:-7px;border-radius:50%;border:4px solid}
+.ptop{display:flex;align-items:center;gap:14px;padding:6px 18px 10px;flex-shrink:0}
+.x{border:0;background:none;color:var(--mute);padding:0;display:flex}
+.segs{flex:1;display:flex;gap:4px}
+.segs i{flex:1;height:12px;border-radius:6px;background:var(--line)}
+.segs i.on{background:var(--green)}.segs i.cur{background:#b9e8b9}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 26px;background:var(--bg);border-top:1.5px solid var(--line)}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:16px 18px 26px;animation:up .22s ease;z-index:5}
+.sheet.ok{background:#d7f5d7}.sheet.no{background:#fde0e1}
+.sheet .hd{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900;margin-bottom:6px}
+.sheet.ok .hd{color:var(--green-d)}.sheet.no .hd{color:#c8353b}
+.sheet .hd span{width:32px;height:32px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.sheet p{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--ink2);line-height:1.45}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.q{font-size:20px;font-weight:900;line-height:1.35;margin:8px 0 14px}
+.sgk{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:var(--violet);background:#efeafe;border-radius:10px;padding:4px 9px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:13px 14px;margin:9px 0;font-size:15px;font-weight:800;line-height:1.35}
+.opt .k{width:28px;height:28px;border:2px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute);flex-shrink:0;font-weight:900}
+.opt.sel{border-color:#84c2f8;background:var(--blue-l)}.opt.sel .k{border-color:var(--blue);color:var(--blue)}
+.opt.right{border-color:var(--green);background:var(--green-l)}.opt.right .k{border-color:var(--green);color:var(--green-d)}
+.opt.wrong{border-color:var(--red);background:var(--red-l)}.opt.wrong .k{border-color:var(--red);color:var(--red)}
+.read p{font-size:16px;font-weight:700;line-height:1.55;color:var(--ink2);margin:0 0 12px}
+.def{background:var(--blue-l);border:2px solid #bcdcfb;border-radius:16px;padding:12px 14px;font-weight:800;font-size:15px;color:#0f4f8f;margin:4px 0 12px;line-height:1.45}
+.know{background:var(--amber-l);border:2px solid #f5dc8a;border-radius:16px;padding:12px 14px;font-weight:700;font-size:14px;color:#6b5200;margin:4px 0 12px;line-height:1.45}
+.know b{display:block;color:#a57900;font-size:12px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px}
+.fig{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;margin:4px 0 12px;text-align:center}
+.cap{font-size:12px;font-weight:800;color:var(--mute);margin-top:6px}
+table.t{width:100%;border-collapse:collapse;font-size:12px;font-weight:800}
+table.t td,table.t th{border:1.5px solid var(--line);padding:5px 4px;text-align:center}
+table.t th{background:#f2f8ef;color:var(--ink2)}
+.cls{display:flex;flex-direction:column;gap:8px}
+.cls .row{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.cls .row b{font-size:15px}
+.chips{display:flex;gap:5px;margin-top:6px}
+.chips button{flex:1;border:2px solid var(--line);border-bottom-width:3px;background:#fff;border-radius:10px;padding:6px 2px;font-size:11px;font-weight:900;color:var(--ink2)}
+.chips button.sel{border-color:#84c2f8;background:var(--blue-l);color:var(--blue-d)}
+.chips button.right{border-color:var(--green);background:var(--green-l);color:var(--green-d)}
+.chips button.wrong{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.cam{background:radial-gradient(ellipse at 50% 38%,#646a65 0%,#3e433f 55%,#2a2e2b 100%)}
+.artop{position:absolute;top:36px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:4}
+.rb{width:44px;height:44px;border-radius:50%;background:#fff;border:0;box-shadow:0 3px 0 rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:var(--ink);flex-shrink:0}
+.pill{flex:1;background:#fff;border-radius:22px;padding:8px 14px;font-size:12px;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;min-width:0}
+.pill .g{width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skip{border:0;background:rgba(0,0,0,.35);color:#fff;border-radius:16px;padding:8px 11px;font-weight:900;font-size:11px;flex-shrink:0}
+.rail{position:absolute;right:14px;top:104px;display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:3}
+.act{border:0;border-radius:22px;padding:11px 16px;font-weight:900;font-size:14px;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
+.act:disabled{background:#c9cfdb;box-shadow:0 4px 0 #a9b0bf;cursor:default}
+.stage{position:absolute;top:96px;left:0;right:0;bottom:250px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.arbottom{position:absolute;left:12px;right:12px;bottom:96px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.instr{background:#fff;border-radius:18px;padding:11px 13px;display:flex;gap:11px;align-items:flex-start;border:2.5px solid #fff}
+.instr .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.instr b{font-size:15px;font-weight:900;display:block}.instr span{font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1.4}
+.tray{background:rgba(20,24,22,.72);border-radius:16px;padding:7px 8px 8px}
+.tray .lb{font-size:10px;font-weight:900;color:#c6d0ca;letter-spacing:.5px;text-transform:uppercase;margin:0 2px 5px}
+.tray .row{display:flex;flex-wrap:wrap;gap:6px}
+.ghost{position:absolute;width:76px;height:76px;border-radius:9px;border:3px dashed #fff;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;pointer-events:none;animation:gh 1.2s ease-in-out infinite alternate}
+.ghost svg{opacity:.28}.ghost b{position:absolute;bottom:3px;font-size:11px;font-weight:900;color:#fff}
+@keyframes gh{from{box-shadow:0 0 0 0 rgba(250,199,117,.7)}to{box-shadow:0 0 0 9px rgba(250,199,117,.18)}}
+#tutarrow{position:absolute;inset:0;z-index:12;pointer-events:none}
+.pc.fly{position:fixed;z-index:99;pointer-events:none;transform:scale(1.06)}
+.tcard{width:64px;height:68px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px}
+.tdots{display:flex;gap:4px;margin-top:6px}.tdots i{width:16px;height:5px;border-radius:3px;background:var(--line)}.tdots i.on{background:var(--blue)}
+.tprep{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:800;color:var(--ink2);line-height:1.4;margin:8px 0}.tprep span{width:38px;height:38px;border-radius:12px;background:var(--blue-l);color:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chip[data-t]{touch-action:none;user-select:none;cursor:grab}
+.chip{border:2px solid #fff;border-bottom-width:4px;background:#fff;border-radius:10px;padding:5px 9px;font-weight:900;font-size:13px;color:var(--ink)}
+.chip.on{background:#d9ecfd;border-color:#84c2f8;color:var(--blue-d)}
+.chip.go{background:var(--blue);border-color:var(--blue-d);color:#fff}
+.table{position:absolute;left:0;right:0;background:radial-gradient(ellipse at 50% 60%,#6b5f50 0%,#4b4238 60%,#362f28 100%);border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);touch-action:none}
+.table .links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pc{position:absolute;width:76px;height:76px;border-radius:9px;cursor:grab;transition:filter .2s,opacity .2s;z-index:2;user-select:none}
+.pc .printed{width:100%;height:100%;background:#fafafa;border-radius:9px;box-shadow:0 4px 8px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pc .printed span{font-size:9px;font-weight:900;color:#555}
+.pc .scan{position:absolute;inset:-6px;border:3px solid #3cbf3c;border-radius:12px;animation:scan .5s ease-in-out infinite alternate;clip-path:polygon(0 0,30% 0,30% 8%,8% 8%,8% 30%,0 30%,0 70%,8% 70%,8% 92%,30% 92%,30% 100%,70% 100%,70% 92%,92% 92%,92% 70%,100% 70%,100% 30%,92% 30%,92% 8%,70% 8%,70% 0,100% 0,100% 100%,0 100%)}
+@keyframes scan{from{opacity:.4;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}
+.pc .face{width:100%;height:100%;background:#fff;border-radius:9px;box-shadow:0 5px 10px rgba(0,0,0,.4);overflow:hidden;display:flex;flex-direction:column;align-items:center;animation:flip .45s ease;border:2px solid #fff}
+@keyframes flip{from{transform:perspective(300px) rotateX(80deg);opacity:0}to{transform:none;opacity:1}}
+.pc .band{width:100%;display:flex;justify-content:space-between;padding:1px 5px;font-size:8px;font-weight:900;color:#fff}
+.pc .sym{font-size:26px;font-weight:900;line-height:1.05;margin-top:2px;color:var(--ink)}
+.pc .nm{font-size:8.5px;font-weight:900;color:var(--ink2)}.pc .cf{font-size:7.5px;font-weight:800;color:var(--mute)}
+.pc.grey .face{filter:grayscale(1);opacity:.55}
+.pc.st-ok::after,.pc.st-bad::after,.pc.st-part::after{content:'';position:absolute;inset:-7px;border-radius:15px;border:4px solid var(--fr);box-shadow:0 0 12px var(--fr);pointer-events:none}
+.st-ok{--fr:#3cbf3c}.st-bad{--fr:#e5484d}.st-part{--fr:#f5b800}
+.pc u{position:absolute;left:27px;top:-18px;text-decoration:none;width:22px;height:22px;border-radius:50%;background:var(--fr);color:#fff;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.4)}.pc u svg.i{stroke-width:3.5}
+.merge.bad{border-color:#e5484d;animation:none;box-shadow:0 0 0 4px rgba(229,72,77,.3),0 6px 12px rgba(0,0,0,.4)}
+.pc.focus .face{border-color:#84c2f8}
+.merge{position:absolute;width:92px;height:68px;background:#fff;border-radius:10px;border:3px solid #3cbf3c;box-shadow:0 0 0 4px rgba(60,191,60,.25),0 6px 12px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;animation:pulse 1.6s ease-in-out infinite;pointer-events:none}
+.merge b{font-size:20px;font-weight:900}.merge span{font-size:9px;font-weight:900;color:var(--ink2);text-align:center}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(60,191,60,.12),0 6px 12px rgba(0,0,0,.4)}}
+.model{position:absolute;z-index:4;pointer-events:none;display:flex;justify-content:center;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hintc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e5ddd2;font-weight:900;text-align:center;gap:4px;pointer-events:none}
+.hintc small{font-size:12px;font-weight:700;opacity:.8;max-width:240px}
+.crysbox{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(20,22,24,.82);border-radius:18px;padding:8px 10px 10px;z-index:8}
+.dsheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:14px 16px 26px;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.3);animation:up .22s ease;text-align:center}
+.infoc{background:#fff;border-radius:16px;padding:9px 12px}
+.infoc .fx{font-size:21px;font-weight:900;min-width:44px}.infoc .nm2{font-size:13px;font-weight:900}
+.dbtn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 10px;font-weight:900;font-size:12px;flex-shrink:0}
+.chip small{font-size:10px;opacity:.6}.chip.off{opacity:.4}
+.shd{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);margin:16px 4px 6px}
+.sgrp{background:#fff;border:2px solid var(--line);border-radius:18px;overflow:hidden}
+.srow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1.5px solid var(--line)}.srow:first-child{border-top:0}
+.srow b{display:block;font-size:14px;font-weight:900}.srow small{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:1px;line-height:1.35}
+.tgl{width:50px;height:30px;border-radius:15px;border:0;background:#d5dae5;position:relative;flex-shrink:0;transition:background .2s}
+.tgl i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgl.on{background:var(--green)}.tgl.on i{transform:translateX(20px)}
+.slink{width:100%;border:0;background:#fff;cursor:pointer}.sic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mini{flex:1;background:var(--bg);border-radius:12px;padding:8px;text-align:center}.mini b{display:block;font-size:20px;font-weight:900}.mini small{font-size:10.5px;font-weight:900;color:var(--mute)}
+.modal{position:absolute;inset:0;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;z-index:30}
+.mbox{background:#fff;border-radius:24px 24px 0 0;padding:20px 18px 28px;width:100%;animation:up .2s}
+.nomotion *{animation:none!important;transition:none!important}
+.nomodels .model{display:none}
+.phone[data-size="s"] .model{transform-origin:bottom center;scale:.8}.phone[data-size="l"] .model{transform-origin:bottom center;scale:1.2}
+.bigfont .read p{font-size:18px}.bigfont .q{font-size:22px}.bigfont .opt{font-size:17px}.bigfont .def,.bigfont .know{font-size:16px}
+.noskip .skip{display:none}
+.arfoot{position:absolute;left:0;right:0;bottom:0;padding:12px 18px 24px;z-index:4}
+.checklist{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.checklist span{font-size:12px;font-weight:900;border-radius:9px;padding:3px 8px;background:#eef0f5;color:var(--mute)}
+.checklist span.ok{background:var(--green-l);color:var(--green-d)}
+.e{transition:transform 1.1s ease,opacity 1.1s ease}
+.ringe{transition:opacity 1s}
+.toast{position:absolute;left:18px;right:18px;top:44px;background:var(--ink);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:800;z-index:20;animation:up .2s;line-height:1.4}
+.seg{display:flex;background:#eef0f5;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:6px 2px;font-weight:900;font-size:11px;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.panelw{background:#fff;border-radius:16px;padding:10px 12px;text-align:center}
+.side{width:430px;max-height:812px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border-radius:18px;padding:14px 16px;font-size:13px}
+.panel h2{font-size:15px;margin:0 0 8px;font-weight:900}
+.log{overflow-y:auto;max-height:360px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.log div{padding:4px 0;border-bottom:1px solid #eef0f5}.log .t{color:var(--violet)}
+.rules li{margin:5px 0;font-weight:700;color:var(--ink2)}
+.sb{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-size:12px;margin:0 6px 6px 0}
+@media(max-width:920px){body{flex-direction:column;align-items:center}.side{width:390px}}
+</style>
+</head>
+<body>
+<div class="phone"><div class="scr" id="scr"></div></div>
+<div class="side">
+  <div class="panel">
+    <h2>Bảng điều khiển demo</h2>
+    <button class="sb" onclick="resetAll()">Xoá tiến độ</button><button class="sb" onclick="unlockAll()">Mở khoá mọi bài</button><button class="sb" onclick="toggleRules()">Luật logic</button>
+    <div class="muted" style="font-weight:700">Nội dung, ví dụ và câu hỏi theo SGK Hoá học 10 Kết nối tri thức, bài 10–12 (tr.49–63); lời văn được viết lại ngắn gọn. Khay “Giả lập thẻ” chỉ có trong demo, thay cho camera nhận thẻ in.</div>
+  </div>
+  <div class="panel" id="rules" style="display:none">
+    <h2>Luật logic chế độ học</h2>
+    <ul class="rules" style="padding-left:18px;margin:0">
+      <li><b>Lộ trình</b>: mỗi bài gồm Mở đầu → các mục I, II, III… đúng như SGK → Em đã học. Phần sau mở khi phần trước xong. Bài sau mở khi bài trước xong “Em đã học”.</li>
+      <li><b>Một mục</b> là chuỗi thẻ: kiến thức → hoạt động AR (ví dụ của SGK dựng được bằng bộ thẻ) → câu hỏi của SGK cho mục đó.</li>
+      <li><b>Câu hỏi</b>: chọn → KIỂM TRA → hiện đúng/sai, đáp án, giải thích. Câu sai được hỏi lại một lần ở cuối mục và đưa vào Ôn tập.</li>
+      <li><b>Câu hỏi làm bằng ghép thẻ</b> (SGK bài 11 câu 4, 5b; bài 12 câu 1, hoạt động lắp ráp): ghép đủ các chất. Có lần ghép sai thì câu vào Ôn tập. “Chưa đủ thẻ” không tính lỗi. Khung quanh thẻ: <b style="color:#2c962c">xanh lá</b> là đúng, <b style="color:#c8353b">đỏ</b> là sai, vàng là chưa đủ.</li>
+      <li><b>Sao của bài</b> theo tỉ lệ câu đúng ngay lần đầu: ≥ 90% 3★, ≥ 70% 2★, còn lại 1★.</li>
+      <li><b>Ôn tập</b>: câu sai lần đầu và câu ghép có lỗi. Làm đúng thì rời khỏi danh sách, sai thì giữ lại.</li>
+      <li>Hoạt động AR có nút “Bỏ qua” khi chưa có thẻ; bỏ qua không tính điểm, không chặn bài.</li>
+    </ul>
+  </div>
+  <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <h2>Nhật ký logic</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   NỘI DUNG — bám SGK Hoá học 10 (Kết nối tri thức), bài 10, 11, 12.
+   Lời văn viết lại, không chép nguyên văn sách. Sửa nội dung ở đây.
+
+   Mỗi bài: goals (mục tiêu), intro (câu hỏi mở đầu), sections (các mục I, II…),
+            summary (Em đã học), canDo (Em có thể).
+   Mỗi mục: items = chuỗi thẻ, chạy theo thứ tự:
+     {t:'read', title, p:[đoạn], def, fig, know}       thẻ kiến thức
+     {t:'ar', kind, ...}                               hoạt động AR minh hoạ ví dụ của SGK
+        kind: shells {els} · lose/gain {el,n} · assemble {target, show:'formula'|'dchi'} · crystal · orbital
+     {t:'build', id, sgk, text, targets:[...]}         câu hỏi SGK làm bằng ghép thẻ
+     {t:'q', id, sgk, text, opts, a, ex}               câu hỏi SGK, chọn đáp án (a: chỉ số đáp án đúng, từ 0)
+     {t:'cls', id, sgk, text, cats, rows:[[nhãn, đáp án, giải thích]]}   câu hỏi phân loại
+     {t:'conduct'}                                     hoạt động thử tính dẫn điện (mô phỏng)
+   ===================================================================== */
+const LESSONS = [
+{ id:'b10', no:10, title:'Quy tắc octet', pages:'tr.49–50', color:'#7b5cf0', shadow:'#5a3fc9',
+  goals:['Trình bày và vận dụng được quy tắc octet trong quá trình hình thành liên kết hoá học cho các nguyên tố nhóm A.'],
+  intro:{ page:'tr.49', q:'Các nguyên tử kết hợp với nhau thành phân tử theo một tỉ lệ xác định. Yếu tố nào quyết định tỉ lệ số nguyên tử của mỗi nguyên tố trong phân tử?' },
+  sections:[
+  { id:'b10-1', title:'I. Khái niệm liên kết hoá học', page:'tr.49', items:[
+    { t:'read', title:'Liên kết hoá học',
+      p:['Theo thuyết cấu tạo hoá học, các nguyên tử liên kết với nhau vì khi đó năng lượng của hệ giảm xuống. Khi tạo liên kết, nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm.'],
+      def:'Liên kết hoá học là sự kết hợp giữa các nguyên tử tạo thành phân tử hay tinh thể bền vững hơn.' },
+    { t:'read', title:'Electron hoá trị',
+      p:['Trong phản ứng hoá học, chỉ các electron ở lớp ngoài cùng và phân lớp sát lớp ngoài cùng tham gia tạo liên kết. Đó là các electron hoá trị.',
+         'Electron hoá trị được biểu diễn bằng các dấu chấm đặt quanh kí hiệu nguyên tố.'],
+      fig:'dots' },
+    { t:'ar', kind:'shells', els:['Na','Cl','O'], hint:'Đặt lần lượt từng thẻ Na, Cl, O để xem lớp electron và electron hoá trị.' },
+    { t:'q', id:'q10-1', sgk:'Câu hỏi 1', text:'Khi nguyên tử fluorine nhận thêm 1 electron, ion tạo thành có cấu hình electron của nguyên tử nguyên tố nào?',
+      opts:['Neon (Ne)','Argon (Ar)','Oxygen (O)'], a:0, ex:'F (2, 7) nhận 1 electron thành F⁻ (2, 8), giống khí hiếm Ne.' },
+    { t:'q', id:'q10-2', sgk:'Câu hỏi 2', text:'Để giảm năng lượng, các nguyên tử kết hợp lại thành phân tử theo xu hướng nào?',
+      opts:['Đạt cấu hình electron bền vững của khí hiếm','Tăng số lớp electron','Giảm số proton trong hạt nhân'], a:0, ex:'Khi tạo liên kết, nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm.' } ] },
+  { id:'b10-2', title:'II. Quy tắc octet', page:'tr.50', items:[
+    { t:'read', title:'Quy tắc octet',
+      def:'Khi hình thành liên kết hoá học, các nguyên tử có xu hướng nhường, nhận hoặc góp chung electron để đạt cấu hình electron bền vững của khí hiếm.',
+      p:['Các khí hiếm (trừ helium) đều có 8 electron lớp ngoài cùng, nên quy tắc này được gọi là quy tắc octet.'] },
+    { t:'read', title:'Ví dụ: phân tử Cl₂ và H₂O',
+      p:['Cl₂: mỗi nguyên tử Cl có 7 electron hoá trị, cần thêm 1 electron. Hai nguyên tử Cl mỗi bên góp chung 1 electron. Xung quanh mỗi Cl có 8 electron.',
+         'H₂O: mỗi nguyên tử H cần thêm 1 electron, nguyên tử O cần thêm 2 electron. O góp chung với mỗi H một cặp electron. Xung quanh O có 8 electron.'] },
+    { t:'ar', kind:'assemble', target:'Cl2', show:'formula', hint:'Đặt hai thẻ Cl sát nhau.', done:'Mỗi Cl góp chung 1 electron. Đếm: xung quanh mỗi Cl có 8 electron.' },
+    { t:'ar', kind:'assemble', target:'H2O', show:'formula', hint:'Đặt thẻ O ở giữa hai thẻ H.', done:'O góp chung với mỗi H một cặp electron. Xung quanh O có 8 electron, mỗi H có 2.' },
+    { t:'read', title:'Ví dụ: hợp chất NaF',
+      p:['Nguyên tử Na có 1 electron hoá trị, nguyên tử F có 7. Na nhường 1 electron tạo ion dương, F nhận 1 electron tạo ion âm. Các ion đều đạt cấu hình bền và mang điện trái dấu nên hút nhau.'],
+      know:'Quy tắc octet chỉ đúng cho sự tạo liên kết giữa nguyên tử các nguyên tố chu kì 2 và một số nguyên tố có tính kim loại, phi kim điển hình; ngoài ra có các ngoại lệ. Ví dụ trong PCl₅, lớp ngoài cùng của P có 10 electron.' },
+    { t:'q', id:'q10-3a', sgk:'Câu hỏi 3 · F₂', text:'Vận dụng quy tắc octet: trong phân tử F₂, mỗi nguyên tử F góp chung bao nhiêu electron?',
+      opts:['1 electron','2 electron','7 electron'], a:0, ex:'F có 7 electron hoá trị, thiếu 1 nên mỗi F góp chung 1 electron, tạo 1 cặp dùng chung.' },
+    { t:'q', id:'q10-3b', sgk:'Câu hỏi 3 · CCl₄', text:'Trong phân tử CCl₄, nguyên tử C đạt octet bằng cách nào?',
+      opts:['Góp chung 4 electron với 4 nguyên tử Cl','Nhường 4 electron cho 4 nguyên tử Cl','Nhận 4 electron từ 4 nguyên tử Cl'], a:0, ex:'C có 4 electron hoá trị, thiếu 4. C góp chung với mỗi Cl một cặp electron; mỗi Cl cũng đủ 8.' },
+    { t:'q', id:'q10-3c', sgk:'Câu hỏi 3 · NF₃', text:'Trong phân tử NF₃, nguyên tử N đạt octet bằng cách nào?',
+      opts:['Góp chung 3 electron với 3 nguyên tử F','Nhường 5 electron cho các nguyên tử F','Góp chung 5 electron với 5 nguyên tử F'], a:0, ex:'N có 5 electron hoá trị, thiếu 3, nên góp chung với 3 nguyên tử F.' },
+    { t:'q', id:'q10-4', sgk:'Câu hỏi 4 · PH₃', text:'Phosphine có công thức PH₃. Vận dụng quy tắc octet, liên kết trong phosphine được hình thành thế nào?',
+      opts:['P góp chung với mỗi nguyên tử H một cặp electron; P có 8, mỗi H có 2 electron','P nhường 3 electron cho 3 nguyên tử H','Mỗi H nhường 1 electron cho P'], a:0, ex:'P (5 electron hoá trị) thiếu 3, mỗi H thiếu 1: P góp chung với 3 H, tạo 3 cặp electron dùng chung.' } ] } ],
+  summary:['Liên kết hoá học là sự kết hợp giữa các nguyên tử tạo thành phân tử hay tinh thể bền vững hơn.',
+           'Quy tắc octet: khi hình thành liên kết, các nguyên tử có xu hướng nhường, nhận hoặc góp chung electron để đạt cấu hình bền vững của khí hiếm.'],
+  canDo:'Vận dụng quy tắc octet để giải thích sự hình thành liên kết hoá học trong một số phân tử của các nguyên tố nhóm A.' },
+
+{ id:'b11', no:11, title:'Liên kết ion', pages:'tr.51–54', color:'#1c8cf0', shadow:'#1268b8',
+  goals:['Trình bày được khái niệm và sự hình thành liên kết ion (nêu một số ví dụ điển hình tuân theo quy tắc octet).',
+         'Nêu được cấu tạo tinh thể NaCl. Giải thích được vì sao các hợp chất ion thường ở trạng thái rắn trong điều kiện thường.',
+         'Lắp được mô hình tinh thể NaCl.'],
+  intro:{ page:'tr.51', q:'NaCl nóng chảy ở nhiệt độ cao và dẫn điện khi nóng chảy hoặc khi hoà tan trong nước. Yếu tố nào trong NaCl gây ra các tính chất trên?' },
+  sections:[
+  { id:'b11-1', title:'I. Sự tạo thành ion', page:'tr.51–52', items:[
+    { t:'read', title:'Cation và anion',
+      p:['Khi kim loại điển hình (như sodium) phản ứng với phi kim điển hình (như chlorine), nguyên tử kim loại nhường electron tạo ion dương (cation), nguyên tử phi kim nhận electron tạo ion âm (anion).'],
+      fig:'ionize' },
+    { t:'ar', kind:'lose', el:'Na', n:1, hint:'Đặt thẻ Na rồi bấm “Nhường e”.', done:'Na nhường 1 electron: 1s²2s²2p⁶3s¹ → Na⁺ 1s²2s²2p⁶.' },
+    { t:'ar', kind:'gain', el:'Cl', n:1, hint:'Đặt thẻ Cl rồi bấm “Nhận e”.', done:'Cl nhận 1 electron: …3s²3p⁵ → Cl⁻ …3s²3p⁶.' },
+    { t:'read', title:'Điện tích của ion',
+      p:['Số đơn vị điện tích của cation bằng số electron nguyên tử đã nhường; của anion bằng số electron nguyên tử đã nhận.'],
+      fig:'charges',
+      know:'Ngoài ion đơn nguyên tử như Na⁺, Mg²⁺, Cl⁻ còn có ion đa nguyên tử như NH₄⁺, OH⁻, NO₃⁻, HCO₃⁻, SO₄²⁻, PO₄³⁻.' },
+    { t:'ar', kind:'lose', el:'Mg', n:2, hint:'Đặt thẻ Mg rồi bấm “Nhường e”.', done:'Mg → Mg²⁺ + 2e. Ion Mg²⁺ có cấu hình 2, 8 giống khí hiếm Ne.' },
+    { t:'q', id:'q11-1a', sgk:'Câu hỏi 1a', text:'Hoàn thành sơ đồ: Li → Li⁺ + ?', opts:['1e','2e','Li⁻'], a:0, ex:'Li nhường 1 electron: Li → Li⁺ + 1e.' },
+    { t:'q', id:'q11-1b', sgk:'Câu hỏi 1b', text:'Hoàn thành sơ đồ: Be → ? + 2e', opts:['Be²⁺','Be⁺','Be²⁻'], a:0, ex:'Nhường 2 electron tạo ion mang điện tích 2+: Be → Be²⁺ + 2e.' },
+    { t:'q', id:'q11-1c', sgk:'Câu hỏi 1c', text:'Hoàn thành sơ đồ: Br + ? → Br⁻', opts:['1e','2e','Br⁺'], a:0, ex:'Br nhận 1 electron: Br + 1e → Br⁻.' },
+    { t:'q', id:'q11-1d', sgk:'Câu hỏi 1d', text:'Hoàn thành sơ đồ: O + 2e → ?', opts:['O²⁻','O⁻','O²⁺'], a:0, ex:'Nhận 2 electron tạo ion mang điện tích 2−: O + 2e → O²⁻.' },
+    { t:'q', id:'q11-2a', sgk:'Câu hỏi 2 · K⁺', text:'Cấu hình electron của ion K⁺ là gì, giống nguyên tử khí hiếm nào?', opts:['1s²2s²2p⁶3s²3p⁶, giống Ar','1s²2s²2p⁶3s²3p⁶4s¹, giống Ar','1s²2s²2p⁶, giống Ne'], a:0, ex:'K (Z = 19) nhường electron 4s¹, còn 1s²2s²2p⁶3s²3p⁶ như Ar.' },
+    { t:'q', id:'q11-2b', sgk:'Câu hỏi 2 · Mg²⁺', text:'Cấu hình electron của ion Mg²⁺ là gì, giống nguyên tử khí hiếm nào?', opts:['1s²2s²2p⁶, giống Ne','1s²2s²2p⁶3s², giống Ar','1s²2s²2p⁶3s¹, giống Na'], a:0, ex:'Mg (Z = 12) nhường 2 electron 3s², còn 1s²2s²2p⁶ như Ne.' },
+    { t:'q', id:'q11-2c', sgk:'Câu hỏi 2 · F⁻', text:'Cấu hình electron của ion F⁻ là gì, giống nguyên tử khí hiếm nào?', opts:['1s²2s²2p⁶, giống Ne','1s²2s²2p⁵, giống Ne','1s²2s²2p⁶3s¹, giống Ar'], a:0, ex:'F (Z = 9) nhận 1 electron: 1s²2s²2p⁶ như Ne.' },
+    { t:'q', id:'q11-2d', sgk:'Câu hỏi 2 · S²⁻', text:'Cấu hình electron của ion S²⁻ là gì, giống nguyên tử khí hiếm nào?', opts:['1s²2s²2p⁶3s²3p⁶, giống Ar','1s²2s²2p⁶3s²3p⁴, giống Ar','1s²2s²2p⁶, giống Ne'], a:0, ex:'S (Z = 16) nhận 2 electron: 1s²2s²2p⁶3s²3p⁶ như Ar.' },
+    { t:'q', id:'q11-3', sgk:'Câu hỏi 3', text:'Vì sao một ion O²⁻ kết hợp được với hai ion Li⁺?', opts:['Vì O²⁻ mang điện tích 2−, mỗi Li⁺ mang 1+, cần hai Li⁺ để trung hoà điện tích','Vì nguyên tử Li nặng hơn nguyên tử O','Vì O²⁻ có hai lớp electron'], a:0, ex:'O nhận 2 electron, mỗi Li chỉ nhường 1 electron, nên một O²⁻ kết hợp với hai Li⁺ tạo Li₂O.' } ] },
+  { id:'b11-2', title:'II. Sự tạo thành liên kết ion', page:'tr.52', items:[
+    { t:'read', title:'Sodium chloride',
+      p:['Sodium kết hợp với chlorine tạo thành các ion Na⁺ và Cl⁻. Các ion mang điện trái dấu hút nhau tạo thành liên kết ion.'],
+      fig:'nacl' },
+    { t:'ar', kind:'assemble', target:'NaCl', hint:'Đặt thẻ Na cạnh thẻ Cl.', done:'Electron chuyển từ Na sang Cl: Na⁺ và Cl⁻ hút nhau tạo NaCl.' },
+    { t:'read', title:'Liên kết ion',
+      p:['Calcium chloride: nguyên tử Ca nhường 2 electron cho hai nguyên tử Cl, tạo Ca²⁺ và hai ion Cl⁻, các ion hút nhau tạo CaCl₂.'],
+      def:'Liên kết ion là liên kết được tạo thành bởi lực hút tĩnh điện giữa các ion mang điện tích trái dấu trong phân tử hay tinh thể.',
+      know:'Liên kết ion thường được hình thành giữa kim loại điển hình và phi kim điển hình. Các hợp chất tạo nên từ các ion gọi là hợp chất ion.' },
+    { t:'build', id:'q11-4', sgk:'Câu hỏi 4', text:'Cho các ion Na⁺, Mg²⁺, O²⁻, Cl⁻. Những ion nào có thể kết hợp với nhau tạo thành liên kết ion? Ghép bằng thẻ các hợp chất tạo được.', targets:['NaCl','Na2O','MgO','MgCl2'] },
+    { t:'q', id:'q11-5a', sgk:'Câu hỏi 5a', text:'Mô tả sự tạo thành liên kết ion trong calcium oxide.', opts:['Ca nhường 2 electron cho O, tạo Ca²⁺ và O²⁻; hai ion hút nhau','Ca và O góp chung 2 cặp electron','O nhường 2 electron cho Ca'], a:0, ex:'Ca → Ca²⁺ + 2e; O + 2e → O²⁻; Ca²⁺ và O²⁻ hút nhau bằng lực hút tĩnh điện tạo CaO.' },
+    { t:'build', id:'q11-5b', sgk:'Câu hỏi 5b', text:'Mô tả sự tạo thành liên kết ion trong magnesium chloride: ghép thẻ và quan sát electron chuyển đi.', targets:['MgCl2'] } ] },
+  { id:'b11-3', title:'III. Tinh thể ion', page:'tr.53–54', items:[
+    { t:'read', title:'Cấu trúc của tinh thể ion',
+      p:['Trong tinh thể ion, các ion dương và ion âm được sắp xếp luân phiên ở các nút mạng theo một trật tự nhất định, liên kết chặt chẽ nhờ cân bằng giữa lực hút và lực đẩy.',
+         'Trong tinh thể sodium chloride, mỗi ion Na⁺ được bao quanh bởi 6 ion Cl⁻ gần nhất và mỗi ion Cl⁻ cũng được bao quanh bởi 6 ion Na⁺ gần nhất.'],
+      know:'Lực hút giữa cation và anion không bão hoà và không định hướng, nên các ion hút lẫn nhau tạo mạng lưới trong không gian ba chiều.' },
+    { t:'ar', kind:'crystal', hint:'Đặt thẻ Na sát thẻ Cl, bấm “Mở tinh thể”, xoay mô hình và chạm ion ở tâm để đếm số ion trái dấu gần nhất.' },
+    { t:'read', title:'Độ bền và tính chất của hợp chất ion',
+      p:['Lực hút tĩnh điện giữa các ion rất mạnh nên hợp chất ion thường là chất rắn, khó nóng chảy, khó bay hơi ở điều kiện thường (MgO nóng chảy ở 2852 °C). Tinh thể ion khá rắn chắc nhưng giòn.',
+         'Hợp chất ion thường tan nhiều trong nước. Ở thể rắn, ion không di chuyển tự do nên không dẫn điện; khi nóng chảy hoặc tan trong nước, ion chuyển động tự do nên dẫn điện.'] },
+    { t:'conduct' },
+    { t:'q', id:'q11-6a', sgk:'Câu hỏi 6a', text:'Vì sao muối ăn có nhiệt độ nóng chảy cao (801 °C)?', opts:['Vì lực hút tĩnh điện giữa các ion trong tinh thể rất mạnh','Vì muối ăn chứa nhiều nước','Vì giữa Na và Cl có cặp electron dùng chung'], a:0, ex:'Cần nhiều năng lượng để thắng lực hút tĩnh điện mạnh giữa Na⁺ và Cl⁻.' },
+    { t:'q', id:'q11-6b', sgk:'Câu hỏi 6b', text:'Hợp chất ion dẫn điện trong trường hợp nào? Vì sao?', opts:['Khi nóng chảy hoặc tan trong nước, vì ion chuyển động tự do','Ở thể rắn, vì các ion đứng sát nhau','Không trường hợp nào, vì ion không mang điện'], a:0, ex:'Ở thể rắn ion không di chuyển tự do; khi nóng chảy hoặc tan trong nước ion chuyển động tự do nên dẫn điện.' } ] } ],
+  summary:['Nguyên tử nhường electron tạo thành cation hoặc nhận electron tạo thành anion.',
+           'Liên kết ion được tạo thành nhờ lực hút tĩnh điện giữa các ion mang điện tích trái dấu; thường tạo thành giữa kim loại điển hình và phi kim điển hình.',
+           'Trong mạng tinh thể ion, các ion dương và ion âm xếp luân phiên ở các nút mạng, liên kết chặt chẽ nhờ cân bằng lực hút và lực đẩy.',
+           'Hợp chất ion thường là chất rắn, nhiệt độ nóng chảy và sôi cao, dẫn điện khi tan trong nước hay khi nóng chảy.'],
+  canDo:'Giải thích được một số tính chất đặc trưng của hợp chất ion và một số ứng dụng phổ biến của chúng trong đời sống.' },
+
+{ id:'b12', no:12, title:'Liên kết cộng hoá trị', pages:'tr.55–63', color:'#3cbf3c', shadow:'#2c962c',
+  goals:['Trình bày được khái niệm và lấy được ví dụ về liên kết cộng hoá trị (đơn, đôi, ba) khi áp dụng quy tắc octet.',
+         'Viết được công thức Lewis của một số chất đơn giản.','Trình bày được khái niệm về liên kết cho – nhận.',
+         'Phân biệt được các loại liên kết (cộng hoá trị không phân cực, phân cực, liên kết ion) dựa theo độ âm điện.',
+         'Giải thích được sự hình thành liên kết σ và π qua sự xen phủ AO.','Trình bày được khái niệm năng lượng liên kết (cộng hoá trị).',
+         'Lắp ráp được mô hình một số phân tử có liên kết cộng hoá trị.'],
+  intro:{ page:'tr.55', q:'Nguyên tử hydrogen và chlorine dễ dàng kết hợp tạo thành phân tử hydrogen chloride (HCl). Liên kết trong HCl có gì khác so với liên kết ion trong sodium chloride (NaCl)?' },
+  sections:[
+  { id:'b12-1', title:'I. Sự tạo thành liên kết cộng hoá trị', page:'tr.55–58', items:[
+    { t:'read', title:'Cặp electron dùng chung',
+      p:['Nguyên tử phi kim có xu hướng nhận thêm electron. Khi hai nguyên tử phi kim kết hợp, chúng góp chung một hoặc nhiều electron tạo các cặp electron dùng chung, được tính cho cả hai nguyên tử, để mỗi nguyên tử đạt cấu hình bền theo quy tắc octet.',
+         'Cặp electron dùng chung có thể do mỗi nguyên tử góp một electron (A· + ·B → A:B), hoặc chỉ do một nguyên tử đóng góp: đó là liên kết cho – nhận, kí hiệu B → A.'] },
+    { t:'read', title:'1. Phân tử có liên kết đơn',
+      p:['Thay mỗi cặp electron dùng chung trong công thức electron bằng một gạch nối ta được công thức Lewis. Giữa hai nguyên tử có một cặp electron dùng chung là liên kết đơn.'] },
+    { t:'ar', kind:'assemble', target:'Cl2', show:'formula', hint:'Ghép hai thẻ Cl, rồi chuyển qua 3 dạng công thức.', done:'Hai Cl có một cặp electron dùng chung: liên kết đơn (Hình 12.1, 12.2).' },
+    { t:'ar', kind:'assemble', target:'HCl', show:'formula', hint:'Ghép thẻ H với thẻ Cl.', done:'H có 2 electron như He, Cl có 8 electron: liên kết đơn (Hình 12.3).' },
+    { t:'ar', kind:'assemble', target:'NH4', show:'formula', hint:'Đặt thẻ phân tử NH₃ cạnh thẻ H⁺.', done:'N góp cặp electron chưa liên kết với H⁺: liên kết cho – nhận; bốn liên kết N–H trong NH₄⁺ hoàn toàn tương đương (Hình 12.4).' },
+    { t:'read', title:'2. Liên kết đôi · 3. Liên kết ba',
+      p:['O₂: mỗi nguyên tử O góp 2 electron, tạo 2 cặp electron dùng chung: liên kết đôi. CO₂: C góp 4 electron, mỗi O góp 2 electron, phân tử có hai liên kết đôi.',
+         'N₂: mỗi nguyên tử N góp 3 electron, tạo 3 cặp electron dùng chung: liên kết ba.'] },
+    { t:'ar', kind:'assemble', target:'O2', show:'formula', hint:'Ghép hai thẻ O.', done:'Hai cặp electron dùng chung: liên kết đôi (Hình 12.5).' },
+    { t:'ar', kind:'assemble', target:'CO2', show:'formula', hint:'Đặt thẻ C ở giữa hai thẻ O.', done:'Giữa C và mỗi O có 2 cặp electron dùng chung: hai liên kết đôi (Hình 12.6).' },
+    { t:'ar', kind:'assemble', target:'N2', show:'formula', hint:'Ghép hai thẻ N.', done:'Ba cặp electron dùng chung: liên kết ba (Hình 12.7).' },
+    { t:'read', title:'Liên kết cộng hoá trị',
+      def:'Liên kết cộng hoá trị là liên kết được tạo thành giữa hai nguyên tử bằng một hay nhiều cặp electron dùng chung.',
+      p:['Trong Cl₂, O₂, N₂, cặp electron dùng chung không lệch về phía nguyên tử nào: liên kết cộng hoá trị không phân cực. Trong HCl, cặp electron lệch về phía Cl (độ âm điện lớn hơn): liên kết cộng hoá trị phân cực.'] },
+    { t:'build', id:'h12-1', sgk:'Hoạt động: lắp ráp mô hình', text:'Lắp ráp mô hình các phân tử CH₄, C₂H₄, C₂H₂ (Hình 12.8). Quan sát số liên kết đơn, đôi, ba trong mỗi phân tử.', targets:['CH4','C2H4','C2H2'], show:'formula' },
+    { t:'q', id:'h12-1q', sgk:'Hoạt động: lắp ráp mô hình', text:'Số liên kết đơn, đôi, ba trong phân tử C₂H₄ lần lượt là', opts:['4 đơn, 1 đôi, 0 ba','5 đơn, 0 đôi, 0 ba','2 đơn, 0 đôi, 1 ba'], a:0, ex:'C₂H₄ có 4 liên kết đơn C–H và 1 liên kết đôi C=C.' },
+    { t:'q', id:'h12-2q', sgk:'Hoạt động: lắp ráp mô hình', text:'Số liên kết đơn, đôi, ba trong phân tử C₂H₂ lần lượt là', opts:['2 đơn, 0 đôi, 1 ba','3 đơn, 1 đôi, 0 ba','4 đơn, 0 đôi, 0 ba'], a:0, ex:'C₂H₂ có 2 liên kết đơn C–H và 1 liên kết ba C≡C.' },
+    { t:'build', id:'q12-1', sgk:'Câu hỏi 1 (c, d)', text:'Viết công thức electron, công thức cấu tạo và công thức Lewis của CH₄ và NH₃: ghép thẻ rồi xem 3 dạng công thức.', targets:['CH4','NH3'], show:'formula' },
+    { t:'q', id:'q12-1a', sgk:'Câu hỏi 1a · Br₂', text:'Công thức cấu tạo của phân tử bromine (Br₂) là', opts:['Br – Br','Br = Br','Br ≡ Br'], a:0, ex:'Br có 7 electron hoá trị như Cl, mỗi Br góp 1 electron: một liên kết đơn.' },
+    { t:'q', id:'q12-1b', sgk:'Câu hỏi 1b · H₂S', text:'Công thức cấu tạo của phân tử hydrogen sulfide (H₂S) là', opts:['H – S – H','H = S = H','H – H – S'], a:0, ex:'S có 6 electron hoá trị, thiếu 2, góp chung với 2 nguyên tử H (giống H₂O).' } ] },
+  { id:'b12-2', title:'II. Độ âm điện và liên kết hoá học', page:'tr.59', items:[
+    { t:'read', title:'Hiệu độ âm điện Δχ',
+      p:['Độ âm điện đặc trưng cho khả năng hút electron của nguyên tử khi tạo liên kết. Dựa vào hiệu độ âm điện giữa hai nguyên tử có thể dự đoán loại liên kết (trừ một số ngoại lệ như HF, MnI₂).'],
+      fig:'dchi' },
+    { t:'ar', kind:'assemble', target:'HCl', show:'dchi', hint:'Ghép thẻ H với thẻ Cl và xem thanh Δχ.', done:'Δχ = 3,16 − 2,20 = 0,96: liên kết cộng hoá trị phân cực.' },
+    { t:'ar', kind:'assemble', target:'CO2', show:'dchi', hint:'Ghép thẻ C ở giữa hai thẻ O.', done:'Δχ = 3,44 − 2,55 = 0,89: liên kết C=O phân cực; phân tử thẳng nên độ phân cực hai liên kết triệt tiêu, phân tử không phân cực.' },
+    { t:'ar', kind:'assemble', target:'NaCl', show:'dchi', hint:'Ghép thẻ Na với thẻ Cl.', done:'Δχ = 3,16 − 0,93 = 2,23: liên kết ion.' },
+    { t:'read', title:'Liên kết trung gian',
+      p:['Liên kết cộng hoá trị phân cực có thể coi là dạng trung gian giữa liên kết cộng hoá trị không phân cực và liên kết ion.'],
+      know:'Các chất có liên kết cộng hoá trị có thể là chất rắn, lỏng hoặc khí; nhiệt độ nóng chảy, nhiệt độ sôi thường thấp hơn hợp chất ion. Chất có liên kết cộng hoá trị không phân cực nói chung không dẫn điện ở mọi trạng thái.' },
+    { t:'cls', id:'q12-2', sgk:'Câu hỏi 2', text:'Dựa vào giá trị độ âm điện, dự đoán loại liên kết trong các phân tử sau.',
+      cats:['CHT không phân cực','CHT phân cực','Ion'],
+      rows:[['MgCl₂',2,'Δχ = 3,16 − 1,31 = 1,85 ≥ 1,7'],['AlCl₃',1,'Δχ = 3,16 − 1,61 = 1,55'],['HBr',1,'Δχ = 2,96 − 2,20 = 0,76'],['O₂',0,'Δχ = 0'],['H₂',0,'Δχ = 0'],['NH₃',1,'Δχ = 3,04 − 2,20 = 0,84']],
+      ex:'Dựa vào Bảng 12.1: 0 – 0,4 không phân cực; 0,4 – 1,7 phân cực; từ 1,7 liên kết ion.' } ] },
+  { id:'b12-3', title:'III. Xen phủ orbital nguyên tử', page:'tr.60–61', items:[
+    { t:'read', title:'Liên kết σ',
+      p:['Khi hai nguyên tử tiến lại gần, các orbital nguyên tử xen phủ một phần. Xen phủ theo trục nối hai hạt nhân (xen phủ trục) tạo liên kết σ. Ví dụ: H₂ (xen phủ s – s), HF (s – p), Cl₂ (p – p).',
+         'Trong H₂, khoảng cách giữa hai hạt nhân là 74 pm, ngắn hơn tổng bán kính hai nguyên tử H (106 pm).'] },
+    { t:'read', title:'Liên kết π',
+      p:['Xen phủ bên (trục các orbital song song với nhau, vuông góc với đường nối hai hạt nhân) tạo liên kết π.',
+         'Liên kết đơn là liên kết σ; liên kết đôi gồm một liên kết σ và một liên kết π; liên kết ba gồm một liên kết σ và hai liên kết π.'] },
+    { t:'ar', kind:'orbital', hint:'Lần lượt đặt hai thẻ H sát nhau, thẻ HF, hai thẻ Cl, hai thẻ N để xem 4 kiểu xen phủ.' },
+    { t:'q', id:'q12-3', sgk:'Câu hỏi 3', text:'Sự hình thành liên kết σ và liên kết π khác nhau như thế nào?', opts:['σ: xen phủ trục, dọc đường nối hai hạt nhân; π: xen phủ bên, trục các orbital song song nhau','σ: xen phủ bên; π: xen phủ trục','σ chỉ có trong liên kết ion, π chỉ có trong liên kết cộng hoá trị'], a:0, ex:'Liên kết σ tạo bởi xen phủ trục; liên kết π tạo bởi xen phủ bên.' },
+    { t:'q', id:'q12-4', sgk:'Câu hỏi 4', text:'Số liên kết σ và π có trong phân tử C₂H₄ lần lượt là', opts:['4 và 0','2 và 0','1 và 1','5 và 1'], a:3, ex:'4 liên kết C–H (σ) và liên kết đôi C=C (1σ + 1π): 5σ và 1π.' } ] },
+  { id:'b12-4', title:'IV. Năng lượng liên kết cộng hoá trị', page:'tr.61–62', items:[
+    { t:'read', title:'Năng lượng liên kết',
+      def:'Năng lượng liên kết (E_b) là năng lượng cần thiết để phá vỡ một liên kết hoá học trong phân tử ở thể khí thành các nguyên tử ở thể khí; đơn vị thường là kJ/mol.',
+      p:['Ví dụ: phá vỡ 1 mol liên kết H–Cl theo HCl(g) → H(g) + Cl(g) cần 432 kJ, nên E_b(H–Cl) = 432 kJ/mol. Năng lượng liên kết càng lớn thì liên kết càng bền.'],
+      fig:'eb' },
+    { t:'q', id:'q12-5', sgk:'Câu hỏi 5', text:'Năng lượng liên kết của phân tử Cl₂ là 243 kJ/mol cho biết điều gì?', opts:['Cần 243 kJ để phá vỡ 1 mol liên kết Cl–Cl ở thể khí thành nguyên tử','1 mol Cl₂ có khối lượng 243 g','1 mol Cl₂ toả ra 243 kJ khi tạo thành chất lỏng'], a:0, ex:'Theo định nghĩa năng lượng liên kết.' },
+    { t:'q', id:'q12-6', sgk:'Câu hỏi 6', text:'Dựa vào năng lượng liên kết ở Bảng 12.2, chọn phương án đúng khi so sánh độ bền liên kết của Cl₂, Br₂ và I₂.', opts:['I₂ > Br₂ > Cl₂','Br₂ > Cl₂ > I₂','Cl₂ > Br₂ > I₂','Cl₂ > I₂ > Br₂'], a:2, ex:'E_b: Cl–Cl 243, Br–Br 193, I–I 151 kJ/mol; E_b càng lớn liên kết càng bền.' } ] } ],
+  summary:['Cách viết công thức Lewis của một số chất đơn giản.','Liên kết cộng hoá trị được tạo thành giữa hai nguyên tử bằng một hay nhiều cặp electron dùng chung.',
+           'Xen phủ orbital theo trục tạo liên kết σ; xen phủ bên tạo liên kết π.','Liên kết đơn là liên kết σ; liên kết đôi gồm 1σ và 1π; liên kết ba gồm 1σ và 2π.',
+           'Dựa vào hiệu độ âm điện dự đoán loại liên kết: 0 – 0,4 không phân cực; 0,4 – 1,7 phân cực; từ 1,7 liên kết ion.',
+           'Năng lượng liên kết là năng lượng cần để phá vỡ một liên kết trong phân tử ở thể khí thành nguyên tử ở thể khí; đặc trưng cho độ bền liên kết.'],
+  canDo:'Phân biệt được liên kết ion, liên kết cộng hoá trị phân cực và liên kết cộng hoá trị không phân cực theo độ âm điện.' } ];
+
+/* ---------- Dữ liệu chất (mô phỏng ghép thẻ và vẽ công thức) ----------
+   atoms: [kí hiệu, x, y]; bonds: [i, j, bậc]; lp: số cặp electron chưa liên kết của từng nguyên tử */
+const MOLS = {
+  H2:{name:'H₂',cards:{H:2},atoms:[['H',130,110],['H',190,110]],bonds:[[0,1,1]],lp:[0,0]},
+  Cl2:{name:'Cl₂',cards:{Cl:2},atoms:[['Cl',120,110],['Cl',200,110]],bonds:[[0,1,1]],lp:[3,3],dchi:0},
+  HCl:{name:'HCl',cards:{H:1,Cl:1},atoms:[['H',125,110],['Cl',200,110]],bonds:[[0,1,1]],lp:[0,3],dchi:0.96,shift:1},
+  O2:{name:'O₂',cards:{O:2},atoms:[['O',125,110],['O',195,110]],bonds:[[0,1,2]],lp:[2,2]},
+  N2:{name:'N₂',cards:{N:2},atoms:[['N',125,110],['N',195,110]],bonds:[[0,1,3]],lp:[1,1]},
+  CO2:{name:'CO₂',cards:{C:1,O:2},atoms:[['O',85,110],['C',160,110],['O',235,110]],bonds:[[0,1,2],[1,2,2]],lp:[2,0,2],dchi:0.89,sym:true},
+  H2O:{name:'H₂O',cards:{H:2,O:1},atoms:[['O',160,92],['H',108,140],['H',212,140]],bonds:[[0,1,1],[0,2,1]],lp:[2,0,0]},
+  NH3:{name:'NH₃',cards:{N:1,H:3},atoms:[['N',160,92],['H',104,132],['H',160,160],['H',216,132]],bonds:[[0,1,1],[0,2,1],[0,3,1]],lp:[1,0,0,0]},
+  CH4:{name:'CH₄',cards:{C:1,H:4},atoms:[['C',160,110],['H',160,52],['H',100,110],['H',220,110],['H',160,168]],bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]],lp:[0,0,0,0,0]},
+  C2H4:{name:'C₂H₄',cards:{C:2,H:4},atoms:[['C',128,110],['C',192,110],['H',88,70],['H',88,150],['H',232,70],['H',232,150]],bonds:[[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]],lp:[0,0,0,0,0,0]},
+  C2H2:{name:'C₂H₂',cards:{C:2,H:2},atoms:[['H',72,110],['C',128,110],['C',192,110],['H',248,110]],bonds:[[0,1,1],[1,2,3],[2,3,1]],lp:[0,0,0,0]},
+  NH4:{name:'NH₄⁺',cards:{NH3:1,'H+':1},atoms:[['N',160,110],['H',160,52],['H',100,110],['H',220,110],['H',160,168]],bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]],lp:[0,0,0,0,0],dative:4,charge:'+'},
+  HF:{name:'HF',cards:{HF:1},atoms:[['H',130,110],['F',195,110]],bonds:[[0,1,1]],lp:[0,3]},
+  NaCl:{name:'NaCl',ionic:true,cards:{Na:1,Cl:1},atoms:[['Na⁺',115,110],['Cl⁻',205,110]],dchi:2.23},
+  Na2O:{name:'Na₂O',ionic:true,cards:{Na:2,O:1},atoms:[['Na⁺',80,110],['O²⁻',160,110],['Na⁺',240,110]]},
+  MgO:{name:'MgO',ionic:true,cards:{Mg:1,O:1},atoms:[['Mg²⁺',115,110],['O²⁻',205,110]]},
+  MgCl2:{name:'MgCl₂',ionic:true,cards:{Mg:1,Cl:2},atoms:[['Cl⁻',80,110],['Mg²⁺',160,110],['Cl⁻',240,110]]} };
+const TRAY = {H:4,O:2,C:2,N:2,Cl:2,Na:2,Mg:1,'H+':1,NH3:1,HF:1};   // các thẻ trong bộ 21 thẻ in dùng ở các bài này
+const CARDNAME = {H:'H',O:'O',C:'C',N:'N',Cl:'Cl',Na:'Na',Mg:'Mg','H+':'H⁺',NH3:'NH₃',HF:'HF'};
+const SHELLS = {H:[1],C:[2,4],N:[2,5],O:[2,6],Na:[2,8,1],Mg:[2,8,2],Cl:[2,8,7]};
+const COLOR = {H:'#eef0f3',C:'#4a4a4a',N:'#3050f8',O:'#ff2d2d',Cl:'#1fc01f',Na:'#ab5cf2',Mg:'#6cbd00',F:'#9fe05a'};
+const NAMEVI = {H:'Hydrogen',C:'Carbon',N:'Nitrogen',O:'Oxygen',Na:'Sodium',Mg:'Magnesium',Cl:'Chlorine'};
+
+const MOLINFO = {
+  H2:['Hydrogen','1σ · không phân cực'], Cl2:['Chlorine','1σ · không phân cực'], HCl:['Hydrogen chloride','1σ · phân cực'], HF:['Hydrogen fluoride','1σ · phân cực'],
+  O2:['Oxygen','1σ 1π · không phân cực'], N2:['Nitrogen','1σ 2π · không phân cực'], CO2:['Carbon dioxide','2σ 2π · phân tử không phân cực'],
+  H2O:['Nước','2σ · phân tử phân cực'], NH3:['Ammonia','3σ · phân tử phân cực'], CH4:['Methane','4σ · phân tử không phân cực'],
+  C2H4:['Ethene','5σ 1π · 4 liên kết đơn, 1 liên kết đôi'], C2H2:['Ethyne','3σ 2π · 2 liên kết đơn, 1 liên kết ba'], NH4:['Ion ammonium','4σ · có 1 liên kết cho – nhận'],
+  NaCl:['Sodium chloride','Liên kết ion · Na⁺ và Cl⁻','Na nhường 1 electron cho Cl: Na → Na⁺ + 1e; Cl + 1e → Cl⁻. Hai ion hút nhau bằng lực hút tĩnh điện.'],
+  Na2O:['Sodium oxide','Liên kết ion · 2Na⁺ và O²⁻','Mỗi Na nhường 1 electron cho O: O + 2e → O²⁻. Hai ion Na⁺ hút ion O²⁻.'],
+  MgO:['Magnesium oxide','Liên kết ion · Mg²⁺ và O²⁻','Mg nhường 2 electron cho O: Mg → Mg²⁺ + 2e; O + 2e → O²⁻. Hai ion hút nhau.'],
+  MgCl2:['Magnesium chloride','Liên kết ion · Mg²⁺ và 2Cl⁻','Mg nhường 2 electron cho hai nguyên tử Cl, mỗi Cl nhận 1 electron. Các ion hút nhau.'] };
+
+/* ===================== ICON ===================== */
+const IC = {
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+ map:'<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c6-1 2-9 8-10"/>',
+ redo:'<path d="M20 11a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+ chart:'<path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ q:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5h.01"/>',
+ star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+ flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', atom:'<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>',
+ cards:'<rect x="3" y="6" width="11" height="14" rx="2"/><path d="M8 6V4h11a2 2 0 0 1 2 2v12h-3"/>', target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>', chevr:'<path d="M9 6l6 6-6 6"/>', chevl:'<path d="M15 6l-6 6 6 6"/>', link:'<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/>', chev:'<path d="M6 9l6 6 6-6"/>', reset:'<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>' };
+function ic(n,s){ return `<svg class="i" viewBox="0 0 24 24" ${s?`style="width:${s}px;height:${s}px"`:''}>${IC[n]}</svg>` }
+
+/* ===================== TRẠNG THÁI ===================== */
+const DEFSET={retry:true,explain:true,skipAR:true,models:true,size:'m',motion:true,font:'m'};
+let P = load() || fresh(); P.set=Object.assign({},DEFSET,P.set||{});
+function fresh(){ return {sec:{}, lessons:{}, review:{}, unlocked:false, first:{}, set:Object.assign({},DEFSET)} }
+function save(){ try{ localStorage.setItem('arDemo2', JSON.stringify(P)) }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem('arDemo2')) }catch(e){ return null } }
+let V = {screen:'home'};
+function log(msg){ const d=document.createElement('div'); d.innerHTML=`<span class="t">${new Date().toLocaleTimeString('vi-VN')}</span> ${msg}`; document.getElementById('log').prepend(d) }
+function resetAll(){ P=fresh(); save(); V={screen:'home'}; log('Đã xoá tiến độ.'); render() }
+function unlockAll(){ P.unlocked=true; save(); log('Mở khoá mọi bài và mục (chế độ xem demo).'); render() }
+function toggleRules(){ const r=document.getElementById('rules'); r.style.display=r.style.display=='none'?'block':'none' }
+
+/* Mỗi bài trên lộ trình: Mở đầu, các mục, Em đã học */
+function nodes(L){ return [{id:L.id+'-intro',kind:'intro',title:'Mở đầu',sub:'Mục tiêu và câu hỏi mở đầu · '+L.intro.page}]
+   .concat(L.sections.map(s=>({id:s.id,kind:'sec',title:s.title,sub:secSub(s)+' · '+s.page,sec:s})))
+   .concat([{id:L.id+'-sum',kind:'sum',title:'Em đã học',sub:'Tổng kết bài'}]) }
+function secSub(s){ const ar=s.items.filter(i=>i.t=='ar'||i.t=='build'||i.t=='conduct').length, q=s.items.filter(i=>i.t=='q'||i.t=='cls'||i.t=='build').length; return `${ar} hoạt động · ${q} câu hỏi` }
+function lessonOpen(li){ return P.unlocked||li==0||!!(P.lessons[LESSONS[li-1].id]&&P.lessons[LESSONS[li-1].id].done) }
+function nodeOpen(li,ni){ if(!lessonOpen(li)) return false; if(P.unlocked||ni==0) return true; return !!P.sec[nodes(LESSONS[li])[ni-1].id] }
+function nextNode(){ for(let li=0;li<LESSONS.length;li++){ if(!lessonOpen(li)) return null; const N=nodes(LESSONS[li]); for(let ni=0;ni<N.length;ni++) if(!P.sec[N[ni].id]) return {li,ni} } return null }
+function addReview(id,kind,lid,why){ if(!P.review[id]){ P.review[id]={kind,lid,why,times:0}; log(`<b>+ Ôn tập</b>: ${id} (${why})`) } P.review[id].times++; save() }
+function findItem(id){ for(const L of LESSONS) for(const s of L.sections) for(const it of s.items) if(it.id==id) return {it,L,s} }
+function totalStars(){ return Object.values(P.lessons).reduce((a,l)=>a+(l.stars||0),0) }
+function reviewCount(){ return Object.keys(P.review).length }
+
+/* ===================== KHUNG ===================== */
+const scr=document.getElementById('scr');
+function go(screen,extra){ V=Object.assign({screen},extra||{}); render() }
+function toast(m){ const t=document.createElement('div'); t.className='toast'; t.textContent=m; const bi=el('binstr'); if(bi) t.style.top=(bi.offsetTop+bi.offsetHeight+16)+'px'; scr.appendChild(t); setTimeout(()=>t.remove(),2400) }
+function status(dark){ return `<div class="status" style="${dark?'color:#fff':''}"><span>9:41</span><span>●●● ▮</span></div>` }
+function tabbar(on){ const b=(k,i,l)=>`<button class="${on==k?'on':''}" onclick="go('${k}')">${ic(i)}${l}</button>`;
+  return `<div class="tabbar">${b('home','home','Trang chủ')}${b('path','map','Lộ trình')}${b('review','redo','Ôn tập')}${b('settings','gear','Cài đặt')}</div>` }
+function el(id){ return document.getElementById(id) }
+function applySet(){ const S=P.set; const ph=document.querySelector('.phone'); ph.classList.toggle('nomotion',!S.motion); ph.classList.toggle('bigfont',S.font=='l'); ph.dataset.size=S.size; ph.classList.toggle('nomodels',!S.models); ph.classList.toggle('noskip',!S.skipAR) }
+function setOpt(k,v){ P.set[k]=v; save(); applySet(); log(`Cài đặt: ${k} = ${v}`); render() }
+function confirmReset(){ const d=document.createElement('div'); d.className='modal'; d.innerHTML=`<div class="mbox"><b style="font-size:18px">Xoá tiến độ học tập?</b><p class="muted" style="font-weight:700;margin:8px 0 14px">Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá. Cài đặt vẫn giữ nguyên.</p><button class="btn b-red" onclick="const s=P.set;P=fresh();P.set=s;save();log('Đã xoá tiến độ học tập.');render()">Xoá</button><div style="height:8px"></div><button class="btn b-ghost" onclick="this.closest('.modal').remove()">Huỷ</button></div>`; scr.appendChild(d) }
+function render(){ applySet(); scr.className='scr'; scr.innerHTML=''; (SCREENS[V.screen])() }
+
+const SCREENS = {
+home(){
+  const n=nextNode(); const L=n?LESSONS[n.li]:null; const N=L?nodes(L)[n.ni]:null;
+  const done=Object.keys(P.sec).length, all=LESSONS.reduce((a,l)=>a+nodes(l).length,0);
+  scr.innerHTML = status()+`<div class="pg">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><div><div class="muted" style="font-weight:800">Xin chào!</div><h1 style="margin:0">Hôm nay học gì?</h1></div>
+   <div class="stat" style="color:var(--amber)">${ic('star',18)}<span style="color:var(--ink)">${totalStars()}</span></div></div>
+   <div class="hero" style="margin-top:16px"><div class="bub"></div><div class="eyebrow" style="color:rgba(255,255,255,.85)">Tiếp tục học</div>
+     <div style="font-size:21px;font-weight:900;margin:4px 0 2px">${L?`Bài ${L.no}. ${L.title}`:'Đã học xong Chương 3'}</div><div style="font-size:13px;font-weight:800;opacity:.92">${N?N.title:'Ôn lại bất cứ lúc nào'}</div>
+     <div style="height:10px;background:rgba(255,255,255,.28);border-radius:5px;margin:12px 0 6px"><div style="height:10px;width:${done/all*100}%;background:#fff;border-radius:5px"></div></div>
+     <div style="font-size:12px;font-weight:800;margin-bottom:12px">${done}/${all} phần đã xong</div>
+     <button class="btn b-ghost" style="box-shadow:0 4px 0 rgba(0,0,0,.15)" onclick="${n?`openNode(${n.li},${n.ni})`:`go('path')`}">${n?'Học tiếp':'Xem lộ trình'}</button></div>
+   <div style="font-weight:900;font-size:17px;margin:20px 0 0">Chế độ học</div>
+   <div class="tiles">
+    <button class="tile" onclick="go('free',{freeAct:{kind:'explore'}})"><div class="ico" style="background:var(--blue-l);color:var(--blue)">${ic('atom')}</div><b>Khám phá</b><span>Quét một thẻ để xem lớp electron</span></button>
+    <button class="tile" onclick="go('free',{freeAct:{kind:'free'}})"><div class="ico" style="background:var(--green-l);color:var(--green-d)">${ic('cards')}</div><b>Ghép thẻ</b><span>Đặt thẻ cạnh nhau để tạo chất</span></button>
+    <button class="tile" onclick="go('review')"><div class="ico" style="background:#fff0e3;color:#f07a1c">${ic('redo')}</div><b>Ôn tập</b><span>${reviewCount()?reviewCount()+' câu cần ôn':'Chưa có câu nào cần ôn'}</span></button>
+    <button class="tile" onclick="go('path')"><div class="ico" style="background:#efeafe;color:var(--violet)">${ic('map')}</div><b>Lộ trình</b><span>3 bài · Chương 3 SGK</span></button>
+   </div></div>`+tabbar('home');
+},
+path(){
+  if(V.open===undefined) V.open=-1;   // mặc định: mọi bài thu gọn
+  let h = status()+`<div class="pg" id="pathpg"><h1>Lộ trình</h1><div class="muted" style="font-weight:800;margin:-10px 0 6px">Chương 3 · Liên kết hoá học</div>`;
+  LESSONS.forEach((L,li)=>{ const open=lessonOpen(li), r=P.lessons[L.id], N=nodes(L), d=N.filter(n=>P.sec[n.id]).length, ex=V.open===li&&open;
+    h+=`<button class="unit" style="background:${open?L.color:'#b8bfcc'};box-shadow:0 5px 0 ${open?L.shadow:'#9aa2b2'};position:relative;z-index:1" onclick="${open?`togglePath(${li})`:`toast('Hoàn thành bài trước để mở bài này.')`}">
+      <div><div class="s">BÀI ${L.no} · SGK ${L.pages}</div><div class="t">${L.title}</div>
+      <div class="s">${!open?'Hoàn thành bài trước để mở':r&&r.done?'Hoàn thành · '+'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):d+'/'+N.length+' phần'}</div>
+      ${open?`<div class="prog"><i style="width:${d/N.length*100}%"></i></div>`:''}</div>
+      <span class="chev ${ex?'open':''}">${ic(open?'chev':'lock',18)}</span></button>`;
+    if(!ex) return;
+    h+=`<div class="unitwrap"><button class="goalrow" onclick="showGoals(${li})">${ic('book',16)} Mục tiêu bài học</button><div class="track">`;
+    N.forEach((M,ni)=>{ const done=!!P.sec[M.id], op=nodeOpen(li,ni), cur=op&&!done;
+      const col=done?'#f5b800':cur?L.color:'#d3d8e2'; const icn=done?'check':!op?'lock':M.kind=='intro'?'flag':M.kind=='sum'?'star':'book';
+      h+=`<button class="node" onclick="${op?`openNode(${li},${ni})`:`toast('Hoàn thành phần trước để mở phần này.')`}"><div class="dot" style="background:${col}">${cur?`<span class="ring" style="border-color:${L.color}55"></span>`:''}${ic(icn)}</div>
+        <div><b style="${op?'':'color:#a9b0bf'}">${M.title}</b><small>${M.sub}</small>${cur?`<div style="margin-top:4px"><span class="sgk" style="background:${L.color}22;color:${L.shadow}">${done?'Xong':'Bắt đầu'}</span></div>`:''}</div></button>` });
+    h+=`</div></div>` });
+  scr.innerHTML=h+`</div>`+tabbar('path');
+},
+player(){ PlayerRender() },
+free(){ ARStart() },
+secDone(){ const s=V.res; const pct=s.total?Math.round(s.right/s.total*100):100;
+  scr.innerHTML=status()+`<div class="pg" style="text-align:center;padding-top:60px">
+   <div style="width:110px;height:110px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:flex;align-items:center;justify-content:center;margin:0 auto">${ic('check',56)}</div>
+   <h1 style="margin:18px 0 4px">Hoàn thành mục!</h1><div class="muted" style="font-weight:800">${V.title}</div>
+   <div style="display:flex;gap:10px;margin:22px 0">
+    <div class="card" style="flex:1;padding:12px 8px"><div class="muted" style="font-size:11px;font-weight:900">ĐÚNG LẦN ĐẦU</div><div style="font-size:26px;font-weight:900;color:var(--green-d)">${s.total?pct+'%':'–'}</div></div>
+    <div class="card" style="flex:1;padding:12px 8px"><div class="muted" style="font-size:11px;font-weight:900">HOẠT ĐỘNG AR</div><div style="font-size:26px;font-weight:900;color:var(--blue)">${s.ar}</div></div>
+    <div class="card" style="flex:1;padding:12px 8px"><div class="muted" style="font-size:11px;font-weight:900">VÀO ÔN TẬP</div><div style="font-size:26px;font-weight:900;color:#f07a1c">${s.wrong}</div></div></div></div>
+   <div class="foot"><button class="btn b-green" onclick="openNode(V.li,V.next)">Tiếp tục: ${nodes(LESSONS[V.li])[V.next].title}</button><div style="height:10px"></div><button class="btn b-ghost" onclick="go('path')">Về lộ trình</button></div>`;
+},
+review(){ const items=Object.entries(P.review);
+  let h=status()+`<div class="pg"><h1>Ôn tập</h1>`;
+  if(!items.length) h+=`<div class="card" style="text-align:center;padding:30px 18px"><div style="width:72px;height:72px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:flex;align-items:center;justify-content:center;margin:0 auto 10px">${ic('check',36)}</div><b style="font-size:18px">Chưa có câu nào cần ôn</b><div class="muted" style="font-weight:800;margin:6px 0 14px">Câu trả lời sai lần đầu và câu ghép thẻ có lỗi sẽ xuất hiện ở đây.</div><button class="btn b-blue" onclick="go('path')">Vào lộ trình</button></div>`;
+  else { h+=`<div class="muted" style="font-weight:800;margin:-8px 0 8px">${items.length} câu cần ôn. Làm đúng thì câu rời khỏi danh sách.</div>`;
+    LESSONS.forEach(L=>{ const mine=items.filter(([,v])=>v.lid==L.id); if(!mine.length) return;
+      h+=`<div class="eyebrow" style="margin:14px 0 6px">Bài ${L.no}. ${L.title}</div>`;
+      mine.forEach(([id,v])=>{ const f=findItem(id); h+=`<div class="card" style="margin:7px 0;display:flex;gap:12px;align-items:center;padding:11px 13px"><div style="width:38px;height:38px;border-radius:12px;background:${v.kind=='build'?'#efeafe':'var(--blue-l)'};color:${v.kind=='build'?'var(--violet)':'var(--blue)'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic(v.kind=='build'?'cards':'q',20)}</div>
+        <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;line-height:1.35">${f.it.text}</div><div class="muted" style="font-size:11px;font-weight:800;margin-top:2px">SGK · ${f.it.sgk} · sai ${v.times} lần</div></div></div>` }) });
+    h+=`<div style="height:10px"></div><button class="btn b-blue" onclick="startReview()">Bắt đầu ôn (${items.length})</button>` }
+  scr.innerHTML=h+`</div>`+tabbar('review');
+},
+settings(){ const S=P.set;
+  const sg=(k,t,opts)=>`<div class="srow"><div style="flex:1"><b>${t}</b></div><div class="seg" style="width:${opts.length*58}px">${opts.map(([v,l])=>`<button class="${S[k]==v?'on':''}" onclick="setOpt('${k}','${v}')">${l}</button>`).join('')}</div></div>`;
+  const link=(icon,t,d,fn,color)=>`<button class="srow slink" onclick="${fn}"><span class="sic" style="background:${color}22;color:${color}">${ic(icon,18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${t}</b>${d?`<small>${d}</small>`:''}</div><span class="muted">${ic('chevr',18)}</span></button>`;
+  scr.innerHTML=status()+`<div class="pg"><h1>Cài đặt</h1>
+   <div class="shd">Hiển thị</div><div class="sgrp">${sg('font','Cỡ chữ',[['m','Vừa'],['l','Lớn']])}${sg('size','Cỡ mô hình',[['s','Nhỏ'],['m','Vừa'],['l','Lớn']])}</div>
+   <div class="shd">Hỗ trợ</div><div class="sgrp">${link('book','Hướng dẫn sử dụng','Làm thử từng bước với thẻ trên bàn',"startTut()",'#1c8cf0')}</div>
+   <div class="shd">Dữ liệu</div><div class="sgrp">${link('reset','Xoá tiến độ học tập','Xoá sao, phần đã học và danh sách Ôn tập',"confirmReset()",'#e5484d')}</div>
+   <div class="muted" style="text-align:center;font-size:12px;font-weight:800;margin-top:18px">AR Molecule Builder · bản demo chế độ học</div></div>`+tabbar('settings');
+} };
+function togglePath(li){ const y=el('pathpg').scrollTop; V.open = V.open===li ? -1 : li; render(); el('pathpg').scrollTop=y }
+function showGoals(li){ const L=LESSONS[li]; toast('Mục tiêu: '+L.goals.join(' · ')) }
+
+/* ===================== TRÌNH HỌC (player) ===================== */
+function openNode(li,ni){ const L=LESSONS[li], N=nodes(L)[ni]; let items;
+  if(N.kind=='intro') items=[{t:'goals'},{t:'intro'}];
+  else if(N.kind=='sum') items=[{t:'summary'}];
+  else items=N.sec.items.slice();
+  log(`Mở <b>Bài ${L.no} · ${N.title}</b>`);
+  go('player',{li,ni,items,idx:0,baseLen:items.length,wrong:[],requeued:false,res:{right:0,total:0,ar:0,wrong:0},nodeTitle:N.title}) }
+function openReviewItem(id){ const f=findItem(id); const li=LESSONS.indexOf(f.L);
+  go('player',{li,ni:-1,items:[f.it],idx:0,baseLen:1,wrong:[],requeued:true,review:true,res:{right:0,total:0,ar:0,wrong:0},nodeTitle:'Ôn tập'}) }
+function cur(){ return V.items[V.idx] }
+function PlayerRender(){ const it=cur(); V.sel=-1; V.cls={}; V.answered=false; V.arDone=false; V.tested={};
+  if(it.t=='ar'||it.t=='build') return ARStart();
+  const L=LESSONS[V.li]; let body='', btn='';
+  const segs=V.items.map((x,k)=>`<i class="${k<V.idx?'on':k==V.idx?'cur':''}"></i>`).join('');
+  if(it.t=='goals'){ body=`<div class="eyebrow">Bài ${L.no} · SGK ${L.pages}</div><h1 style="margin:6px 0 14px">${L.title}</h1><div style="font-weight:900;margin-bottom:8px">Mục tiêu</div>${L.goals.map(g=>`<div class="card" style="margin-bottom:8px;display:flex;gap:10px;font-weight:800;font-size:14px;line-height:1.4"><span style="color:var(--green-d)">${ic('check',20)}</span><span>${g}</span></div>`).join('')}`; btn=pbtn('Tiếp tục','next()') }
+  if(it.t=='intro'){ body=`<div class="eyebrow">Mở đầu · SGK ${L.intro.page}</div><div class="know" style="margin-top:12px;font-size:17px;font-weight:800;color:#5c4600"><b>Câu hỏi mở đầu</b>${L.intro.q}</div><div class="muted" style="font-weight:800;font-size:14px;line-height:1.45">Hãy suy nghĩ về câu hỏi này. Em sẽ tìm ra câu trả lời qua các mục của bài.</div>`; btn=pbtn('Bắt đầu học','next()') }
+  if(it.t=='read'){ body=`<div class="eyebrow">${V.nodeTitle}</div><h1 style="font-size:23px;margin:6px 0 12px">${it.title}</h1><div class="read">${it.def?`<div class="def">${it.def}</div>`:''}${(it.p||[]).map(p=>`<p>${p}</p>`).join('')}${it.fig?FIG[it.fig]():''}${it.know?`<div class="know"><b>Em có biết</b>${it.know}</div>`:''}</div>`; btn=pbtn('Tiếp tục','next()') }
+  if(it.t=='q'){ body=qHead(it)+it.opts.map((o,k)=>`<button class="opt" id="o${k}" onclick="pick(${k})"><span class="k">${'ABCD'[k]}</span><span>${o}</span></button>`).join(''); btn=pbtn('Kiểm tra','check()',true) }
+  if(it.t=='cls'){ body=qHead(it)+`<div class="cls">${it.rows.map((r,k)=>`<div class="row"><b>${r[0]}</b><div class="chips">${it.cats.map((c,j)=>`<button id="c${k}_${j}" onclick="pickCls(${k},${j})">${c}</button>`).join('')}</div><div id="cn${k}" class="muted" style="font-size:11px;font-weight:800"></div></div>`).join('')}</div>`; btn=pbtn('Kiểm tra','check()',true) }
+  if(it.t=='conduct'){ body=`<div class="eyebrow">${V.nodeTitle}</div><h1 style="font-size:23px;margin:6px 0 4px">Hoạt động: thử tính dẫn điện</h1><div class="muted" style="font-weight:800;font-size:13px;margin-bottom:10px;line-height:1.4">Cho chân kim loại của dụng cụ thử lần lượt tiếp xúc với từng mẫu (Hình 11.3). Đèn sáng thì chất dẫn điện.</div>${conductUI()}`; btn=pbtn('Thử đủ 3 mẫu để tiếp tục','next()',true) }
+  if(it.t=='summary'){ const st=lessonStars(); body=`<div style="text-align:center;margin-top:10px"><div style="color:var(--amber);display:flex;justify-content:center;gap:6px">${[0,1,2].map(k=>`<span style="opacity:${k<st.stars?1:.25}">${ic('star',44)}</span>`).join('')}</div><h1 style="margin:8px 0 2px">Hoàn thành bài ${L.no}!</h1><div class="muted" style="font-weight:800">Đúng ngay lần đầu ${st.right}/${st.total} câu</div></div>
+     <div style="font-weight:900;margin:18px 0 8px">Em đã học</div>${L.summary.map(s=>`<div class="card" style="margin-bottom:8px;font-weight:800;font-size:14px;line-height:1.45">${s}</div>`).join('')}
+     <div style="font-weight:900;margin:14px 0 8px">Em có thể</div><div class="def">${L.canDo}</div>
+     <div class="know"><b>Quay lại câu hỏi mở đầu</b>${L.intro.q}</div>`; btn=pbtn('Hoàn thành','finishLesson()') }
+  scr.innerHTML=status()+`<div class="ptop"><button class="x" onclick="go(V.review?'review':'path')">${ic('x',26)}</button><div class="segs">${segs}</div></div><div class="pg" id="pg">${body}</div><div class="foot" id="foot">${btn}</div>`;
+}
+function pbtn(label,fn,off){ return `<button class="btn ${off?'b-off':'b-green'}" id="mainbtn" ${off?'disabled':''} onclick="${fn}">${label}</button>` }
+function qHead(it){ return `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:6px;flex-wrap:wrap"><span class="sgk">${ic('book',14)} SGK · ${it.sgk}</span>${V.idx>=V.baseLen?'<span class="sgk" style="background:#fff0e3;color:#c45f0d">Làm lại câu sai</span>':''}${V.review?'<span class="sgk" style="background:#fff0e3;color:#c45f0d">Ôn tập</span>':''}</div><div class="q">${it.text}</div>` }
+function enable(on){ const b=el('mainbtn'); if(!b) return; b.disabled=!on; b.className='btn '+(on?'b-green':'b-off'); if(on && /để tiếp tục/.test(b.textContent)) b.textContent='Tiếp tục' }
+function pick(k){ if(V.answered) return; V.sel=k; document.querySelectorAll('.opt').forEach((b,j)=>b.classList.toggle('sel',j==k)); enable(true) }
+function pickCls(r,j){ if(V.answered) return; V.cls[r]=j; cur().cats.forEach((c,x)=>el(`c${r}_${x}`).classList.toggle('sel',x==j)); enable(Object.keys(V.cls).length==cur().rows.length) }
+function check(){ const it=cur(); let ok;
+  if(it.t=='q'){ ok=V.sel==it.a; el('o'+V.sel).classList.remove('sel'); el('o'+V.sel).classList.add(ok?'right':'wrong'); if(!ok) el('o'+it.a).classList.add('right') }
+  else { ok=true; it.rows.forEach((r,k)=>{ const g=V.cls[k]; const b=el(`c${k}_${g}`); b.classList.remove('sel'); if(g==r[1]) b.classList.add('right'); else { ok=false; b.classList.add('wrong'); el(`c${k}_${r[1]}`).classList.add('right') } el('cn'+k).textContent=r[2] }) }
+  V.answered=true; grade(it.id, ok);
+  const ans = it.t=='q' ? `${'ABCD'[it.a]}. ${it.opts[it.a]}` : 'xem đáp án đánh dấu xanh ở từng dòng';
+  el('foot').outerHTML=`<div class="sheet ${ok?'ok':'no'}"><div class="hd"><span>${ic(ok?'check':'x',20)}</span>${ok?'Chính xác!':'Chưa đúng'}</div>${ok?'':`<p style="margin-bottom:4px"><b>Đáp án đúng:</b> ${ans}</p>`}${P.set.explain?`<p>${it.ex}</p>`:'<p></p>'}<button class="btn ${ok?'b-green':'b-red'}" onclick="next()">Tiếp tục</button></div>` }
+/* chấm điểm: lần đầu tính vào sao; sai thì hỏi lại cuối mục + vào Ôn tập */
+function grade(id, ok){ const L=LESSONS[V.li], it=cur();
+  if(V.review){ if(ok){ delete P.review[id]; log(`Ôn tập: ${id} đúng → rời khỏi Ôn tập`) } else { P.review[id].times++; log(`Ôn tập: ${id} vẫn sai → giữ lại`) } save(); return }
+  if(V.idx>=V.baseLen){ log(`Hỏi lại ${id}: ${ok?'đúng':'vẫn sai'} (không tính lại sao)`); return }
+  if(!(id in P.first)) P.first[id]=ok; V.res.total++; if(ok) V.res.right++;
+  log(`${id}: ${ok?'đúng':'sai'} lần đầu`);
+  if(!ok){ V.res.wrong++; addReview(id, it.t=='build'?'build':'q', L.id, it.t=='build'?'ghép thẻ có lỗi':'trả lời sai'); if(it.t!='build') V.wrong.push(it) } save() }
+function next(){ V.idx++;
+  if(V.idx>=V.items.length){ if(P.set.retry && !V.requeued && V.wrong.length){ V.requeued=true; V.items=V.items.concat(V.wrong); log(`Cuối mục: hỏi lại ${V.wrong.length} câu sai`); render(); toast('Làm lại các câu vừa sai'); return }
+    return endNode() }
+  render() }
+function endNode(){ if(V.review) return nextReview();
+  const L=LESSONS[V.li], N=nodes(L)[V.ni]; P.sec[N.id]=true; save(); log(`<b>✓ Xong</b> Bài ${L.no} · ${N.title}`);
+  const nx=V.ni+1<nodes(L).length?V.ni+1:null;
+  if(N.kind=='intro') return openNode(V.li,nx);
+  if(N.kind=='sec') return go('secDone',{res:V.res,title:N.title,li:V.li,next:nx});
+  go('path'); if(LESSONS[V.li+1]) toast('Đã mở Bài '+LESSONS[V.li+1].no+'. '+LESSONS[V.li+1].title) }
+function lessonStars(){ const L=LESSONS[V.li]; const ids=[]; L.sections.forEach(s=>s.items.forEach(it=>{ if(it.id) ids.push(it.id) }));
+  const ans=ids.filter(id=>id in P.first); const right=ans.filter(id=>P.first[id]).length; const pct=ans.length?right/ans.length:1;
+  return {right,total:ans.length,stars:pct>=.9?3:pct>=.7?2:1} }
+function finishLesson(){ const L=LESSONS[V.li], st=lessonStars(); P.lessons[L.id]={done:true,stars:st.stars}; save();
+  log(`<b>Hoàn thành Bài ${L.no}</b>: đúng ngay lần đầu ${st.right}/${st.total} → ${'★'.repeat(st.stars)}`); if(LESSONS[V.li+1]) log(`Mở khoá Bài ${LESSONS[V.li+1].no}`); endNode() }
+
+/* ---------- hình minh hoạ trong thẻ kiến thức ---------- */
+function lewisDots(sym,n){ const pos=[[0,-1],[1,0],[0,1],[-1,0]]; let cnt=[0,0,0,0]; for(let k=0;k<n;k++){ cnt[n<=4?k:(k<4?k:k-4)]++ } if(sym=='He') cnt=[0,2,0,0];
+  let s=`<svg width="54" height="40" viewBox="-27 -20 54 40"><text x="0" y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#1d2433">${sym}</text>`;
+  cnt.forEach((c,k)=>{ const [dx,dy]=pos[k]; const cx=dx*(sym.length>1?16:12), cy=dy*12; for(let j=0;j<c;j++){ const off=c==2?(j?3:-3):0; s+=`<circle cx="${cx+(dy?off:0)}" cy="${cy+(dx?off:0)}" r="1.9" fill="#1c8cf0"/>` } });
+  return s+'</svg>' }
+const FIG = {
+ dots(){ const G=[['IA',1,['H','Li','Na']],['IIA',2,['','Be','Mg']],['IIIA',3,['','B','Al']],['IVA',4,['','C','Si']],['VA',5,['','N','P']],['VIA',6,['','O','S']],['VIIA',7,['','F','Cl']],['VIIIA',8,['He','Ne','Ar']]];
+   let t=`<div class="fig" style="padding:6px;overflow-x:auto"><table class="t"><tr><th>Nhóm</th>${G.map(g=>`<th>${g[0]}</th>`).join('')}</tr><tr><th>e hoá trị</th>${G.map(g=>`<td>${g[1]}</td>`).join('')}</tr>`;
+   for(let r=0;r<3;r++) t+=`<tr>${r==0?'<th rowspan="3">Biểu diễn</th>':''}${G.map(g=>`<td style="padding:0">${g[2][r]?lewisDots(g[2][r],g[2][r]=='He'?2:g[1]):''}</td>`).join('')}</tr>`;
+   return t+`</table><div class="cap">Bảng 10.1. Biểu diễn electron hoá trị của một số nguyên tử</div></div>` },
+ ionize(){ const box=(a,b,c)=>`<div style="flex:1"><div style="font-weight:900;font-size:16px">${a}</div><div style="font-size:12px;font-weight:800;color:var(--ink2)">${b}</div><div class="cap" style="margin:2px 0 0">${c}</div></div>`;
+   const row=(l,r,v)=>`<div style="display:flex;align-items:center;gap:6px;background:#f6f8fc;border-radius:12px;padding:8px">${l}<div style="font-size:11px;font-weight:900;color:var(--violet);text-align:center">${v}<br>→</div>${r}</div>`;
+   return `<div class="fig" style="display:flex;flex-direction:column;gap:8px">${row(box('Na','1s²2s²2p⁶3s¹','Nguyên tử sodium'),box('Na⁺','1s²2s²2p⁶','Cation sodium'),'nhường e')}${row(box('Cl','1s²2s²2p⁶3s²3p⁵','Nguyên tử chlorine'),box('Cl⁻','1s²2s²2p⁶3s²3p⁶','Anion chloride'),'nhận e')}<div class="cap">Sự tạo thành ion dương (cation) và ion âm (anion)</div></div>` },
+ charges(){ return `<div class="fig"><table class="t"><tr><th colspan="2">Cation</th><th colspan="2">Anion</th></tr>
+   <tr><td>Na → Na⁺ + 1e</td><td>sodium</td><td>Cl + 1e → Cl⁻</td><td>chloride</td></tr><tr><td>Mg → Mg²⁺ + 2e</td><td>magnesium</td><td>F + 1e → F⁻</td><td>fluoride</td></tr><tr><td>Al → Al³⁺ + 3e</td><td>aluminium</td><td>S + 2e → S²⁻</td><td>sulfide</td></tr></table>
+   <div class="cap">Các ion thường có cấu hình electron bền của khí hiếm gần nhất trong bảng tuần hoàn</div></div>` },
+ nacl(){ return `<div class="fig" style="font-weight:900;font-size:15px">Na · + ·Cl → Na⁺ + Cl⁻ → NaCl<div class="cap">Na nhường 1 electron cho Cl</div></div>` },
+ dchi(){ return `<div class="fig"><table class="t"><tr><th>Cặp electron liên kết</th><th>Δχ</th><th>Loại liên kết</th></tr>
+   <tr><td style="text-align:left">Không bị hút lệch về nguyên tử nào</td><td>0 ≤ Δχ < 0,4</td><td>CHT không phân cực</td></tr>
+   <tr><td style="text-align:left">Bị hút lệch về nguyên tử có độ âm điện lớn hơn</td><td>0,4 ≤ Δχ < 1,7</td><td>CHT phân cực</td></tr>
+   <tr><td style="text-align:left">Chuyển hẳn về nguyên tử nhận electron</td><td>Δχ ≥ 1,7</td><td>Ion</td></tr></table><div class="cap">Bảng 12.1. Hiệu độ âm điện và loại liên kết</div></div>` },
+ eb(){ const d=[['F–F',159],['Cl–Cl',243],['Br–Br',193],['I–I',151],['H–F',569],['H–Cl',432],['H–Br',366],['H–I',299],['H–H',436],['C–C',346],['C=C',612],['C≡C',835],['C–H',418],['C=O',732],['O=O',494],['N≡N',945],['N–H',386],['O–H',459]];
+   let t='<div class="fig"><table class="t"><tr><th>Liên kết</th><th>E_b (kJ/mol)</th><th>Liên kết</th><th>E_b (kJ/mol)</th></tr>'; for(let k=0;k<9;k++) t+=`<tr><td>${d[k][0]}</td><td>${d[k][1]}</td><td>${d[k+9][0]}</td><td>${d[k+9][1]}</td></tr>`;
+   return t+'</table><div class="cap">Bảng 12.2. Năng lượng liên kết trung bình của một số liên kết</div></div>' } };
+
+/* ---------- hoạt động thử tính dẫn điện ---------- */
+const SAMPLES=[['Dung dịch nước đường',false,'Phân tử đường không phân li thành ion.'],['Muối ăn khan',false,'Ở thể rắn, các ion không di chuyển tự do.'],['Dung dịch muối ăn bão hoà',true,'Các ion Na⁺ và Cl⁻ chuyển động tự do trong nước.']];
+function conductUI(){ return `<div class="card" style="text-align:center"><svg width="90" height="110" viewBox="0 0 90 110"><circle id="glow" cx="45" cy="42" r="40" fill="#ffd84d" opacity="0"/><circle cx="45" cy="42" r="26" fill="#fff" stroke="#c9cfdb" stroke-width="3" id="glass"/><rect x="33" y="68" width="24" height="18" rx="3" fill="#9aa3b5"/><rect x="38" y="86" width="4" height="22" fill="#6b7387"/><rect x="48" y="86" width="4" height="22" fill="#6b7387"/></svg>
+  <div id="cres" style="font-weight:900;min-height:22px;margin:4px 0 8px">Chọn một mẫu để thử</div>${SAMPLES.map((s,k)=>`<button class="opt" id="s${k}" onclick="testSample(${k})" style="margin:6px 0"><span class="k">${k+1}</span><span>${s[0]}</span></button>`).join('')}</div>` }
+function testSample(k){ const s=SAMPLES[k]; V.tested[k]=1; el('glow').setAttribute('opacity',s[1]?.7:0); el('glass').setAttribute('fill',s[1]?'#fff3a8':'#fff');
+  el('cres').innerHTML=`<span style="color:${s[1]?'var(--green-d)':'var(--mute)'}">${s[1]?'Đèn sáng: dẫn điện':'Đèn không sáng: không dẫn điện'}</span><div class="muted" style="font-size:12px;font-weight:800">${s[2]}</div>`;
+  el('s'+k).classList.add(s[1]?'right':'sel'); if(Object.keys(V.tested).length==3 && !V.arDone){ V.arDone=true; V.res.ar++; enable(true); log('Hoạt động thử tính dẫn điện: đã thử đủ 3 mẫu') } }
+
+/* ===================== MÀN HÌNH AR: bàn camera mô phỏng =====================
+   Mô phỏng đúng luồng của app: thẻ in đặt trên bàn → camera nhận marker (khung quét) → mặt thẻ ảo phủ lên thẻ
+   → mô hình 3D nổi phía trên thẻ → các thẻ đặt gần nhau (tâm cách < 96 px ~ 8,5 cm) thành một nhóm
+   → nhận ra chất: thẻ thành phần chuyển xám, thẻ ghép hiện ở giữa nhóm, mô hình chất nổi trên thẻ ghép
+   → khung phản hồi (Đúng / Chưa đủ / Sai / Không phải chất cần ghép) và bảng thông tin (Chi tiết). */
+const CARD = {
+ H:{z:1,m:'1,008',name:'Hydrogen',cat:'Phi kim',band:'#2fa84f',cfg:'1s¹'},
+ C:{z:6,m:'12,011',name:'Carbon',cat:'Phi kim',band:'#2fa84f',cfg:'1s²2s²2p²'},
+ N:{z:7,m:'14,007',name:'Nitrogen',cat:'Phi kim',band:'#2fa84f',cfg:'1s²2s²2p³'},
+ O:{z:8,m:'15,999',name:'Oxygen',cat:'Phi kim',band:'#2fa84f',cfg:'1s²2s²2p⁴'},
+ Cl:{z:17,m:'35,45',name:'Chlorine',cat:'Halogen',band:'#12a4b8',cfg:'[Ne]3s²3p⁵'},
+ Na:{z:11,m:'22,990',name:'Sodium',cat:'Kim loại kiềm',band:'#e5484d',cfg:'[Ne]3s¹'},
+ Mg:{z:12,m:'24,305',name:'Magnesium',cat:'KL kiềm thổ',band:'#f08c00',cfg:'[Ne]3s²'},
+ 'H+':{z:1,m:'1,008',name:'Ion hydrogen',cat:'Ion',band:'#8a92a6',cfg:'1s⁰',sym:'H⁺'},
+ NH3:{m:'17,03',name:'Ammonia',cat:'Phân tử',band:'#7b5cf0',cfg:'Chóp tam giác',sym:'NH₃',mol:'NH3'},
+ HF:{m:'20,01',name:'Hydrogen fluoride',cat:'Phân tử',band:'#7b5cf0',cfg:'Thẳng',sym:'HF',mol:'HF'} };
+const CHI = {H:2.20,C:2.55,N:3.04,O:3.44,Cl:3.16,Na:0.93,Mg:1.31};
+function same(a,b){ const ka=Object.keys(a).filter(k=>a[k]), kb=Object.keys(b).filter(k=>b[k]); return ka.length==kb.length&&ka.every(k=>a[k]==b[k]) }
+function subset(a,b){ return Object.keys(a).every(k=>!a[k]||(b[k]||0)>=a[k]) }
+const JOIN = 96;                       // khoảng cách tâm–tâm để hai thẻ thành một nhóm (px)
+const ORBKEY = {H2:0,HF:1,Cl2:2,N2:3};  // nhóm thẻ → kiểu xen phủ orbital
+
+function act(){ return V.screen=='free' ? V.freeAct : cur() }
+function later(fn,ms){ const v=V, i=V.idx, s=V.arStep; setTimeout(()=>{ if(V===v && V.idx===i && V.arStep===s) fn() }, ms) }
+function ARStart(){ Object.assign(V,{arStep:(V.arStep||0)+1,cards:[],nid:0,groups:[],focus:null,fb:null,info:null,detail:false,phase:'wait',
+  seen:{},step:0,built:{},errors:0,lastKey:null,okDone:false,arDone:false,form:'lewis',orbSeen:{},crys:false,crysReady:false,yaw:0.6,solid:false,hi:null,animating:false});
+  ARRender() }
+function ARRender(){ const a=act(), free=V.screen=='free', L=LESSONS[V.li];
+  scr.className='scr cam';
+  const label=free?(a.kind=='tutorial'?'Hướng dẫn sử dụng':a.kind=='explore'?'Khám phá':'Ghép thẻ'):V.review?'Ôn tập':`Bài ${L.no} · ${V.nodeTitle} · ${V.idx+1}/${V.items.length}`;
+  const top = a.t=='build'?196:84, bottom = free?212:292;
+  let h=status(1)+`<div class="artop"><button class="rb" onclick="${free?`go('${a.kind=='tutorial'?'settings':'home'}')`:`go(V.review?'review':'path')`}">${ic('x',22)}</button><div class="pill"><span class="g"></span><span>${label}</span></div>${free?'':`<button class="skip" onclick="skipAR()">Bỏ qua</button>`}</div>`;
+  if(a.t=='build') h+=`<div id="binstr" style="position:absolute;top:90px;left:14px;right:14px;z-index:6" class="instr"><div style="flex:1"><span class="sgk">${ic('book',14)} SGK · ${a.sgk}</span><div style="font-size:13px;font-weight:800;margin-top:6px;line-height:1.4">${a.text}</div><div class="checklist">${a.targets.map(t=>`<span class="${V.built[t]?'ok':''}">${V.built[t]?'✓ ':''}${MOLS[t].name}</span>`).join('')}</div></div></div>`;
+  h+=`<div class="table" id="table" style="top:${top}px;bottom:${bottom}px"></div><div class="rail" id="rail" style="top:${top+8}px"></div>
+      <div class="arbottom" id="arbottom" style="bottom:${free?16:94}px"></div>${free?'':`<div class="arfoot">${pbtn(V.arDone?'Tiếp tục':'Làm xong hoạt động để tiếp tục','next()',!V.arDone)}</div>`}`;
+  scr.innerHTML=h; bindTable(); renderTable(); drawRail(); drawBottom() }
+function skipAR(){ log(`Bỏ qua hoạt động AR (${act().kind||act().sgk})`); next() }
+function arDone(msg){ if(V.screen=='free'||V.arDone) return; V.arDone=true; V.fb={c:'var(--green)',ic:'check',title:'Hoàn thành',msg}; V.res.ar++; drawBottom(); enable(true); log(`Hoạt động AR xong: ${act().kind||act().sgk}`) }
+
+/* ===================== HƯỚNG DẪN LÀM THEO =====================
+   Chạy trên chính bàn AR: khung mờ chỉ chỗ đặt thẻ, mũi tên và bàn tay chỉ thao tác. Làm đúng mới sang bước sau. */
+const TUT = [null,
+ {title:'Đặt thẻ Na vào khung mờ', msg:'Kéo thẻ Na từ khay lên, thả vào khung mờ trên bàn.', slot:1, t:'Na'},
+ {title:'App đã nhận thẻ', msg:'Mặt thẻ ảo phủ lên thẻ, mô hình nổi phía trên. Bấm “Chi tiết” để xem thông tin.'},
+ {title:'Thử ghép sai', msg:'Kéo thẻ Mg vào khung mờ cạnh thẻ Na để xem app báo sai thế nào.', slot:2, t:'Mg'},
+ {title:'Khung đỏ là sai', msg:'Na và Mg không tạo được chất trong bài. Kéo thẻ Mg xuống khay để cất.', rm:'Mg', st:'bad'},
+ {title:'Đặt thẻ Cl sát thẻ Na', msg:'Kéo thẻ Cl vào khung mờ. Hai thẻ đủ gần nhau thì app sẽ ghép.', slot:2, t:'Cl'},
+ {title:'Khung xanh lá là đúng', msg:'Na và Cl ghép thành NaCl. Nếu thấy khung vàng thì còn thiếu thẻ.', btn:'Đã hiểu', st:'ok'},
+ {title:'Tách hai thẻ', msg:'Kéo thẻ Cl ra khung mờ bên phải để tách khỏi thẻ Na.', slot:3, t:'Cl'},
+ {title:'Cất thẻ', msg:'Kéo một thẻ xuống khay để cất khỏi bàn.', rm:'any'} ];
+function isTut(){ return V.screen=='free' && V.freeAct.kind=='tutorial' }
+function startTut(){ go('free',{freeAct:{kind:'tutorial'}}); V.tstep=0; tutBox('Trước khi bắt đầu',`<div class="tprep"><span>${ic('cards',20)}</span>In bộ thẻ đúng tỉ lệ 100%, không chọn “vừa trang”.</div><div class="tprep"><span>${ic('cam',20)}</span>Giữ máy cách mặt bàn khoảng 30–40 cm, đủ sáng.</div><div class="tprep"><span>${ic('info',20)}</span>Không để tay che ô đen trắng trên thẻ.</div>`,'Làm thử','tutGo(1)','Để sau',"go('settings')") }
+function tutBox(title,body,b1,f1,b2,f2){ const d=document.createElement('div'); d.className='modal'; d.id='tutbox'; d.innerHTML=`<div class="mbox"><b style="font-size:19px">${title}</b><div style="margin:12px 0 16px">${body}</div><button class="btn b-green" onclick="${f1}">${b1}</button><div style="height:10px"></div><button class="btn b-ghost" onclick="${f2}">${b2}</button></div>`; scr.appendChild(d) }
+function tutGo(n){ const b=el('tutbox'); if(b) b.remove(); V.tstep=n; V.tdet=0; if(n<TUT.length) log(`Hướng dẫn bước ${n}/${TUT.length-1}: ${TUT[n].title}`);
+  if(n>=TUT.length){ log('Hướng dẫn: xong'); drawBottom(); tutBox('Em đã biết cách dùng thẻ','<div class="muted" style="font-weight:700;font-size:14px;line-height:1.5">Trong bài học, mỗi hoạt động sẽ ghi rõ cần đặt thẻ nào.</div>','Bắt đầu học',"go('path')",'Làm lại hướng dẫn','startTut()'); return }
+  drawBottom() }
+/* vị trí các khung mờ, tính theo cỡ bàn hiện tại */
+function tutSlot(n){ const T=el('table'), W=T.clientWidth, y=Math.max(190,T.clientHeight*.62), x1=W*.29; return {x:[0,x1,x1+84,W-58][n],y} }
+function tutGhost(){ const s=TUT[V.tstep]; if(!s||!s.slot||V.cards.some(c=>c.slot==s.slot)) return null; return Object.assign({n:s.slot,t:s.t},tutSlot(s.slot)) }
+/* thả thẻ: vào gần khung mờ thì hít vào khung; thả sai chỗ thì trả thẻ về khung cũ */
+function tutDrop(c){ const T=el('table');
+  const S=TUT[V.tstep]||{}, rm=S.rm=='any'||S.rm==c.t;
+  if(c.y>T.clientHeight+10 && (rm||!c.slot)){ V.cards=V.cards.filter(x=>x!==c); log(`Cất thẻ ${CARDNAME[c.t]} khỏi bàn`); if(rm) V.tnext=1; return }
+  const g=tutGhost(); if(g && g.t==c.t && Math.hypot(c.x-g.x,c.y-g.y)<75){ c.slot=g.n; return }
+  if(g) toast('Thả thẻ vào đúng khung mờ.') }
+function tutEval(){ const D=V.cards.filter(c=>c.det), s=V.tstep; V.groups=computeGroups(); const g=V.groups.find(x=>x.mol), f=D.find(c=>c.id==V.focus)||D[0];
+  V.info = g?{mol:g.mol}:f?{el:f.t,card:f}:null;
+  const at=n=>D.some(c=>c.slot==n);
+  if(V.tnext){ V.tnext=0; return tutGo(s+1) }
+  const S=TUT[s]; if(S&&S.slot&&at(S.slot)){ tutGo(s+1); if(g) animateBond(g.mol); return }
+  drawBottom() }
+function tutBottom(b){ const s=V.tstep, S=TUT[s];
+  if(s==2){ if(V.detail) V.tdet=1; else if(V.tdet) return tutGo(3) }
+  let h='', top=el('binstr'); if(!top){ top=document.createElement('div'); top.id='binstr'; top.style.cssText='position:absolute;top:88px;left:12px;right:12px;z-index:6'; scr.appendChild(top) }
+  if(S) top.innerHTML=`<div class="instr" style="border-color:${S.st?COL[S.st]:'#84c2f8'}"><div class="ic" style="background:${S.st?COL[S.st]:'var(--blue)'};font-weight:900">${S.st?ic(S.st=='ok'?'check':'x',18):s}</div><div style="flex:1"><b>${S.title}</b><span>${S.msg}</span><div class="tdots">${TUT.slice(1).map((x,i)=>`<i class="${i+1<=s?'on':''}"></i>`).join('')}</div></div>${S.btn?`<button class="dbtn" id="tutbtn" style="align-self:center;background:var(--green);border-color:var(--green-d);color:#fff" onclick="tutGo(${s+1})">${S.btn}</button>`:''}</div>`;
+  if(V.info && s==2) h+=infoCard();
+  h+=`<div class="tray"><div class="lb">Khay thẻ</div><div class="row">${['Na','Mg','Cl'].map(t=>{ const on=S&&S.t==t&&!V.cards.some(c=>c.t==t); const used=V.cards.some(c=>c.t==t); return `<button class="chip tcard ${on?'':'off'}" data-t="${t}" style="${used?'visibility:hidden':''}">${marker(t)}<span>${CARDNAME[t]}</span></button>` }).join('')}</div></div>`;
+  b.innerHTML=h; fitTable(); renderTable(); drawDetail(); drawTut() }
+/* mũi tên cong + bàn tay: kéo (chạy dọc mũi tên) hoặc chạm (nhấp tại chỗ) */
+const HAND='<path d="M10 9.5V4a2 2 0 0 0-4 0v10l-1.2-1.2a2 2 0 0 0-2.8 2.8l3.6 3.6C7.1 21.1 8.800 22 11.600 22H14a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0z" fill="#fff" stroke="#1d2433" stroke-width="1.5" stroke-linejoin="round"/>';
+function drawTut(){ const old=el('tutarrow'); if(old) old.remove(); if(!isTut()||!TUT[V.tstep]||V.drag||(TD&&TD.moved)) return;
+  const R=scr.getBoundingClientRect(), T=el('table').getBoundingClientRect(), s=V.tstep, S=TUT[s];
+  const ctr=e=>{ const r=e.getBoundingClientRect(); return [r.left+r.width/2-R.left, r.top+r.height/2-R.top] }, tb=(x,y)=>[T.left-R.left+x, T.top-R.top+y];
+  let a=null,b=null,tap=null; const g=tutGhost();
+  if(g){ const c=V.cards.find(x=>x.t==g.t); if(c&&!c.det) return; a=c?tb(c.x,c.y):ctr(scr.querySelector(`.chip[data-t="${g.t}"]`)); b=tb(g.x,g.y) }
+  else if(s==2){ const e=V.detail?scr.querySelector('#dsheet .dbtn'):scr.querySelector('.infoc .dbtn'); if(e) tap=ctr(e) }
+  else if(S.btn){ const e=el('tutbtn'); if(e) tap=ctr(e) }
+  else if(S.rm){ const c=V.cards.find(x=>S.rm=='any'||x.t==S.rm); if(!c) return; a=tb(c.x,c.y); b=ctr(scr.querySelector('.tray')); b[0]=a[0]+30 }
+  if(!b&&!tap) return;
+  const hand=m=>`<g>${m}<g transform="translate(-14,-4) scale(1.75)">${HAND}</g></g>`; let body;
+  if(tap) body=`<circle cx="${tap[0]}" cy="${tap[1]}" r="14" fill="none" stroke="#fac775" stroke-width="4"><animate attributeName="r" values="14;34" dur="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.2s" repeatCount="indefinite"/></circle><g transform="translate(${tap[0]},${tap[1]})">${hand('<animateTransform attributeName="transform" type="translate" values="0 10;0 0;0 10" dur="1.2s" repeatCount="indefinite"/>')}</g>`;
+  else { const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, k=Math.min(46,L*.3), up=Math.abs(dx)>Math.abs(dy), q=up?[(a[0]+b[0])/2,(a[1]+b[1])/2-k]:[(a[0]+b[0])/2-k,(a[1]+b[1])/2]; if(g){ const tx=b[0]-q[0], ty=b[1]-q[1], tl=Math.hypot(tx,ty)||1, cut=Math.min(50,L*.35); b=[b[0]-tx/tl*cut, b[1]-ty/tl*cut] } const p=`M${a} Q${q} ${b}`;
+    body=`<path d="${p}" fill="none" stroke="#fac775" stroke-width="7" stroke-linecap="round" marker-end="url(#tah)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 12"><animate attributeName="stroke-dashoffset" values="13;0" dur=".6s" repeatCount="indefinite"/></path>${hand(`<animateMotion path="${p}" dur="1.9s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;.15;.8;1" keySplines="0 0 1 1;.4 0 .2 1;0 0 1 1"/>`)}` }
+  const o=document.createElement('div'); o.id='tutarrow'; o.innerHTML=`<svg width="100%" height="100%"><defs><marker id="tah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fac775"/></marker></defs>${body}</svg>`; scr.appendChild(o) }
+
+/* ---------- kéo thẻ thẳng từ khay lên bàn (dùng cho mọi màn hình AR); chạm nhanh vẫn đặt thẻ như cũ ---------- */
+let TD=null;
+document.addEventListener('pointerdown',e=>{ const ch=e.target.closest&&e.target.closest('.chip[data-t]'); if(!ch) return; e.preventDefault(); TD={t:ch.dataset.t,off:ch.classList.contains('off'),x:e.clientX,y:e.clientY,moved:false} });
+document.addEventListener('pointermove',e=>{ if(!TD||TD.off) return; if(!TD.moved){ if(Math.hypot(e.clientX-TD.x,e.clientY-TD.y)<8) return; TD.moved=true; TD.el=document.createElement('div'); TD.el.className='pc fly'; TD.el.innerHTML=`<div class="printed">${marker(TD.t)}<span>${CARDNAME[TD.t]}</span></div>`; document.body.appendChild(TD.el); drawTut() }
+  TD.el.style.left=(e.clientX-38)+'px'; TD.el.style.top=(e.clientY-38)+'px' });
+function endTray(e){ if(!TD) return; const d=TD; TD=null; if(d.el) d.el.remove(); if(e.type=='pointercancel'){ drawTut(); return }
+  if(!d.moved){ addCard(d.t); return }
+  const T=el('table'); if(!T) return; const r=T.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(x>0&&x<r.width&&y>0&&y<r.height+10) addCard(d.t,{x,y:Math.min(y,r.height-44)}); else drawTut() }
+document.addEventListener('pointerup',endTray); document.addEventListener('pointercancel',endTray);
+
+/* ---------- thẻ in, mặt thẻ ảo ---------- */
+function marker(t){ let seed=[...t].reduce((a,ch)=>(a*31+ch.charCodeAt(0))&0xffff,7); let s='<svg viewBox="0 0 6 6" width="46" height="46" shape-rendering="crispEdges"><rect width="6" height="6" fill="#111"/>';
+  for(let i=0;i<16;i++){ seed=(seed*1103515245+12345)&0x7fffffff; if((seed>>16)&1) s+=`<rect x="${1+i%4}" y="${1+(i>>2)}" width="1" height="1" fill="#fff"/>` } return s+'</svg>' }
+function faceHTML(c){ const d=CARD[c.t]; return `<div class="band" style="background:${d.band}"><span>${d.z||''}</span><span>${d.m}</span></div><div class="sym">${c.ion||d.sym||c.t}</div><div class="nm">${d.name}</div><div class="cf">${c.ion?ionCfg(c):d.cfg}</div>` }
+function ionCfg(c){ return (c.shells||SHELLS[c.t]).join(', ') }
+function cardHTML(c,grey,st){ const scan=!c.det; return `<div class="pc ${c.det&&st?'st-'+st:''} ${c.det?'det':''} ${grey?'grey':''} ${V.focus==c.id?'focus':''}" data-id="${c.id}" style="left:${c.x-38}px;top:${c.y-38}px">
+   ${scan?`<div class="printed">${marker(c.t)}<span>${CARDNAME[c.t]}</span></div><i class="scan"></i>`:`<div class="face" ${c.detAt&&performance.now()-c.detAt<450?`style="animation-delay:-${Math.round(performance.now()-c.detAt)}ms"`:'style="animation:none"'}>${faceHTML(c)}</div>${st=='ok'||st=='bad'?`<u>${ic(st=='ok'?'check':'x',13)}</u>`:''}`}</div>` }
+
+/* ---------- nhóm thẻ theo khoảng cách ---------- */
+function computeGroups(){ const D=V.cards.filter(c=>c.det), seen={}, G=[];
+  D.forEach(c=>{ if(seen[c.id]) return; const q=[c], ids=[]; seen[c.id]=1;
+    while(q.length){ const x=q.shift(); ids.push(x.id); D.forEach(y=>{ if(!seen[y.id] && Math.hypot(x.x-y.x,x.y-y.y)<JOIN){ seen[y.id]=1; q.push(y) } }) }
+    const cs=V.cards.filter(k=>ids.includes(k.id)), counts={}; cs.forEach(k=>counts[k.t]=(counts[k.t]||0)+1);
+    let mol=Object.keys(MOLS).find(k=>same(counts,MOLS[k].cards)&&(ids.length>1||k=='HF')), mis=null; if(mol&&!layoutOk(mol,cs)){ mis=mol; mol=undefined }
+    G.push({ids,counts,mol,mis,size:ids.length,cx:cs.reduce((s,k)=>s+k.x,0)/cs.length,cy:cs.reduce((s,k)=>s+k.y,0)/cs.length,top:Math.min(...cs.map(k=>k.y))}) });
+  G.forEach(g=>g.j=judge(g)); return G }
+/* ---------- đúng / sai ----------
+   Mỗi nhóm thẻ (kể cả một thẻ đứng riêng) có trạng thái st, quyết định màu khung quanh thẻ:
+   ok = xanh lá (đúng) · bad = đỏ (sai) · part = vàng (chưa đủ thẻ) · none = chưa xét */
+const COL={ok:'#3cbf3c',bad:'#e5484d',part:'#f5b800',none:'#cfd8d2'}, LINKMAX=120;
+/* cách xếp: mỗi liên kết trong chất phải có hai thẻ nằm cạnh nhau, ví dụ H – O – H chứ không phải H – H – O */
+function layoutOk(id,cs){ const m=MOLS[id]; if(cs.length<3) return true; const A=m.atoms.map(a=>a[0].replace(/[⁺⁻²]/g,'')), B=m.ionic?A.map((x,i)=>[1,i]).filter(b=>b[1]!=1):m.bonds, pick=[];
+  const go=i=>{ if(i==A.length) return true; return cs.some(c=>{ if(c.t!=A[i]||pick.includes(c)) return false; pick[i]=c;
+    const ok=B.every(b=>{ const x=pick[b[0]],y=pick[b[1]]; return !x||!y||b[0]>i||b[1]>i||Math.hypot(x.x-y.x,x.y-y.y)<LINKMAX })&&go(i+1); if(!ok) pick.length=i; return ok }) }; return go(0) }
+function judge(g){ const a=act(), k=a.kind||'assemble', t=g.size==1?Object.keys(g.counts)[0]:null, name=t&&CARDNAME[t]; const R=(st,title,msg)=>({st,title,msg});
+  const part=L=>L.some(m=>subset(g.counts,MOLS[m].cards)), list=L=>L.map(x=>'thẻ '+x).join(', ');
+  if(k=='tutorial') return t||g.mol?R('ok'):R('bad');
+  if(k=='explore') return R('none');
+  if(k=='shells'||k=='lose'||k=='gain'){ const need=k=='shells'?a.els[V.step]:a.el; if(!t) return R('bad','Sai thẻ',need?`Hoạt động này chỉ dùng thẻ ${need}. Cất các thẻ khác xuống khay.`:'Hoạt động này chỉ dùng từng thẻ một.');
+    return t==need||(k=='shells'&&V.seen[t])?R('ok'):R('bad','Sai thẻ',`Đây là thẻ ${name}`+(need?`, cần thẻ ${need}.`:'.')+' Kéo thẻ xuống khay để cất.') }
+  const arr=()=>R('bad','Sai cách xếp',`Đủ thẻ của ${MOLS[g.mis].name} nhưng xếp chưa đúng. `+centerHint(g.mis));
+  if(k=='crystal'){ if(g.mol=='NaCl') return R('ok'); if(part(['NaCl'])) return R('none'); return R('bad','Sai thẻ','Hoạt động này cần một thẻ Na và một thẻ Cl.') }
+  if(k=='orbital'){ const O=Object.keys(ORBKEY); if(O.includes(g.mol)) return R('ok'); if(part(O)) return R('none'); return R('bad','Sai thẻ','Chỉ dùng hai thẻ H, thẻ HF, hai thẻ Cl hoặc hai thẻ N.') }
+  if(k=='free'){ if(t) return R('none'); if(g.mol) return R('ok'); if(g.mis) return arr(); if(part(Object.keys(MOLS))) return R('part','Chưa đủ','Nhóm thẻ này là một phần của một chất. Thêm thẻ còn thiếu.');
+    return R('bad','Sai','Các thẻ này không tạo được chất nào trong bài.') }
+  const T=a.t=='build'?a.targets:[a.target], left=T.filter(x=>!V.built[x]);
+  if(T.includes(g.mol)) return R('ok'); if(g.mis&&T.includes(g.mis)) return arr();
+  if(t) return part(T)?R('none'):R('bad','Sai thẻ',`Không dùng thẻ ${name} ở hoạt động này. Kéo thẻ xuống khay để cất.`);
+  if(part(left)) return R('part','Chưa đủ','Đây là một phần của chất cần ghép. Thêm thẻ còn thiếu.');
+  return g.mol?R('bad','Sai chất',`Các thẻ này tạo thành ${MOLS[g.mol].name}, không phải chất cần ghép.`):R('bad','Sai','Các thẻ này không tạo được chất cần ghép.') }
+function centerHint(id){ const m=MOLS[id]; if(m.ionic) return `Đặt thẻ ${m.atoms[1][0].replace(/[⁺⁻²]/g,'')} ở giữa.`; const n=m.atoms.map((x,i)=>m.bonds.filter(b=>b[0]==i||b[1]==i).length), c=m.atoms.filter((x,i)=>n[i]>1).map(x=>x[0]);
+  return c.length>1?`Đặt hai thẻ ${c[0]} cạnh nhau, chia đều thẻ H cho mỗi thẻ ${c[0]}.`:`Đặt thẻ ${c[0]} ở giữa.` }
+function focusGroup(){ const G=V.groups, f=G.find(g=>g.ids.includes(V.focus)); if(f&&f.j.st!='none') return f; return G.find(g=>g.j.st=='ok')||G.find(g=>g.j.st=='part')||G.find(g=>g.j.st=='bad')||f||G[0] }
+
+
+/* ---------- vẽ bàn ---------- */
+function renderTable(){ const T=el('table'); if(!T||V.animating) return; const a=act(), k=a.kind||'assemble';
+  const tut=isTut(); if(tut) V.cards.forEach(c=>{ if(c.slot&&!(V.drag&&V.drag.c===c)) Object.assign(c,tutSlot(c.slot)) });
+  const G=V.groups=computeGroups(); let h='<svg class="links">';
+  G.forEach(g=>{ if(g.size<2) return; const cs=V.cards.filter(c=>g.ids.includes(c.id));
+    cs.forEach(x=>cs.forEach(y=>{ if(x.id<y.id && Math.hypot(x.x-y.x,x.y-y.y)<JOIN) h+=`<line x1="${x.x}" y1="${x.y}" x2="${y.x}" y2="${y.y}" stroke="${COL[g.j.st]}" stroke-width="4" stroke-dasharray="6 5"/>` })) });
+  h+='</svg>';
+  if(tut){ const g=tutGhost(); if(g) h+=`<div class="ghost" style="left:${g.x-38}px;top:${g.y-38}px">${marker(g.t)}<b>Thẻ ${g.t}</b></div>` }
+  V.cards.forEach(c=>{ const g=G.find(x=>x.ids.includes(c.id)); h+=cardHTML(c, g&&g.mol&&g.size>1, g?g.j.st:'') });
+  // mô hình nổi trên thẻ
+  G.forEach(g=>{ if(g.size==1 && !g.mol){ const c=V.cards.find(x=>x.id==g.ids[0]); if(!c.det) return; const d=CARD[c.t];
+      const showAtom = ['shells','lose','gain','explore'].includes(k) || V.screen=='free';
+      if(d.mol && showAtom) h+=`<div class="model" style="left:${c.x-80}px;top:${c.y-38-108}px;width:160px">${ballStick(d.mol,160)}</div>`;
+      else if(c.t=='H+' && showAtom) h+=`<div class="model" style="left:${c.x-30}px;top:${c.y-38-64}px"><svg width="60" height="60"><circle cx="30" cy="30" r="12" fill="#eef0f3" stroke="#fff" stroke-width="2"/><text x="30" y="35" text-anchor="middle" font-size="12" font-weight="900" fill="#333">H⁺</text></svg></div>`;
+      else if(!d.mol && showAtom) h+=`<div class="model" style="left:${c.x-62}px;top:${c.y-38-122}px">${svgAtom('m'+c.id,c.ion||c.t,c.shells||SHELLS[c.t],COLOR[c.t],124)}</div>` }
+    if(!g.mol) return;
+    const orb = k=='orbital' && ORBKEY[g.mol]!=null;
+    const mw=orb?230:190, mh=orb?150:126, low=Math.max(...V.cards.filter(c=>g.ids.includes(c.id)).map(c=>c.y))+42;
+    let my=g.cy, mtop=(g.size>1?g.cy-34:g.top-38)-mh; if(mtop<0) { if(mtop<-35&&T.clientHeight-low>mh*.8) mtop=low; else { mtop=0; my=Math.min(low-42,mh+30) } }   // hết chỗ phía trên: hiện dưới nhóm thẻ, hoặc dời thẻ ghép xuống hàng cuối
+    if(g.size>1) h+=`<div class="merge ${g.j.st=='bad'?'bad':''}" style="left:${g.cx-46}px;top:${my-34}px"><b>${MOLS[g.mol].name}</b><span>${MOLINFO[g.mol][0]}</span></div>`;
+    h+=`<div class="model" style="left:${g.cx-mw/2}px;top:${mtop}px;width:${mw}px">${orb?orbSVG(ORBKEY[g.mol],mw):ballStick(g.mol,mw)}</div>` });
+  if(V.crys) h+=`<div class="crysbox" id="crysbox">${crystalSVG()}<div style="display:flex;gap:8px;justify-content:center;margin-top:4px"><button class="chip" onclick="V.solid=!V.solid;renderCrys()">${V.solid?'Mô hình rỗng':'Mô hình đặc'}</button><button class="chip" onclick="V.crys=false;renderTable()">Đóng</button></div></div>`;
+  if(!V.cards.length) h+=`<div class="hintc">${ic('cam',30)}<div>Đặt thẻ lên bàn</div><small>Bấm thẻ ở khay bên dưới, rồi kéo thẻ trên bàn để di chuyển</small></div>`;
+  if(!V.cards.length && tut) h=h.replace(/<div class="hintc">.*?<\/small><\/div>/s,'');
+  T.innerHTML=h; const bt=performance.now()%2400; T.querySelectorAll('.model').forEach(m=>m.style.animationDelay=`-${bt}ms`);
+  if(k=='orbital') setTimeout(()=>{ document.querySelectorAll('.orbA').forEach(g=>g.style.transform='translateX(28px)'); document.querySelectorAll('.orbB').forEach(g=>g.style.transform='translateX(-28px)') },60);
+  if(V.crys) bindCrys() }
+function bindTable(){ const T=el('table'); if(!T) return;
+  T.onpointerdown=e=>{ if(e.target.closest('.crysbox')) return; const pc=e.target.closest('.pc'); if(!pc) return; const c=V.cards.find(x=>x.id==+pc.dataset.id); const r=T.getBoundingClientRect();
+    V.drag={c,dx:e.clientX-r.left-c.x,dy:e.clientY-r.top-c.y}; V.focus=c.id; T.style.zIndex=5; T.setPointerCapture(e.pointerId); if(isTut()) drawTut() };
+  T.onpointermove=e=>{ if(!V.drag) return; const r=T.getBoundingClientRect(), c=V.drag.c; c.x=Math.max(30,Math.min(r.width-30,e.clientX-r.left-V.drag.dx)); c.y=Math.min(r.height+60,e.clientY-r.top-V.drag.dy); renderTable(); if(!isTut()) evaluate(false) };
+  T.onpointerup=T.onpointercancel=()=>{ if(!V.drag) return; const c=V.drag.c; V.drag=null; T.style.zIndex=''; if(isTut()){ tutDrop(c); renderTable(); evaluate(true); return } if(c.y>T.clientHeight+10){ V.cards=V.cards.filter(x=>x!==c); log(`Cất thẻ ${CARDNAME[c.t]} khỏi bàn`) } renderTable(); evaluate(true) } }
+function addCard(t,pos){ const a=act();
+  if(isTut()){ const s=TUT[V.tstep], g=tutGhost(); if(!s||s.t!=t||!g||V.cards.some(c=>c.t==t)) return; if(!pos) pos={x:g.x,y:g.y} }
+  if(a.kind=='shells' && V.step<a.els.length){ const need=a.els[V.step];
+    if(V.cards.length){ toast(`Cất thẻ ${CARDNAME[V.cards[0].t]} trước (kéo thẻ xuống khay), rồi đặt thẻ ${need}.`); return } }
+  const used=V.cards.filter(c=>c.t==t).length; if(used>=TRAY[t]){ toast(`Bộ thẻ chỉ có ${TRAY[t]} thẻ ${CARDNAME[t]}`); return }
+  const T=el('table'), W=T.clientWidth, H=T.clientHeight; const spots=[];
+  for(const yy of [H-50,H-150,H-250]) for(const xx of [W/2,W/2-100,W/2+100,W/2-50,W/2+50]) spots.push([xx,yy]);
+  const sp=spots.find(([x,y])=>y>40&&V.cards.every(c=>Math.hypot(c.x-x,c.y-y)>110))||[W/2,H-50];
+  const c={id:++V.nid,t,x:pos?pos.x:sp[0],y:pos?pos.y:sp[1],det:false}; V.cards.push(c); V.focus=c.id; if(isTut()) tutDrop(c); renderTable(); drawBottom();
+  log(`Đặt thẻ ${CARDNAME[t]} lên bàn → camera đang nhận marker`);
+  setTimeout(()=>{ if(!V.cards.includes(c)) return; c.det=true; c.detAt=performance.now(); log(`Nhận thẻ ${CARDNAME[t]}: hiện mặt thẻ ảo`); renderTable(); evaluate(true) },500) }
+function clearTable(){ V.cards=[]; V.focus=null; V.crys=false; V.lastKey=null; renderTable(); evaluate(true) }
+/* ---------- đánh giá sau mỗi thay đổi ---------- */
+function evaluate(final){ if(isTut()) return tutEval(); const a=act(), k=a.kind||'assemble', scan=k=='shells'||k=='lose'||k=='gain'; const D=V.cards.filter(c=>c.det); V.info=null;
+  const done=()=>{ drawBottom(); drawRail() };
+  if(k=='lose'||k=='gain') V.phase=D.some(c=>c.t==a.el)&&!V.arDone?'ready':'wait';
+  if(k=='crystal') V.crysReady=false;
+  if(!D.length){ V.lastKey=null; V.fb = (k=='shells' && V.step<a.els.length) ? {c:'var(--blue)',ic:'cards',title:`Bước ${V.step+1}/${a.els.length}: đặt thẻ ${a.els[V.step]}`,msg:V.step?'Thẻ trước đã được cất. Đặt thẻ tiếp theo lên bàn.':'Đặt thẻ lên bàn để camera nhận thẻ.'} : null; return done() }
+  V.groups=computeGroups(); const g=focusGroup(), J=g.j, key=JSON.stringify(Object.entries(g.counts).sort())+J.st;
+  const c=V.cards.find(x=>x.id==(g.ids.includes(V.focus)?V.focus:g.ids[0])), d=CARD[c.t], isNew=final&&key!==V.lastKey;
+  if(g.mol) V.info={mol:g.mol}; else if((scan||k=='explore')&&J.st!='bad') V.info=d.mol?{mol:d.mol}:{el:c.t,card:c};
+  if(final) V.lastKey=key;
+  /* sai hoặc chưa đủ: nói rõ lý do; ghép sai ra nhóm khác mới tính lỗi, xếp sai vị trí thì chỉ nhắc */
+  if(J.st=='bad'||J.st=='part'){ V.fb={c:J.st=='bad'?'var(--red)':'var(--amber)',ic:J.st=='bad'?'x':'info',title:J.title,msg:J.msg};
+    if(J.st=='bad'&&isNew){ const count=k=='assemble'&&g.size>1&&!g.mis; if(count) V.errors++; log(`Khung đỏ: ${J.title} (${Object.entries(g.counts).map(([t,n])=>n>1?n+' '+CARDNAME[t]:CARDNAME[t]).join(' + ')})${count?' → lỗi '+V.errors:''}`) }
+    return done() }
+  if(scan||k=='explore'){
+    if(k=='lose'||k=='gain'){ V.fb=V.arDone?{c:'var(--green)',ic:'check',title:'Hoàn thành',msg:a.done}:{c:'var(--green)',ic:'check',title:'Đúng thẻ '+a.el,msg:'Bấm “'+(k=='lose'?'Nhường e':'Nhận e')+'” ở cột bên phải.'}; return done() }
+    if(d.mol) V.fb={c:'var(--blue)',ic:'info',title:`Thẻ phân tử ${d.sym}`,msg:`${d.name} · ${d.cfg}`};
+    else if(c.t=='H+') V.fb={c:'var(--blue)',ic:'info',title:'Ion H⁺',msg:'H đã nhường 1 electron, không còn electron nào.'};
+    else { const sh=SHELLS[c.t], v=sh[sh.length-1]; V.fb={c:k=='shells'?'var(--green)':'var(--blue)',ic:k=='shells'?'check':'info',title:`${k=='shells'?'Đúng thẻ ':''}${k=='shells'?c.t:d.name}: ${sh.join(', ')}`,msg:`Lớp ngoài cùng có ${v} electron hoá trị.`};
+      if(k=='shells'){ if(c.t==a.els[V.step] && !V.seen[c.t]){ V.seen[c.t]=1; V.step++; log(`Bước quét thẻ ${c.t}: xong (${V.step}/${a.els.length})`) }
+        if(V.step>=a.els.length){ V.fb.msg+=` Đã quét đủ ${a.els.length} thẻ.`; later(()=>arDone('Electron hoá trị là electron lớp ngoài cùng, biểu diễn bằng dấu chấm quanh kí hiệu.'),1200) }
+        else V.fb.msg+=` Tiếp theo: cất thẻ ${c.t} (kéo xuống khay) rồi đặt thẻ ${a.els[V.step]}.` } }
+    return done() }
+  if(J.st=='none'){ V.fb={c:'var(--mute)',ic:'cards',title:'Chờ ghép',msg:k=='crystal'?'Đặt thẻ Na sát thẻ Cl.':k=='orbital'?'Đặt hai thẻ H, thẻ HF, hai thẻ Cl hoặc hai thẻ N sát nhau.':'Đưa các thẻ lại gần nhau (tâm cách dưới 8,5 cm) để ghép.'}; return done() }
+  /* từ đây: đúng (khung xanh lá) */
+  const name=MOLS[g.mol].name; V.fb={c:'var(--green)',ic:'check',title:'Đúng: '+name,msg:MOLINFO[g.mol][0]+' · '+MOLINFO[g.mol][1]};
+  if(isNew){ log(`Khung xanh: ghép đúng ${name}`); if(k!='orbital') animateBond(g.mol) }
+  if(k=='crystal'){ V.crysReady=true; V.fb.msg='Bấm “Mở tinh thể” ở cột bên phải để xem tinh thể sodium chloride.'; return done() }
+  if(k=='orbital'){ const i=ORBKEY[g.mol], o=ORB[i]; if(!V.orbSeen[i]){ V.orbSeen[i]=1; log('Xem '+o.title) } const n=Object.keys(V.orbSeen).length; V.fb.title='Đúng: '+o.title; V.fb.msg=o.txt+` (Đã xem ${n}/4 kiểu)`;
+    if(n==ORB.length) later(()=>arDone('Xen phủ trục tạo liên kết σ, xen phủ bên tạo liên kết π.'),1400); return done() }
+  if(k=='free') return done();
+  if(a.t=='build'){ const first=!V.built[g.mol]; if(first&&final){ V.built[g.mol]=1; const all=a.targets.every(t=>V.built[t]); if(a.show) V.detail=all; const fb=V.fb; fb.msg='Đã ghép '+name+'.'+(all?'':' Tách các thẻ ra rồi ghép chất tiếp theo.'); ARRender(); V.fb=fb;
+      if(all) later(()=>{ grade(a.id, V.errors==0); arDone(V.errors?`Đã ghép đủ, có ${V.errors} lần ghép sai.`:'Đã ghép đủ các chất, không lần nào sai.') },1600) }
+    else V.fb.msg='Đã ghép '+name+'.'+(a.targets.every(t=>V.built[t])?'':' Tách thẻ ra và ghép chất còn lại.'); return done() }
+  V.fb.msg=a.done; if(final&&!V.okDone){ V.okDone=true; if(a.show) V.detail=true; later(()=>arDone(a.done),1500) } done() }
+
+
+/* ---------- cột nút và khung dưới ---------- */
+function drawRail(){ const a=act(), r=el('rail'); if(!r) return; if(isTut()){ r.innerHTML=''; return } let h='';
+  if(a.kind=='lose'||a.kind=='gain') h+=`<button class="act" id="actBtn" onclick="${a.kind}Anim()" ${V.phase!='ready'?'disabled':''}>${a.kind=='lose'?'Nhường e':'Nhận e'}</button>`;
+  if(a.kind=='crystal') h+=`<button class="act" onclick="openCrys()" ${V.crysReady?'':'disabled'}>Mở tinh thể</button>`;
+  h+=`<button class="rb" title="Dọn bàn" onclick="clearTable()">${ic('reset',20)}</button>`;
+  r.innerHTML=h }
+function drawBottom(){ const b=el('arbottom'); if(!b) return; if(isTut()) return tutBottom(b); const a=act(); let h='';
+  const fb=V.fb||{c:'var(--mute)',ic:'cam',title:'Chờ thẻ',msg:a.hint||(a.kind=='explore'?'Đặt một thẻ để xem nguyên tử.':'Đặt các thẻ cần dùng lên bàn, rồi kéo chúng sát nhau.')};
+  const n=V.cards.filter(c=>c.det).length, info=V.info?infoCard():'', merged=!!(V.info&&V.info.mol&&fb.ic=='check');   // ghép đúng: gộp nút Chi tiết vào khung phản hồi cho bàn rộng hơn
+  h+=`<div class="instr" style="border-color:${fb.c=='var(--mute)'?'#fff':fb.c}"><div class="ic" style="background:${fb.c}">${ic(fb.ic,18)}</div><div style="flex:1"><b style="color:${fb.c=='var(--mute)'?'var(--ink)':fb.c}">${fb.title}</b><span>${fb.msg}</span><div class="muted" style="font-size:11px;font-weight:800;margin-top:2px">Đang thấy ${n} thẻ</div></div>${merged?`<button class="dbtn" style="align-self:center" onclick="V.detail=true;drawBottom()">Chi tiết</button>`:''}</div>`;
+  if(V.info&&!merged) h+=info;
+  h+=`<div class="tray"><div class="lb">Khay thẻ in (demo) · kéo thẻ xuống đây để cất</div><div class="row">${Object.keys(TRAY).map(t=>{ const left=TRAY[t]-V.cards.filter(c=>c.t==t).length; const need=a.kind=='shells'&&V.step<a.els.length?a.els[V.step]:null; return `<button class="chip ${left?'':'off'} ${need==t&&!V.cards.length?'go':''}" data-t="${t}">${CARDNAME[t]}<small> ×${left}</small></button>` }).join('')}</div></div>`;
+  b.innerHTML=h; fitTable(); drawDetail() }
+/* bàn chỉ chiếm phần trên khung dưới, để thẻ không bị che */
+function fitTable(){ const T=el('table'), b=el('arbottom'); if(!T||!b) return; const bot=parseInt(b.style.bottom)||0, top=parseInt(T.style.top)||0;
+  const want=bot+b.offsetHeight+8, H0=T.clientHeight;
+  T.style.bottom=want+'px';
+  const bi=el('binstr'); if(bi){ const t=bi.offsetTop+bi.offsetHeight+8; T.style.top=t+'px'; const r=el('rail'); if(r) r.style.top=(t+8)+'px' }
+  const lim=Math.max(170,T.clientHeight-44); let moved=T.clientHeight!=H0;
+  V.cards.forEach(c=>{ if(c!==(V.drag&&V.drag.c) && c.y>lim){ c.y=lim; moved=true } }); if(moved) renderTable() }
+function infoCard(){ const I=V.info; let head, det='';
+  if(I.mol){ const m=MOLS[I.mol], f=MOLINFO[I.mol]; head=`<b class="fx">${m.name}</b><div style="flex:1;min-width:0"><div class="nm2">${f[0]}</div><div class="muted" style="font-size:11.5px;font-weight:800">${f[1]}</div></div>`;
+    { det = m.ionic ? `<div style="font-size:12px;font-weight:800;color:var(--ink2);text-align:left;line-height:1.45">${MOLINFO[I.mol][2]||''}</div>`
+      : `<div class="seg">${[['e','Công thức electron'],['lewis','Lewis'],['ct','Cấu tạo']].map(([k,l])=>`<button class="${V.form==k?'on':''}" onclick="V.form='${k}';drawBottom()">${l}</button>`).join('')}</div>${formulaSVG(I.mol,V.form,230)}`;
+      const d=m.dchi; if(d!=null) det+=dchiBar(d,m.sym) } }
+  else { const e=I.el, c=I.card, d=CARD[e], sh=c.shells||SHELLS[e]; head=`<b class="fx">${c.ion||e}</b><div style="flex:1;min-width:0"><div class="nm2">${d.name} · Z = ${d.z}</div><div class="muted" style="font-size:11.5px;font-weight:800">${sh.join(', ')} · χ = ${String(CHI[e]).replace('.',',')} · ${d.cat}</div></div>`;
+    det=`<div style="display:flex;align-items:center;justify-content:center;gap:14px"><div>${lewisDots(e,SHELLS[e][SHELLS[e].length-1])}</div><div style="text-align:left;font-size:12px;font-weight:800;color:var(--ink2);line-height:1.5">Cấu hình: ${d.cfg}<br>Electron hoá trị: ${SHELLS[e][SHELLS[e].length-1]}</div></div>` }
+  V.detHTML = det; V.detHead = head;
+  return `<div class="infoc"><div style="display:flex;align-items:center;gap:10px">${head}<button class="dbtn" onclick="V.detail=true;drawBottom()">Chi tiết</button></div></div>` }
+function drawDetail(){ let d=el('dsheet'); if(!(V.detail&&V.info)){ if(d) d.remove(); return } if(!d){ d=document.createElement('div'); d.id='dsheet'; d.className='dsheet'; d.addEventListener('animationend',()=>drawTut()); if(V.screen!='free'){ d.style.bottom='88px'; d.style.borderRadius='22px'; d.style.left='8px'; d.style.right='8px'; d.style.paddingBottom='14px' } scr.appendChild(d) }
+  d.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">${V.detHead}<button class="dbtn" onclick="V.detail=false;drawBottom()">Đóng</button></div>${V.detHTML}` }
+function dchiBar(d,sym){ return `<div style="text-align:left;margin-top:8px"><div style="display:flex;justify-content:space-between;font-weight:900;font-size:12px"><span>Δχ = ${d.toFixed(2).replace('.',',')}</span><span style="color:${d>=1.7?'#c8353b':d>=0.4?'#b07800':'#2c962c'}">${d>=1.7?'Liên kết ion':d>=0.4?'CHT phân cực':'CHT không phân cực'}</span></div>
+  <div style="position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#9fe1cb 0 13.3%,#fac775 13.3% 56.7%,#f09595 56.7% 100%);margin:6px 0 2px"><div style="position:absolute;left:calc(${Math.min(d/3,1)*100}% - 4px);top:-4px;width:8px;height:18px;border-radius:3px;background:#1d2433"></div></div>
+  <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#6b7387"><span>0</span><span>0,4</span><span>1,7</span><span>3</span></div>${sym?'<div style="font-size:11px;font-weight:800;color:#6b7387">Phân tử thẳng: độ phân cực hai liên kết C=O triệt tiêu nhau.</div>':''}</div>` }
+
+/* ---------- mô hình ---------- */
+function svgAtom(p,sym,shells,col,w){ let s=`<svg id="${p}" viewBox="0 0 220 220" width="${w}" height="${w}"><ellipse cx="110" cy="208" rx="46" ry="8" fill="rgba(0,0,0,.25)"/><circle cx="110" cy="110" r="18" fill="${col}" stroke="#fff" stroke-width="2"/><text id="${p}s" x="110" y="116" text-anchor="middle" font-size="16" font-weight="900" fill="${sym[0]=='H'?'#333':'#fff'}">${sym}</text>`;
+  shells.forEach((n,k)=>{ const r=38+k*25; s+=`<circle class="ringe" id="${p}r${k}" cx="110" cy="110" r="${r}" fill="none" stroke="#9fe1cb" stroke-opacity=".6" stroke-width="2"/>`;
+    for(let j=0;j<n;j++){ const a=j/n*Math.PI*2-Math.PI/2; s+=`<circle class="e" id="${p}e${k}_${j}" cx="${110+r*Math.cos(a)}" cy="${110+r*Math.sin(a)}" r="6" fill="#85b7eb"/>` } });
+  return s+'</svg>' }
+function ballStick(id,w){ w=w||310; const m=MOLS[id]; let s=`<svg viewBox="0 0 320 210" width="${w}" height="${Math.round(w*210/320)}"><ellipse cx="160" cy="196" rx="${m.atoms.length>3?120:90}" ry="10" fill="rgba(0,0,0,.25)"/>`;
+  if(m.ionic){ m.atoms.forEach(([lab,x,y])=>{ const e=lab.replace(/[⁺⁻²]/g,''); s+=`<circle cx="${x}" cy="${y}" r="${e=='Na'||e=='Cl'?30:26}" fill="${COLOR[e]}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${lab}</text>` });
+    s+=`<circle class="e flyE" cx="${m.atoms[0][1]+18}" cy="72" r="7" fill="#fac775" style="opacity:0"/><text x="160" y="172" text-anchor="middle" fill="#fac775" font-size="13" font-weight="900">lực hút tĩnh điện</text>` }
+  else { m.bonds.forEach(([i,j,o])=>{ const [,x1,y1]=m.atoms[i],[,x2,y2]=m.atoms[j]; const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*6,ny=dx/L*6;
+      for(let k=0;k<o;k++){ const f=k-(o-1)/2; s+=`<line x1="${x1+nx*f}" y1="${y1+ny*f}" x2="${x2+nx*f}" y2="${y2+ny*f}" stroke="${m.dative==j?'#fac775':'#e6e9ef'}" stroke-width="5"/>` } });
+    m.atoms.forEach(([e,x,y])=>{ const r=e=='H'?14:e=='Cl'?22:19; s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${COLOR[e]}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="900" fill="${e=='H'||e=='F'?'#333':'#fff'}">${e}</text>` });
+    if(m.shift) s+=`<circle class="e prs" cx="160" cy="96" r="5" fill="#fac775"/><circle class="e prs" cx="160" cy="124" r="5" fill="#fac775"/>`;
+    if(m.dative!=null) s+=`<text x="160" y="196" text-anchor="middle" fill="#fac775" font-size="12" font-weight="900">vàng: liên kết cho – nhận</text>` }
+  return s+'</svg>' }
+function animateBond(id){ setTimeout(()=>{ const m=MOLS[id];
+  if(m.ionic) document.querySelectorAll('.flyE').forEach(e=>{ e.style.transition='none'; e.style.opacity=1; requestAnimationFrame(()=>{ e.style.transition=''; e.style.transform=`translate(${m.atoms[1][1]-m.atoms[0][1]-36}px,12px)`; e.style.opacity=0 }) });
+  if(m.shift) document.querySelectorAll('.prs').forEach(q=>q.style.transform='translateX(22px)') },150) }
+/* 3 dạng công thức: electron (cặp chung là dấu chấm), Lewis (gạch nối + cặp riêng), cấu tạo (chỉ gạch nối) */
+function formulaSVG(id, form, w){ w=w||300; const m=MOLS[id]; const A=m.atoms.map(([e,x,y])=>[e,(x-160)*1.05+160,(y-110)*1.05+100]);
+  let s=`<svg viewBox="0 0 320 200" width="${w}" height="${Math.round(w*200/320)}">`;
+  m.bonds.forEach(([i,j,o])=>{ const [,x1,y1]=A[i],[,x2,y2]=A[j]; const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux; const sx=x1+ux*14,sy=y1+uy*14,ex=x2-ux*14,ey=y2-uy*14;
+    for(let k=0;k<o;k++){ const f=(k-(o-1)/2)*7;
+      if(form=='e'){ const mx=(x1+x2)/2+nx*f, my=(y1+y2)/2+ny*f; s+=`<circle cx="${mx-ux*3.2}" cy="${my-uy*3.2}" r="2.6" fill="#1c8cf0"/><circle cx="${mx+ux*3.2}" cy="${my+uy*3.2}" r="2.6" fill="#1c8cf0"/>` }
+      else s+=`<line x1="${sx+nx*f}" y1="${sy+ny*f}" x2="${ex+nx*f}" y2="${ey+ny*f}" stroke="${m.dative==j?'#e09b00':'#1d2433'}" stroke-width="2.5"/>` } });
+  if(form!='ct') A.forEach(([e,x,y],i)=>{ const n=m.lp[i]; if(!n) return; const dirs=m.bonds.filter(b=>b[0]==i||b[1]==i).map(b=>{ const j=b[0]==i?b[1]:b[0]; return Math.atan2(A[j][2]-y,A[j][1]-x) });
+    const ang=(a,b)=>{ let t=Math.abs(a-b)%(2*Math.PI); return t>Math.PI?2*Math.PI-t:t };
+    const cand=[]; for(let k=0;k<8;k++) cand.push(k*Math.PI/4); const dist=a=>Math.min(Math.PI,...dirs.map(d=>ang(a,d)));
+    cand.sort((a,b)=>dist(b)-dist(a)); const pick=[]; for(const c of cand){ if(pick.length>=n) break; if(pick.every(p=>ang(p,c)>=Math.PI/2-0.01)) pick.push(c) }
+    pick.forEach(a=>{ const r=e.length>1?20:16, cx=x+Math.cos(a)*r, cy=y+Math.sin(a)*r, px=-Math.sin(a)*3.4, py=Math.cos(a)*3.4; s+=`<circle cx="${cx+px}" cy="${cy+py}" r="2.6" fill="#1c8cf0"/><circle cx="${cx-px}" cy="${cy-py}" r="2.6" fill="#1c8cf0"/>` }) });
+  A.forEach(([e,x,y])=>{ s+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="900" fill="#1d2433">${e}</text>` });
+  if(m.charge) s+=`<text x="282" y="40" font-size="20" font-weight="900" fill="#1d2433">${m.charge}</text><path d="M58 28 h-8 v148 h8 M262 28 h8 v148 h-8" fill="none" stroke="#1d2433" stroke-width="2.5"/>`;
+  return s+`</svg><div style="font-size:11px;font-weight:800;color:#6b7387">${form=='e'?'Mỗi cặp chấm giữa hai nguyên tử là một cặp electron dùng chung':form=='lewis'?'Mỗi cặp electron dùng chung thay bằng một gạch nối'+(m.dative!=null?'; gạch vàng: liên kết cho – nhận':''):'Chỉ biểu diễn các liên kết'}</div>` }
+/* tinh thể NaCl 3×3×3 nổi trên hai thẻ, kéo ngang để xoay */
+function openCrys(){ V.crys=true; log('Mở tinh thể NaCl'); V.fb={c:'var(--blue)',ic:'info',title:'Tinh thể NaCl',msg:'Kéo ngang để xoay. Chạm ion ở tâm để xem các ion trái dấu gần nhất.'}; renderTable(); drawBottom() }
+function crystalSVG(){ const pts=[]; for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++) pts.push([i,j,k]);
+  const cy=Math.cos(V.yaw), sy=Math.sin(V.yaw), cp=Math.cos(.45), sp=Math.sin(.45), S=52;
+  const P2=pts.map(([i,j,k])=>{ const x=i*cy-k*sy, z=i*sy+k*cy; const y=j*cp-z*sp, zz=j*sp+z*cp; return {i,j,k,x:140+x*S,y:125+y*S,z:zz,na:(i+j+k+3)%2==0} });
+  let s=`<svg id="crys" viewBox="0 0 280 250" width="280" height="250" style="touch-action:none;cursor:grab">`;
+  if(!V.solid) P2.forEach(a=>P2.forEach(b=>{ if((Math.abs(a.i-b.i)+Math.abs(a.j-b.j)+Math.abs(a.k-b.k))==1 && a.i+a.j*3+a.k*9<b.i+b.j*3+b.k*9) s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#cfd8d2" stroke-opacity=".55" stroke-width="1.5"/>` }));
+  P2.slice().sort((a,b)=>b.z-a.z).forEach(p=>{ const near=V.hi&&(Math.abs(p.i-V.hi[0])+Math.abs(p.j-V.hi[1])+Math.abs(p.k-V.hi[2]))==1, me=V.hi&&p.i==V.hi[0]&&p.j==V.hi[1]&&p.k==V.hi[2];
+    const r=(V.solid?(p.na?16:23):(p.na?8:12))*(1-p.z*.12); const op=V.hi&&!near&&!me?.25:1;
+    s+=`<circle onclick="hiIon(${p.i},${p.j},${p.k})" cx="${p.x}" cy="${p.y}" r="${r}" fill="${p.na?'#ab5cf2':'#1fc01f'}" opacity="${op}" stroke="${me?'#fac775':near?'#fff':'none'}" stroke-width="${me?4:2.5}"/>` });
+  return s+`</svg><div style="text-align:center;font-size:11px;font-weight:800;color:#dfe7e2"><span style="color:#c9a6ff">●</span> Na⁺ &nbsp; <span style="color:#7be07b">●</span> Cl⁻ &nbsp;·&nbsp; ${V.solid?'Mô hình đặc (Hình 11.1a)':'Mô hình rỗng (Hình 11.1b)'}</div>` }
+function renderCrys(){ renderTable() }
+let DRAG=null;
+function bindCrys(){ const st=el('crys'); if(!st) return; const box=el('crysbox');
+  box.onpointerdown=e=>{ DRAG={x:e.clientX,moved:false}; e.stopPropagation() };
+  box.onpointermove=e=>{ if(!DRAG) return; const dx=e.clientX-DRAG.x; if(!DRAG.moved && Math.abs(dx)<4) return; DRAG.moved=true; V.yaw+=dx/70; DRAG.x=e.clientX; el('crys').outerHTML=crystalSVG().split('</svg>')[0]+'</svg>' };
+  box.onpointerup=()=>{ DRAG=null }; box.onpointerleave=()=>{ DRAG=null } }
+function hiIon(i,j,k){ V.hi=[i,j,k]; const n=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].filter(([a,b,c])=>Math.abs(i+a)<=1&&Math.abs(j+b)<=1&&Math.abs(k+c)<=1).length; const na=(i+j+k+3)%2==0;
+  V.fb={c:'var(--blue)',ic:'info',title:`Ion ${na?'Na⁺':'Cl⁻'}: ${n} ion ${na?'Cl⁻':'Na⁺'} gần nhất`,msg:n==6?'Ion ở tâm được bao quanh bởi 6 ion trái dấu gần nhất.':'Ion này nằm ở mép mô hình; chọn ion ở tâm.'};
+  renderTable(); drawBottom(); if(n==6) later(()=>arDone('Trong tinh thể NaCl, mỗi ion được bao quanh bởi 6 ion trái dấu gần nhất.'),700) }
+/* xen phủ orbital: hiện phía trên cặp thẻ */
+const ORB=[{title:'Xen phủ s – s (H₂)',a:'s',b:'s',txt:'Hai orbital 1s xen phủ một phần: liên kết σ. Khoảng cách hai hạt nhân 74 pm.'},
+           {title:'Xen phủ s – p (HF)',a:'s',b:'p',txt:'Orbital 1s của H xen phủ với orbital 2p của F theo trục liên kết: liên kết σ (Hình 12.10).'},
+           {title:'Xen phủ p – p (Cl₂)',a:'p',b:'p',txt:'Hai orbital 3p xen phủ theo trục liên kết: liên kết σ (Hình 12.11).'},
+           {title:'Xen phủ bên p – p (N₂)',a:'pv',b:'pv',txt:'Trục hai orbital p song song, xen phủ bên: liên kết π (Hình 12.12), có trong liên kết đôi, ba.'}];
+function orbShape(t,cx){ if(t=='s') return `<circle cx="${cx}" cy="100" r="34" fill="#4f8fe0" fill-opacity=".75"/>`;
+  if(t=='p') return `<ellipse cx="${cx-30}" cy="100" rx="32" ry="20" fill="#4f8fe0" fill-opacity=".75"/><ellipse cx="${cx+30}" cy="100" rx="32" ry="20" fill="#2f6fc0" fill-opacity=".75"/>`;
+  return `<ellipse cx="${cx}" cy="68" rx="18" ry="30" fill="#4f8fe0" fill-opacity=".75"/><ellipse cx="${cx}" cy="132" rx="18" ry="30" fill="#2f6fc0" fill-opacity=".75"/>` }
+function orbSVG(i,w){ w=w||320; const o=ORB[i]; const ax=o.a=='pv'?120:(o.a=='p'?85:100), bx=o.b=='pv'?200:(o.b=='p'?235:220);
+  return `<svg viewBox="0 0 320 200" width="${w}" height="${Math.round(w*200/320)}"><line x1="10" y1="100" x2="310" y2="100" stroke="#cfd8d2" stroke-dasharray="4 4"/><g class="orbA" style="transition:transform 1.4s ease">${orbShape(o.a,ax)}</g><g class="orbB" style="transition:transform 1.4s ease">${orbShape(o.b,bx)}</g></svg>` }
+/* nhường / nhận electron trên mô hình nổi */
+function loseAnim(){ const a=act(), c=V.cards.find(x=>x.t==a.el&&x.det); if(!c) return; const p='m'+c.id, sh=SHELLS[a.el], k=sh.length-1; el('actBtn').disabled=true; V.animating=true;
+  for(let j=0;j<a.n;j++){ const e=el(`${p}e${k}_${j}`); if(e){ e.style.transform=`translate(${110+j*16}px,${-110+j*22}px)`; e.style.opacity=0 } }
+  later(()=>{ el(p+'r'+k).style.opacity=0; setTimeout(()=>{ V.animating=false; c.ion=a.el+(a.n==1?'⁺':'²⁺'); c.shells=sh.slice(0,-1); renderTable(); V.info={el:a.el,card:c}; arDone(a.done) },600) },1150) }
+function gainAnim(){ const a=act(), c=V.cards.find(x=>x.t==a.el&&x.det); if(!c) return; const p='m'+c.id, sh=SHELLS[a.el], k=sh.length-1, r=38+k*25, svg=el(p); el('actBtn').disabled=true; V.animating=true;
+  for(let j=0;j<a.n;j++){ const ang=-Math.PI/2+Math.PI*2*(sh[k]+j)/(sh[k]+a.n), e=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    e.setAttribute('cx',110+r*Math.cos(ang)); e.setAttribute('cy',110+r*Math.sin(ang)); e.setAttribute('r',6); e.setAttribute('fill','#fac775'); e.setAttribute('class','e'); e.style.transform=`translate(${110+j*20}px,-120px)`; e.style.opacity=0; svg.appendChild(e);
+    setTimeout(()=>{ e.style.transform='none'; e.style.opacity=1 },60) }
+  later(()=>{ V.animating=false; const ns=sh.slice(); ns[k]+=a.n; c.ion=a.el+(a.n==1?'⁻':'²⁻'); c.shells=ns; renderTable(); V.info={el:a.el,card:c}; arDone(a.done) },1500) }
+
+/* ===================== ÔN TẬP ===================== */
+let RQ=[]; function startReview(){ RQ=Object.keys(P.review); log(`Bắt đầu Ôn tập: ${RQ.length} câu`); nextReview() }
+function nextReview(){ const id=RQ.shift(); if(!id){ log('Hết lượt Ôn tập'); go('review'); toast('Xong lượt ôn tập'); return } if(!P.review[id]) return nextReview(); openReviewItem(id) }
+
+log('Demo sẵn sàng. Bấm “Học tiếp” để bắt đầu Bài 10.');
+render();
+</script>
+</body>
+</html>
