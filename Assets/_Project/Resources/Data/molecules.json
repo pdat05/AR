@@ -11,7 +11,7 @@
       ],
       "bonds": [ { "a": 0, "b": 1, "order": 1, "dative": false } ],
       "sigma": 1, "pi": 0, "lonePairs": 0, "bondPolarity": "nonpolar", "shapeVi": "Thẳng",
-      "lewisSprite": "lewis_h2", "charge": 0, "needsAssemblyLock": false
+      "lewisSprite": "lewis_h2", "overlap": "ss", "charge": 0, "needsAssemblyLock": false
     },
     {
       "id": "Cl2", "code": "MO-02", "formula": "Cl₂", "nameVi": "Chlorine", "kind": "covalent", "chapterLesson": "covalent",
@@ -21,7 +21,7 @@
       ],
       "bonds": [ { "a": 0, "b": 1, "order": 1, "dative": false } ],
       "sigma": 1, "pi": 0, "lonePairs": 6, "bondPolarity": "nonpolar", "shapeVi": "Thẳng",
-      "lewisSprite": "lewis_cl2", "charge": 0, "needsAssemblyLock": false
+      "lewisSprite": "lewis_cl2", "overlap": "pp", "charge": 0, "needsAssemblyLock": false
     },
     {
       "id": "HCl", "code": "MO-03", "formula": "HCl", "nameVi": "Hydrogen chloride", "kind": "covalent", "chapterLesson": "covalent",
@@ -115,7 +115,7 @@
       ],
       "bonds": [ { "a": 0, "b": 1, "order": 3, "dative": false } ],
       "sigma": 1, "pi": 2, "lonePairs": 2, "bondPolarity": "nonpolar", "shapeVi": "Thẳng",
-      "lewisSprite": "lewis_n2", "charge": 0, "needsAssemblyLock": false
+      "lewisSprite": "lewis_n2", "overlap": "pi", "charge": 0, "needsAssemblyLock": false
     },
     {
       "id": "C2H2", "code": "MO-10", "formula": "C₂H₂", "nameVi": "Ethyne", "kind": "covalent", "chapterLesson": "covalent",
@@ -206,7 +206,7 @@
       ],
       "bonds": [ { "a": 0, "b": 1, "order": 1, "dative": false } ],
       "sigma": 1, "pi": 0, "lonePairs": 3, "bondPolarity": "polar", "shapeVi": "Thẳng",
-      "lewisSprite": "lewis_hf", "charge": 0, "needsAssemblyLock": false,
+      "lewisSprite": "lewis_hf", "overlap": "sp", "charge": 0, "needsAssemblyLock": false,
       "noteVi": "Δχ = 1,78 vượt ngưỡng 1,7 nhưng HF vẫn là chất cộng hóa trị phân cực."
     }
   ]

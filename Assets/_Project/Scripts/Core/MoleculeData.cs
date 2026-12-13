@@ -43,6 +43,8 @@ namespace MoleculeAR.Core
         public BondPolarity BondPolarity;
         public string ShapeVi;
         public string LewisSprite;
+        /// <summary>Kiểu xen phủ orbital minh hoạ ở bài 12: "ss", "sp", "pp" (σ) hoặc "pi"; null nếu không dùng.</summary>
+        public string Overlap;
         public int Charge;
         public bool NeedsAssemblyLock;
         public string NoteVi;

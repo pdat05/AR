@@ -143,6 +143,7 @@ namespace MoleculeAR.Core
                     BondPolarity = Str(d, "bondPolarity") == "polar" ? BondPolarity.Polar : BondPolarity.Nonpolar,
                     ShapeVi = Str(d, "shapeVi"),
                     LewisSprite = Str(d, "lewisSprite"),
+                    Overlap = Str(d, "overlap"),
                     Charge = Int(d, "charge"),
                     NeedsAssemblyLock = Bool(d, "needsAssemblyLock"),
                     NoteVi = Str(d, "noteVi"),
