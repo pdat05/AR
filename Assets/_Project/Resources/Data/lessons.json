@@ -1,0 +1,882 @@
+{
+ "version": 1,
+ "lessons": [
+  {
+   "id": "b10",
+   "no": 10,
+   "title": "Quy tắc octet",
+   "pages": "tr.49–50",
+   "color": "#7b5cf0",
+   "shadow": "#5a3fc9",
+   "goals": [
+    "Trình bày và vận dụng được quy tắc octet trong quá trình hình thành liên kết hoá học cho các nguyên tố nhóm A."
+   ],
+   "intro": {
+    "page": "tr.49",
+    "q": "Các nguyên tử kết hợp với nhau thành phân tử theo một tỉ lệ xác định. Yếu tố nào quyết định tỉ lệ số nguyên tử của mỗi nguyên tố trong phân tử?"
+   },
+   "sections": [
+    {
+     "id": "b10-1",
+     "title": "I. Khái niệm liên kết hoá học",
+     "page": "tr.49",
+     "items": [
+      {
+       "t": "read",
+       "title": "Liên kết hoá học",
+       "p": [
+        "Theo thuyết cấu tạo hoá học, các nguyên tử liên kết với nhau vì khi đó năng lượng của hệ giảm xuống. Khi tạo liên kết, nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm."
+       ],
+       "def": "Liên kết hoá học là sự kết hợp giữa các nguyên tử tạo thành phân tử hay tinh thể bền vững hơn."
+      },
+      {
+       "t": "read",
+       "title": "Electron hoá trị",
+       "p": [
+        "Trong phản ứng hoá học, chỉ các electron ở lớp ngoài cùng và phân lớp sát lớp ngoài cùng tham gia tạo liên kết. Đó là các electron hoá trị.",
+        "Electron hoá trị được biểu diễn bằng các dấu chấm đặt quanh kí hiệu nguyên tố."
+       ],
+       "fig": "dots"
+      },
+      {
+       "t": "ar",
+       "kind": "shells",
+       "els": [
+        "Na",
+        "Cl",
+        "O"
+       ],
+       "hint": "Đặt lần lượt từng thẻ Na, Cl, O để xem lớp electron và electron hoá trị."
+      },
+      {
+       "t": "q",
+       "id": "q10-1",
+       "sgk": "Câu hỏi 1",
+       "text": "Khi nguyên tử fluorine nhận thêm 1 electron, ion tạo thành có cấu hình electron của nguyên tử nguyên tố nào?",
+       "opts": [
+        "Neon (Ne)",
+        "Argon (Ar)",
+        "Oxygen (O)"
+       ],
+       "a": 0,
+       "ex": "F (2, 7) nhận 1 electron thành F⁻ (2, 8), giống khí hiếm Ne."
+      },
+      {
+       "t": "q",
+       "id": "q10-2",
+       "sgk": "Câu hỏi 2",
+       "text": "Để giảm năng lượng, các nguyên tử kết hợp lại thành phân tử theo xu hướng nào?",
+       "opts": [
+        "Đạt cấu hình electron bền vững của khí hiếm",
+        "Tăng số lớp electron",
+        "Giảm số proton trong hạt nhân"
+       ],
+       "a": 0,
+       "ex": "Khi tạo liên kết, nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm."
+      }
+     ]
+    },
+    {
+     "id": "b10-2",
+     "title": "II. Quy tắc octet",
+     "page": "tr.50",
+     "items": [
+      {
+       "t": "read",
+       "title": "Quy tắc octet",
+       "def": "Khi hình thành liên kết hoá học, các nguyên tử có xu hướng nhường, nhận hoặc góp chung electron để đạt cấu hình electron bền vững của khí hiếm.",
+       "p": [
+        "Các khí hiếm (trừ helium) đều có 8 electron lớp ngoài cùng, nên quy tắc này được gọi là quy tắc octet."
+       ]
+      },
+      {
+       "t": "read",
+       "title": "Ví dụ: phân tử Cl₂ và H₂O",
+       "p": [
+        "Cl₂: mỗi nguyên tử Cl có 7 electron hoá trị, cần thêm 1 electron. Hai nguyên tử Cl mỗi bên góp chung 1 electron. Xung quanh mỗi Cl có 8 electron.",
+        "H₂O: mỗi nguyên tử H cần thêm 1 electron, nguyên tử O cần thêm 2 electron. O góp chung với mỗi H một cặp electron. Xung quanh O có 8 electron."
+       ]
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "Cl2",
+       "show": "formula",
+       "hint": "Đặt hai thẻ Cl sát nhau.",
+       "done": "Mỗi Cl góp chung 1 electron. Đếm: xung quanh mỗi Cl có 8 electron."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "H2O",
+       "show": "formula",
+       "hint": "Đặt thẻ O ở giữa hai thẻ H.",
+       "done": "O góp chung với mỗi H một cặp electron. Xung quanh O có 8 electron, mỗi H có 2."
+      },
+      {
+       "t": "read",
+       "title": "Ví dụ: hợp chất NaF",
+       "p": [
+        "Nguyên tử Na có 1 electron hoá trị, nguyên tử F có 7. Na nhường 1 electron tạo ion dương, F nhận 1 electron tạo ion âm. Các ion đều đạt cấu hình bền và mang điện trái dấu nên hút nhau."
+       ],
+       "know": "Quy tắc octet chỉ đúng cho sự tạo liên kết giữa nguyên tử các nguyên tố chu kì 2 và một số nguyên tố có tính kim loại, phi kim điển hình; ngoài ra có các ngoại lệ. Ví dụ trong PCl₅, lớp ngoài cùng của P có 10 electron."
+      },
+      {
+       "t": "q",
+       "id": "q10-3a",
+       "sgk": "Câu hỏi 3 · F₂",
+       "text": "Vận dụng quy tắc octet: trong phân tử F₂, mỗi nguyên tử F góp chung bao nhiêu electron?",
+       "opts": [
+        "1 electron",
+        "2 electron",
+        "7 electron"
+       ],
+       "a": 0,
+       "ex": "F có 7 electron hoá trị, thiếu 1 nên mỗi F góp chung 1 electron, tạo 1 cặp dùng chung."
+      },
+      {
+       "t": "q",
+       "id": "q10-3b",
+       "sgk": "Câu hỏi 3 · CCl₄",
+       "text": "Trong phân tử CCl₄, nguyên tử C đạt octet bằng cách nào?",
+       "opts": [
+        "Góp chung 4 electron với 4 nguyên tử Cl",
+        "Nhường 4 electron cho 4 nguyên tử Cl",
+        "Nhận 4 electron từ 4 nguyên tử Cl"
+       ],
+       "a": 0,
+       "ex": "C có 4 electron hoá trị, thiếu 4. C góp chung với mỗi Cl một cặp electron; mỗi Cl cũng đủ 8."
+      },
+      {
+       "t": "q",
+       "id": "q10-3c",
+       "sgk": "Câu hỏi 3 · NF₃",
+       "text": "Trong phân tử NF₃, nguyên tử N đạt octet bằng cách nào?",
+       "opts": [
+        "Góp chung 3 electron với 3 nguyên tử F",
+        "Nhường 5 electron cho các nguyên tử F",
+        "Góp chung 5 electron với 5 nguyên tử F"
+       ],
+       "a": 0,
+       "ex": "N có 5 electron hoá trị, thiếu 3, nên góp chung với 3 nguyên tử F."
+      },
+      {
+       "t": "q",
+       "id": "q10-4",
+       "sgk": "Câu hỏi 4 · PH₃",
+       "text": "Phosphine có công thức PH₃. Vận dụng quy tắc octet, liên kết trong phosphine được hình thành thế nào?",
+       "opts": [
+        "P góp chung với mỗi nguyên tử H một cặp electron; P có 8, mỗi H có 2 electron",
+        "P nhường 3 electron cho 3 nguyên tử H",
+        "Mỗi H nhường 1 electron cho P"
+       ],
+       "a": 0,
+       "ex": "P (5 electron hoá trị) thiếu 3, mỗi H thiếu 1: P góp chung với 3 H, tạo 3 cặp electron dùng chung."
+      }
+     ]
+    }
+   ],
+   "summary": [
+    "Liên kết hoá học là sự kết hợp giữa các nguyên tử tạo thành phân tử hay tinh thể bền vững hơn.",
+    "Quy tắc octet: khi hình thành liên kết, các nguyên tử có xu hướng nhường, nhận hoặc góp chung electron để đạt cấu hình bền vững của khí hiếm."
+   ],
+   "canDo": "Vận dụng quy tắc octet để giải thích sự hình thành liên kết hoá học trong một số phân tử của các nguyên tố nhóm A."
+  },
+  {
+   "id": "b11",
+   "no": 11,
+   "title": "Liên kết ion",
+   "pages": "tr.51–54",
+   "color": "#1c8cf0",
+   "shadow": "#1268b8",
+   "goals": [
+    "Trình bày được khái niệm và sự hình thành liên kết ion (nêu một số ví dụ điển hình tuân theo quy tắc octet).",
+    "Nêu được cấu tạo tinh thể NaCl. Giải thích được vì sao các hợp chất ion thường ở trạng thái rắn trong điều kiện thường.",
+    "Lắp được mô hình tinh thể NaCl."
+   ],
+   "intro": {
+    "page": "tr.51",
+    "q": "NaCl nóng chảy ở nhiệt độ cao và dẫn điện khi nóng chảy hoặc khi hoà tan trong nước. Yếu tố nào trong NaCl gây ra các tính chất trên?"
+   },
+   "sections": [
+    {
+     "id": "b11-1",
+     "title": "I. Sự tạo thành ion",
+     "page": "tr.51–52",
+     "items": [
+      {
+       "t": "read",
+       "title": "Cation và anion",
+       "p": [
+        "Khi kim loại điển hình (như sodium) phản ứng với phi kim điển hình (như chlorine), nguyên tử kim loại nhường electron tạo ion dương (cation), nguyên tử phi kim nhận electron tạo ion âm (anion)."
+       ],
+       "fig": "ionize"
+      },
+      {
+       "t": "ar",
+       "kind": "lose",
+       "el": "Na",
+       "n": 1,
+       "hint": "Đặt thẻ Na rồi bấm “Nhường e”.",
+       "done": "Na nhường 1 electron: 1s²2s²2p⁶3s¹ → Na⁺ 1s²2s²2p⁶."
+      },
+      {
+       "t": "ar",
+       "kind": "gain",
+       "el": "Cl",
+       "n": 1,
+       "hint": "Đặt thẻ Cl rồi bấm “Nhận e”.",
+       "done": "Cl nhận 1 electron: …3s²3p⁵ → Cl⁻ …3s²3p⁶."
+      },
+      {
+       "t": "read",
+       "title": "Điện tích của ion",
+       "p": [
+        "Số đơn vị điện tích của cation bằng số electron nguyên tử đã nhường; của anion bằng số electron nguyên tử đã nhận."
+       ],
+       "fig": "charges",
+       "know": "Ngoài ion đơn nguyên tử như Na⁺, Mg²⁺, Cl⁻ còn có ion đa nguyên tử như NH₄⁺, OH⁻, NO₃⁻, HCO₃⁻, SO₄²⁻, PO₄³⁻."
+      },
+      {
+       "t": "ar",
+       "kind": "lose",
+       "el": "Mg",
+       "n": 2,
+       "hint": "Đặt thẻ Mg rồi bấm “Nhường e”.",
+       "done": "Mg → Mg²⁺ + 2e. Ion Mg²⁺ có cấu hình 2, 8 giống khí hiếm Ne."
+      },
+      {
+       "t": "q",
+       "id": "q11-1a",
+       "sgk": "Câu hỏi 1a",
+       "text": "Hoàn thành sơ đồ: Li → Li⁺ + ?",
+       "opts": [
+        "1e",
+        "2e",
+        "Li⁻"
+       ],
+       "a": 0,
+       "ex": "Li nhường 1 electron: Li → Li⁺ + 1e."
+      },
+      {
+       "t": "q",
+       "id": "q11-1b",
+       "sgk": "Câu hỏi 1b",
+       "text": "Hoàn thành sơ đồ: Be → ? + 2e",
+       "opts": [
+        "Be²⁺",
+        "Be⁺",
+        "Be²⁻"
+       ],
+       "a": 0,
+       "ex": "Nhường 2 electron tạo ion mang điện tích 2+: Be → Be²⁺ + 2e."
+      },
+      {
+       "t": "q",
+       "id": "q11-1c",
+       "sgk": "Câu hỏi 1c",
+       "text": "Hoàn thành sơ đồ: Br + ? → Br⁻",
+       "opts": [
+        "1e",
+        "2e",
+        "Br⁺"
+       ],
+       "a": 0,
+       "ex": "Br nhận 1 electron: Br + 1e → Br⁻."
+      },
+      {
+       "t": "q",
+       "id": "q11-1d",
+       "sgk": "Câu hỏi 1d",
+       "text": "Hoàn thành sơ đồ: O + 2e → ?",
+       "opts": [
+        "O²⁻",
+        "O⁻",
+        "O²⁺"
+       ],
+       "a": 0,
+       "ex": "Nhận 2 electron tạo ion mang điện tích 2−: O + 2e → O²⁻."
+      },
+      {
+       "t": "q",
+       "id": "q11-2a",
+       "sgk": "Câu hỏi 2 · K⁺",
+       "text": "Cấu hình electron của ion K⁺ là gì, giống nguyên tử khí hiếm nào?",
+       "opts": [
+        "1s²2s²2p⁶3s²3p⁶, giống Ar",
+        "1s²2s²2p⁶3s²3p⁶4s¹, giống Ar",
+        "1s²2s²2p⁶, giống Ne"
+       ],
+       "a": 0,
+       "ex": "K (Z = 19) nhường electron 4s¹, còn 1s²2s²2p⁶3s²3p⁶ như Ar."
+      },
+      {
+       "t": "q",
+       "id": "q11-2b",
+       "sgk": "Câu hỏi 2 · Mg²⁺",
+       "text": "Cấu hình electron của ion Mg²⁺ là gì, giống nguyên tử khí hiếm nào?",
+       "opts": [
+        "1s²2s²2p⁶, giống Ne",
+        "1s²2s²2p⁶3s², giống Ar",
+        "1s²2s²2p⁶3s¹, giống Na"
+       ],
+       "a": 0,
+       "ex": "Mg (Z = 12) nhường 2 electron 3s², còn 1s²2s²2p⁶ như Ne."
+      },
+      {
+       "t": "q",
+       "id": "q11-2c",
+       "sgk": "Câu hỏi 2 · F⁻",
+       "text": "Cấu hình electron của ion F⁻ là gì, giống nguyên tử khí hiếm nào?",
+       "opts": [
+        "1s²2s²2p⁶, giống Ne",
+        "1s²2s²2p⁵, giống Ne",
+        "1s²2s²2p⁶3s¹, giống Ar"
+       ],
+       "a": 0,
+       "ex": "F (Z = 9) nhận 1 electron: 1s²2s²2p⁶ như Ne."
+      },
+      {
+       "t": "q",
+       "id": "q11-2d",
+       "sgk": "Câu hỏi 2 · S²⁻",
+       "text": "Cấu hình electron của ion S²⁻ là gì, giống nguyên tử khí hiếm nào?",
+       "opts": [
+        "1s²2s²2p⁶3s²3p⁶, giống Ar",
+        "1s²2s²2p⁶3s²3p⁴, giống Ar",
+        "1s²2s²2p⁶, giống Ne"
+       ],
+       "a": 0,
+       "ex": "S (Z = 16) nhận 2 electron: 1s²2s²2p⁶3s²3p⁶ như Ar."
+      },
+      {
+       "t": "q",
+       "id": "q11-3",
+       "sgk": "Câu hỏi 3",
+       "text": "Vì sao một ion O²⁻ kết hợp được với hai ion Li⁺?",
+       "opts": [
+        "Vì O²⁻ mang điện tích 2−, mỗi Li⁺ mang 1+, cần hai Li⁺ để trung hoà điện tích",
+        "Vì nguyên tử Li nặng hơn nguyên tử O",
+        "Vì O²⁻ có hai lớp electron"
+       ],
+       "a": 0,
+       "ex": "O nhận 2 electron, mỗi Li chỉ nhường 1 electron, nên một O²⁻ kết hợp với hai Li⁺ tạo Li₂O."
+      }
+     ]
+    },
+    {
+     "id": "b11-2",
+     "title": "II. Sự tạo thành liên kết ion",
+     "page": "tr.52",
+     "items": [
+      {
+       "t": "read",
+       "title": "Sodium chloride",
+       "p": [
+        "Sodium kết hợp với chlorine tạo thành các ion Na⁺ và Cl⁻. Các ion mang điện trái dấu hút nhau tạo thành liên kết ion."
+       ],
+       "fig": "nacl"
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "NaCl",
+       "hint": "Đặt thẻ Na cạnh thẻ Cl.",
+       "done": "Electron chuyển từ Na sang Cl: Na⁺ và Cl⁻ hút nhau tạo NaCl."
+      },
+      {
+       "t": "read",
+       "title": "Liên kết ion",
+       "p": [
+        "Calcium chloride: nguyên tử Ca nhường 2 electron cho hai nguyên tử Cl, tạo Ca²⁺ và hai ion Cl⁻, các ion hút nhau tạo CaCl₂."
+       ],
+       "def": "Liên kết ion là liên kết được tạo thành bởi lực hút tĩnh điện giữa các ion mang điện tích trái dấu trong phân tử hay tinh thể.",
+       "know": "Liên kết ion thường được hình thành giữa kim loại điển hình và phi kim điển hình. Các hợp chất tạo nên từ các ion gọi là hợp chất ion."
+      },
+      {
+       "t": "build",
+       "id": "q11-4",
+       "sgk": "Câu hỏi 4",
+       "text": "Cho các ion Na⁺, Mg²⁺, O²⁻, Cl⁻. Những ion nào có thể kết hợp với nhau tạo thành liên kết ion? Ghép bằng thẻ các hợp chất tạo được.",
+       "targets": [
+        "NaCl",
+        "Na2O",
+        "MgO",
+        "MgCl2"
+       ]
+      },
+      {
+       "t": "q",
+       "id": "q11-5a",
+       "sgk": "Câu hỏi 5a",
+       "text": "Mô tả sự tạo thành liên kết ion trong calcium oxide.",
+       "opts": [
+        "Ca nhường 2 electron cho O, tạo Ca²⁺ và O²⁻; hai ion hút nhau",
+        "Ca và O góp chung 2 cặp electron",
+        "O nhường 2 electron cho Ca"
+       ],
+       "a": 0,
+       "ex": "Ca → Ca²⁺ + 2e; O + 2e → O²⁻; Ca²⁺ và O²⁻ hút nhau bằng lực hút tĩnh điện tạo CaO."
+      },
+      {
+       "t": "build",
+       "id": "q11-5b",
+       "sgk": "Câu hỏi 5b",
+       "text": "Mô tả sự tạo thành liên kết ion trong magnesium chloride: ghép thẻ và quan sát electron chuyển đi.",
+       "targets": [
+        "MgCl2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b11-3",
+     "title": "III. Tinh thể ion",
+     "page": "tr.53–54",
+     "items": [
+      {
+       "t": "read",
+       "title": "Cấu trúc của tinh thể ion",
+       "p": [
+        "Trong tinh thể ion, các ion dương và ion âm được sắp xếp luân phiên ở các nút mạng theo một trật tự nhất định, liên kết chặt chẽ nhờ cân bằng giữa lực hút và lực đẩy.",
+        "Trong tinh thể sodium chloride, mỗi ion Na⁺ được bao quanh bởi 6 ion Cl⁻ gần nhất và mỗi ion Cl⁻ cũng được bao quanh bởi 6 ion Na⁺ gần nhất."
+       ],
+       "know": "Lực hút giữa cation và anion không bão hoà và không định hướng, nên các ion hút lẫn nhau tạo mạng lưới trong không gian ba chiều."
+      },
+      {
+       "t": "ar",
+       "kind": "crystal",
+       "hint": "Đặt thẻ Na sát thẻ Cl, bấm “Mở tinh thể”, xoay mô hình và chạm ion ở tâm để đếm số ion trái dấu gần nhất."
+      },
+      {
+       "t": "read",
+       "title": "Độ bền và tính chất của hợp chất ion",
+       "p": [
+        "Lực hút tĩnh điện giữa các ion rất mạnh nên hợp chất ion thường là chất rắn, khó nóng chảy, khó bay hơi ở điều kiện thường (MgO nóng chảy ở 2852 °C). Tinh thể ion khá rắn chắc nhưng giòn.",
+        "Hợp chất ion thường tan nhiều trong nước. Ở thể rắn, ion không di chuyển tự do nên không dẫn điện; khi nóng chảy hoặc tan trong nước, ion chuyển động tự do nên dẫn điện."
+       ]
+      },
+      {
+       "t": "conduct"
+      },
+      {
+       "t": "q",
+       "id": "q11-6a",
+       "sgk": "Câu hỏi 6a",
+       "text": "Vì sao muối ăn có nhiệt độ nóng chảy cao (801 °C)?",
+       "opts": [
+        "Vì lực hút tĩnh điện giữa các ion trong tinh thể rất mạnh",
+        "Vì muối ăn chứa nhiều nước",
+        "Vì giữa Na và Cl có cặp electron dùng chung"
+       ],
+       "a": 0,
+       "ex": "Cần nhiều năng lượng để thắng lực hút tĩnh điện mạnh giữa Na⁺ và Cl⁻."
+      },
+      {
+       "t": "q",
+       "id": "q11-6b",
+       "sgk": "Câu hỏi 6b",
+       "text": "Hợp chất ion dẫn điện trong trường hợp nào? Vì sao?",
+       "opts": [
+        "Khi nóng chảy hoặc tan trong nước, vì ion chuyển động tự do",
+        "Ở thể rắn, vì các ion đứng sát nhau",
+        "Không trường hợp nào, vì ion không mang điện"
+       ],
+       "a": 0,
+       "ex": "Ở thể rắn ion không di chuyển tự do; khi nóng chảy hoặc tan trong nước ion chuyển động tự do nên dẫn điện."
+      }
+     ]
+    }
+   ],
+   "summary": [
+    "Nguyên tử nhường electron tạo thành cation hoặc nhận electron tạo thành anion.",
+    "Liên kết ion được tạo thành nhờ lực hút tĩnh điện giữa các ion mang điện tích trái dấu; thường tạo thành giữa kim loại điển hình và phi kim điển hình.",
+    "Trong mạng tinh thể ion, các ion dương và ion âm xếp luân phiên ở các nút mạng, liên kết chặt chẽ nhờ cân bằng lực hút và lực đẩy.",
+    "Hợp chất ion thường là chất rắn, nhiệt độ nóng chảy và sôi cao, dẫn điện khi tan trong nước hay khi nóng chảy."
+   ],
+   "canDo": "Giải thích được một số tính chất đặc trưng của hợp chất ion và một số ứng dụng phổ biến của chúng trong đời sống."
+  },
+  {
+   "id": "b12",
+   "no": 12,
+   "title": "Liên kết cộng hoá trị",
+   "pages": "tr.55–63",
+   "color": "#3cbf3c",
+   "shadow": "#2c962c",
+   "goals": [
+    "Trình bày được khái niệm và lấy được ví dụ về liên kết cộng hoá trị (đơn, đôi, ba) khi áp dụng quy tắc octet.",
+    "Viết được công thức Lewis của một số chất đơn giản.",
+    "Trình bày được khái niệm về liên kết cho – nhận.",
+    "Phân biệt được các loại liên kết (cộng hoá trị không phân cực, phân cực, liên kết ion) dựa theo độ âm điện.",
+    "Giải thích được sự hình thành liên kết σ và π qua sự xen phủ AO.",
+    "Trình bày được khái niệm năng lượng liên kết (cộng hoá trị).",
+    "Lắp ráp được mô hình một số phân tử có liên kết cộng hoá trị."
+   ],
+   "intro": {
+    "page": "tr.55",
+    "q": "Nguyên tử hydrogen và chlorine dễ dàng kết hợp tạo thành phân tử hydrogen chloride (HCl). Liên kết trong HCl có gì khác so với liên kết ion trong sodium chloride (NaCl)?"
+   },
+   "sections": [
+    {
+     "id": "b12-1",
+     "title": "I. Sự tạo thành liên kết cộng hoá trị",
+     "page": "tr.55–58",
+     "items": [
+      {
+       "t": "read",
+       "title": "Cặp electron dùng chung",
+       "p": [
+        "Nguyên tử phi kim có xu hướng nhận thêm electron. Khi hai nguyên tử phi kim kết hợp, chúng góp chung một hoặc nhiều electron tạo các cặp electron dùng chung, được tính cho cả hai nguyên tử, để mỗi nguyên tử đạt cấu hình bền theo quy tắc octet.",
+        "Cặp electron dùng chung có thể do mỗi nguyên tử góp một electron (A· + ·B → A:B), hoặc chỉ do một nguyên tử đóng góp: đó là liên kết cho – nhận, kí hiệu B → A."
+       ]
+      },
+      {
+       "t": "read",
+       "title": "1. Phân tử có liên kết đơn",
+       "p": [
+        "Thay mỗi cặp electron dùng chung trong công thức electron bằng một gạch nối ta được công thức Lewis. Giữa hai nguyên tử có một cặp electron dùng chung là liên kết đơn."
+       ]
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "Cl2",
+       "show": "formula",
+       "hint": "Ghép hai thẻ Cl, rồi chuyển qua 3 dạng công thức.",
+       "done": "Hai Cl có một cặp electron dùng chung: liên kết đơn (Hình 12.1, 12.2)."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "HCl",
+       "show": "formula",
+       "hint": "Ghép thẻ H với thẻ Cl.",
+       "done": "H có 2 electron như He, Cl có 8 electron: liên kết đơn (Hình 12.3)."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "NH4",
+       "show": "formula",
+       "hint": "Đặt thẻ phân tử NH₃ cạnh thẻ H⁺.",
+       "done": "N góp cặp electron chưa liên kết với H⁺: liên kết cho – nhận; bốn liên kết N–H trong NH₄⁺ hoàn toàn tương đương (Hình 12.4)."
+      },
+      {
+       "t": "read",
+       "title": "2. Liên kết đôi · 3. Liên kết ba",
+       "p": [
+        "O₂: mỗi nguyên tử O góp 2 electron, tạo 2 cặp electron dùng chung: liên kết đôi. CO₂: C góp 4 electron, mỗi O góp 2 electron, phân tử có hai liên kết đôi.",
+        "N₂: mỗi nguyên tử N góp 3 electron, tạo 3 cặp electron dùng chung: liên kết ba."
+       ]
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "O2",
+       "show": "formula",
+       "hint": "Ghép hai thẻ O.",
+       "done": "Hai cặp electron dùng chung: liên kết đôi (Hình 12.5)."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "CO2",
+       "show": "formula",
+       "hint": "Đặt thẻ C ở giữa hai thẻ O.",
+       "done": "Giữa C và mỗi O có 2 cặp electron dùng chung: hai liên kết đôi (Hình 12.6)."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "N2",
+       "show": "formula",
+       "hint": "Ghép hai thẻ N.",
+       "done": "Ba cặp electron dùng chung: liên kết ba (Hình 12.7)."
+      },
+      {
+       "t": "read",
+       "title": "Liên kết cộng hoá trị",
+       "def": "Liên kết cộng hoá trị là liên kết được tạo thành giữa hai nguyên tử bằng một hay nhiều cặp electron dùng chung.",
+       "p": [
+        "Trong Cl₂, O₂, N₂, cặp electron dùng chung không lệch về phía nguyên tử nào: liên kết cộng hoá trị không phân cực. Trong HCl, cặp electron lệch về phía Cl (độ âm điện lớn hơn): liên kết cộng hoá trị phân cực."
+       ]
+      },
+      {
+       "t": "build",
+       "id": "h12-1",
+       "sgk": "Hoạt động: lắp ráp mô hình",
+       "text": "Lắp ráp mô hình các phân tử CH₄, C₂H₄, C₂H₂ (Hình 12.8). Quan sát số liên kết đơn, đôi, ba trong mỗi phân tử.",
+       "targets": [
+        "CH4",
+        "C2H4",
+        "C2H2"
+       ],
+       "show": "formula"
+      },
+      {
+       "t": "q",
+       "id": "h12-1q",
+       "sgk": "Hoạt động: lắp ráp mô hình",
+       "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₄ lần lượt là",
+       "opts": [
+        "4 đơn, 1 đôi, 0 ba",
+        "5 đơn, 0 đôi, 0 ba",
+        "2 đơn, 0 đôi, 1 ba"
+       ],
+       "a": 0,
+       "ex": "C₂H₄ có 4 liên kết đơn C–H và 1 liên kết đôi C=C."
+      },
+      {
+       "t": "q",
+       "id": "h12-2q",
+       "sgk": "Hoạt động: lắp ráp mô hình",
+       "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₂ lần lượt là",
+       "opts": [
+        "2 đơn, 0 đôi, 1 ba",
+        "3 đơn, 1 đôi, 0 ba",
+        "4 đơn, 0 đôi, 0 ba"
+       ],
+       "a": 0,
+       "ex": "C₂H₂ có 2 liên kết đơn C–H và 1 liên kết ba C≡C."
+      },
+      {
+       "t": "build",
+       "id": "q12-1",
+       "sgk": "Câu hỏi 1 (c, d)",
+       "text": "Viết công thức electron, công thức cấu tạo và công thức Lewis của CH₄ và NH₃: ghép thẻ rồi xem 3 dạng công thức.",
+       "targets": [
+        "CH4",
+        "NH3"
+       ],
+       "show": "formula"
+      },
+      {
+       "t": "q",
+       "id": "q12-1a",
+       "sgk": "Câu hỏi 1a · Br₂",
+       "text": "Công thức cấu tạo của phân tử bromine (Br₂) là",
+       "opts": [
+        "Br – Br",
+        "Br = Br",
+        "Br ≡ Br"
+       ],
+       "a": 0,
+       "ex": "Br có 7 electron hoá trị như Cl, mỗi Br góp 1 electron: một liên kết đơn."
+      },
+      {
+       "t": "q",
+       "id": "q12-1b",
+       "sgk": "Câu hỏi 1b · H₂S",
+       "text": "Công thức cấu tạo của phân tử hydrogen sulfide (H₂S) là",
+       "opts": [
+        "H – S – H",
+        "H = S = H",
+        "H – H – S"
+       ],
+       "a": 0,
+       "ex": "S có 6 electron hoá trị, thiếu 2, góp chung với 2 nguyên tử H (giống H₂O)."
+      }
+     ]
+    },
+    {
+     "id": "b12-2",
+     "title": "II. Độ âm điện và liên kết hoá học",
+     "page": "tr.59",
+     "items": [
+      {
+       "t": "read",
+       "title": "Hiệu độ âm điện Δχ",
+       "p": [
+        "Độ âm điện đặc trưng cho khả năng hút electron của nguyên tử khi tạo liên kết. Dựa vào hiệu độ âm điện giữa hai nguyên tử có thể dự đoán loại liên kết (trừ một số ngoại lệ như HF, MnI₂)."
+       ],
+       "fig": "dchi"
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "HCl",
+       "show": "dchi",
+       "hint": "Ghép thẻ H với thẻ Cl và xem thanh Δχ.",
+       "done": "Δχ = 3,16 − 2,20 = 0,96: liên kết cộng hoá trị phân cực."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "CO2",
+       "show": "dchi",
+       "hint": "Ghép thẻ C ở giữa hai thẻ O.",
+       "done": "Δχ = 3,44 − 2,55 = 0,89: liên kết C=O phân cực; phân tử thẳng nên độ phân cực hai liên kết triệt tiêu, phân tử không phân cực."
+      },
+      {
+       "t": "ar",
+       "kind": "assemble",
+       "target": "NaCl",
+       "show": "dchi",
+       "hint": "Ghép thẻ Na với thẻ Cl.",
+       "done": "Δχ = 3,16 − 0,93 = 2,23: liên kết ion."
+      },
+      {
+       "t": "read",
+       "title": "Liên kết trung gian",
+       "p": [
+        "Liên kết cộng hoá trị phân cực có thể coi là dạng trung gian giữa liên kết cộng hoá trị không phân cực và liên kết ion."
+       ],
+       "know": "Các chất có liên kết cộng hoá trị có thể là chất rắn, lỏng hoặc khí; nhiệt độ nóng chảy, nhiệt độ sôi thường thấp hơn hợp chất ion. Chất có liên kết cộng hoá trị không phân cực nói chung không dẫn điện ở mọi trạng thái."
+      },
+      {
+       "t": "cls",
+       "id": "q12-2",
+       "sgk": "Câu hỏi 2",
+       "text": "Dựa vào giá trị độ âm điện, dự đoán loại liên kết trong các phân tử sau.",
+       "cats": [
+        "CHT không phân cực",
+        "CHT phân cực",
+        "Ion"
+       ],
+       "rows": [
+        [
+         "MgCl₂",
+         2,
+         "Δχ = 3,16 − 1,31 = 1,85 ≥ 1,7"
+        ],
+        [
+         "AlCl₃",
+         1,
+         "Δχ = 3,16 − 1,61 = 1,55"
+        ],
+        [
+         "HBr",
+         1,
+         "Δχ = 2,96 − 2,20 = 0,76"
+        ],
+        [
+         "O₂",
+         0,
+         "Δχ = 0"
+        ],
+        [
+         "H₂",
+         0,
+         "Δχ = 0"
+        ],
+        [
+         "NH₃",
+         1,
+         "Δχ = 3,04 − 2,20 = 0,84"
+        ]
+       ],
+       "ex": "Dựa vào Bảng 12.1: 0 – 0,4 không phân cực; 0,4 – 1,7 phân cực; từ 1,7 liên kết ion."
+      }
+     ]
+    },
+    {
+     "id": "b12-3",
+     "title": "III. Xen phủ orbital nguyên tử",
+     "page": "tr.60–61",
+     "items": [
+      {
+       "t": "read",
+       "title": "Liên kết σ",
+       "p": [
+        "Khi hai nguyên tử tiến lại gần, các orbital nguyên tử xen phủ một phần. Xen phủ theo trục nối hai hạt nhân (xen phủ trục) tạo liên kết σ. Ví dụ: H₂ (xen phủ s – s), HF (s – p), Cl₂ (p – p).",
+        "Trong H₂, khoảng cách giữa hai hạt nhân là 74 pm, ngắn hơn tổng bán kính hai nguyên tử H (106 pm)."
+       ]
+      },
+      {
+       "t": "read",
+       "title": "Liên kết π",
+       "p": [
+        "Xen phủ bên (trục các orbital song song với nhau, vuông góc với đường nối hai hạt nhân) tạo liên kết π.",
+        "Liên kết đơn là liên kết σ; liên kết đôi gồm một liên kết σ và một liên kết π; liên kết ba gồm một liên kết σ và hai liên kết π."
+       ]
+      },
+      {
+       "t": "ar",
+       "kind": "orbital",
+       "hint": "Lần lượt đặt hai thẻ H sát nhau, thẻ HF, hai thẻ Cl, hai thẻ N để xem 4 kiểu xen phủ."
+      },
+      {
+       "t": "q",
+       "id": "q12-3",
+       "sgk": "Câu hỏi 3",
+       "text": "Sự hình thành liên kết σ và liên kết π khác nhau như thế nào?",
+       "opts": [
+        "σ: xen phủ trục, dọc đường nối hai hạt nhân; π: xen phủ bên, trục các orbital song song nhau",
+        "σ: xen phủ bên; π: xen phủ trục",
+        "σ chỉ có trong liên kết ion, π chỉ có trong liên kết cộng hoá trị"
+       ],
+       "a": 0,
+       "ex": "Liên kết σ tạo bởi xen phủ trục; liên kết π tạo bởi xen phủ bên."
+      },
+      {
+       "t": "q",
+       "id": "q12-4",
+       "sgk": "Câu hỏi 4",
+       "text": "Số liên kết σ và π có trong phân tử C₂H₄ lần lượt là",
+       "opts": [
+        "4 và 0",
+        "2 và 0",
+        "1 và 1",
+        "5 và 1"
+       ],
+       "a": 3,
+       "ex": "4 liên kết C–H (σ) và liên kết đôi C=C (1σ + 1π): 5σ và 1π."
+      }
+     ]
+    },
+    {
+     "id": "b12-4",
+     "title": "IV. Năng lượng liên kết cộng hoá trị",
+     "page": "tr.61–62",
+     "items": [
+      {
+       "t": "read",
+       "title": "Năng lượng liên kết",
+       "def": "Năng lượng liên kết (E_b) là năng lượng cần thiết để phá vỡ một liên kết hoá học trong phân tử ở thể khí thành các nguyên tử ở thể khí; đơn vị thường là kJ/mol.",
+       "p": [
+        "Ví dụ: phá vỡ 1 mol liên kết H–Cl theo HCl(g) → H(g) + Cl(g) cần 432 kJ, nên E_b(H–Cl) = 432 kJ/mol. Năng lượng liên kết càng lớn thì liên kết càng bền."
+       ],
+       "fig": "eb"
+      },
+      {
+       "t": "q",
+       "id": "q12-5",
+       "sgk": "Câu hỏi 5",
+       "text": "Năng lượng liên kết của phân tử Cl₂ là 243 kJ/mol cho biết điều gì?",
+       "opts": [
+        "Cần 243 kJ để phá vỡ 1 mol liên kết Cl–Cl ở thể khí thành nguyên tử",
+        "1 mol Cl₂ có khối lượng 243 g",
+        "1 mol Cl₂ toả ra 243 kJ khi tạo thành chất lỏng"
+       ],
+       "a": 0,
+       "ex": "Theo định nghĩa năng lượng liên kết."
+      },
+      {
+       "t": "q",
+       "id": "q12-6",
+       "sgk": "Câu hỏi 6",
+       "text": "Dựa vào năng lượng liên kết ở Bảng 12.2, chọn phương án đúng khi so sánh độ bền liên kết của Cl₂, Br₂ và I₂.",
+       "opts": [
+        "I₂ > Br₂ > Cl₂",
+        "Br₂ > Cl₂ > I₂",
+        "Cl₂ > Br₂ > I₂",
+        "Cl₂ > I₂ > Br₂"
+       ],
+       "a": 2,
+       "ex": "E_b: Cl–Cl 243, Br–Br 193, I–I 151 kJ/mol; E_b càng lớn liên kết càng bền."
+      }
+     ]
+    }
+   ],
+   "summary": [
+    "Cách viết công thức Lewis của một số chất đơn giản.",
+    "Liên kết cộng hoá trị được tạo thành giữa hai nguyên tử bằng một hay nhiều cặp electron dùng chung.",
+    "Xen phủ orbital theo trục tạo liên kết σ; xen phủ bên tạo liên kết π.",
+    "Liên kết đơn là liên kết σ; liên kết đôi gồm 1σ và 1π; liên kết ba gồm 1σ và 2π.",
+    "Dựa vào hiệu độ âm điện dự đoán loại liên kết: 0 – 0,4 không phân cực; 0,4 – 1,7 phân cực; từ 1,7 liên kết ion.",
+    "Năng lượng liên kết là năng lượng cần để phá vỡ một liên kết trong phân tử ở thể khí thành nguyên tử ở thể khí; đặc trưng cho độ bền liên kết."
+   ],
+   "canDo": "Phân biệt được liên kết ion, liên kết cộng hoá trị phân cực và liên kết cộng hoá trị không phân cực theo độ âm điện."
+  }
+ ]
+}

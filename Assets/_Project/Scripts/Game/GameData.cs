@@ -8,6 +8,7 @@ namespace MoleculeAR
     {
         static MoleculeDatabase _db;
         static MoleculeValidator _validator;
+        static LessonBook _lessons;
 
         public static MoleculeDatabase Db
         {
@@ -20,14 +21,33 @@ namespace MoleculeAR
 
         public static MoleculeValidator Validator => _validator ?? (_validator = new MoleculeValidator(Db));
 
+        /// <summary>Nội dung bài 10, 11, 12 theo SGK.</summary>
+        public static LessonBook Lessons
+        {
+            get
+            {
+                if (_lessons == null) LoadLessons();
+                return _lessons;
+            }
+        }
+
+        static string Read(string name)
+        {
+            var ta = Resources.Load<TextAsset>("Data/" + name);
+            if (ta == null) throw new System.IO.FileNotFoundException("Thiếu Resources/Data/" + name + ".json");
+            return ta.text;
+        }
+
+        static void LoadLessons()
+        {
+            _lessons = LessonBook.Load(Read("lessons"));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            foreach (var e in DataChecker.CheckLessons(_lessons, Db)) Debug.LogError("[Bài học] " + e);
+#endif
+        }
+
         public static void Load()
         {
-            string Read(string name)
-            {
-                var ta = Resources.Load<TextAsset>("Data/" + name);
-                if (ta == null) throw new System.IO.FileNotFoundException("Thiếu Resources/Data/" + name + ".json");
-                return ta.text;
-            }
             _db = MoleculeDatabase.Load(Read("molecules"), Read("ionic"), Read("hbonds"), Read("quiz"));
             _validator = null;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

@@ -149,5 +149,54 @@ namespace MoleculeAR.Core
             foreach (var q in db.Questions)
                 if (q.Answer < 0 || q.Answer >= q.Options.Count) yield return $"{q.Id}: đáp án ngoài phạm vi";
         }
+
+        /// <summary>Kiểm tra lessons.json: mã không trùng, đáp án trong phạm vi, chất và hình có thật.</summary>
+        public static List<string> CheckLessons(LessonBook book, MoleculeDatabase db)
+        {
+            var e = new List<string>();
+            var known = new HashSet<string>(db.Templates.Select(t => t.Id));
+            foreach (var g in book.Nodes.GroupBy(n => n.Id)) if (g.Count() > 1) e.Add($"trùng mã phần {g.Key}");
+            foreach (var g in book.Items.Where(i => i.Id != null).GroupBy(i => i.Id)) if (g.Count() > 1) e.Add($"trùng mã câu {g.Key}");
+            foreach (var u in book.Units)
+            {
+                if (u.Goals.Count == 0 || u.Summary.Count == 0 || string.IsNullOrEmpty(u.IntroQuestion)) e.Add($"{u.Id}: thiếu mục tiêu, câu mở đầu hoặc tổng kết");
+                foreach (var n in u.Nodes)
+                {
+                    if (n.Kind == NodeKind.Section && n.Items.Count == 0) e.Add($"{n.Id}: không có mục nào");
+                    for (int k = 0; k < n.Items.Count; k++) CheckItem(n.Items[k], n.Items[k].Id ?? $"{n.Id}[{k}]", known, e);
+                }
+            }
+            return e;
+        }
+
+        static void CheckItem(LessonItem i, string p, HashSet<string> known, List<string> e)
+        {
+            if (i.Figure != null && !LessonBook.FigureIds.Contains(i.Figure)) e.Add($"{p}: không có hình {i.Figure}");
+            foreach (var t in i.Targets) if (!known.Contains(t)) e.Add($"{p}: chất {t} không có trong dữ liệu");
+            switch (i.Kind)
+            {
+                case ItemKind.Read:
+                    if (string.IsNullOrEmpty(i.Title) || (i.Paragraphs.Count == 0 && i.Definition == null)) e.Add($"{p}: đoạn đọc thiếu nội dung");
+                    break;
+                case ItemKind.Question:
+                    if (i.Id == null) e.Add($"{p}: câu hỏi thiếu mã");
+                    if (i.Options.Count < 2 || i.Answer < 0 || i.Answer >= i.Options.Count) e.Add($"{p}: đáp án ngoài phạm vi");
+                    if (string.IsNullOrEmpty(i.Explanation)) e.Add($"{p}: thiếu giải thích");
+                    break;
+                case ItemKind.Classify:
+                    if (i.Id == null || i.Rows.Count == 0) e.Add($"{p}: câu phân loại thiếu mã hoặc dòng");
+                    foreach (var r in i.Rows) if (r.Answer < 0 || r.Answer >= i.Categories.Count) e.Add($"{p}: dòng {r.Label} có đáp án ngoài phạm vi");
+                    break;
+                case ItemKind.Build:
+                    if (i.Id == null || i.Targets.Count == 0) e.Add($"{p}: bài ghép thiếu mã hoặc chất cần ghép");
+                    break;
+                case ItemKind.Activity:
+                    if (i.Activity == ActivityKind.Assemble && i.Targets.Count != 1) e.Add($"{p}: cần đúng một chất");
+                    if (i.Activity == ActivityKind.Shells && i.Elements.Count == 0) e.Add($"{p}: thiếu thẻ cần quét");
+                    if ((i.Activity == ActivityKind.Lose || i.Activity == ActivityKind.Gain) && (i.Elements.Count != 1 || i.Electrons < 1))
+                        e.Add($"{p}: cần một nguyên tố và số electron");
+                    break;
+            }
+        }
     }
 }

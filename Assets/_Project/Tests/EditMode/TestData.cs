@@ -13,6 +13,10 @@ namespace MoleculeAR.Tests
 
         public static MoleculeDatabase Db => _db ?? (_db = Load());
 
+        static LessonBook _lessons;
+
+        public static LessonBook Lessons => _lessons ?? (_lessons = LessonBook.Load(File.ReadAllText(Path.Combine(DataDirectory(), "lessons.json"))));
+
         public static string DataDirectory()
         {
             const string rel = "Assets/_Project/Resources/Data";
