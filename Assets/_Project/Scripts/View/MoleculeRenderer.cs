@@ -152,6 +152,8 @@ namespace MoleculeAR.View
         public readonly List<AtomView> Atoms = new List<AtomView>();
         public readonly List<BondView> Bonds = new List<BondView>();
         public readonly List<ElectronDot> LonePairDots = new List<ElectronDot>();
+        /// <summary>Các lớp electron từ trong ra ngoài (ShowShells, ShowIonShells).</summary>
+        public readonly List<ShellRing> Rings = new List<ShellRing>();
 
         Transform _content;
         float _alpha = 1f;
@@ -177,6 +179,7 @@ namespace MoleculeAR.View
             Atoms.Clear();
             Bonds.Clear();
             LonePairDots.Clear();
+            Rings.Clear();
             CurrentId = null;
             _alpha = 1f;
         }
@@ -377,17 +380,37 @@ namespace MoleculeAR.View
             CurrentId = "shell:" + e;
             SetScale(ShellScale);
             var info = Elements.Info(e);
+            int missing = info.IsMetal || info.Shells.Length == 0 ? 0 : Mathf.Max(0, info.OctetTarget - info.Shells[info.Shells.Length - 1]);
+            BuildShells(e, info.Shells, missing);
+        }
+
+        /// <summary>Mô hình lớp electron của ion: số electron theo ion, kèm điện tích.</summary>
+        public void ShowIonShells(IonData ion)
+        {
+            if (CurrentId == "ion:" + ion.Id) return;
+            Clear();
+            CurrentId = "ion:" + ion.Id;
+            SetScale(ShellScale);
+            BuildShells(ion.El, ion.Shells, 0);
+            float r = ShellRadius(ion.Shells.Length - 1);
+            F.Charge(Content).Setup(ion.Label, new Vector3(r * 0.8f, r * 0.9f, 0),
+                ion.Charge > 0 ? ChargeLabel.Positive : ChargeLabel.Negative, 7f);
+        }
+
+        /// <summary>Các vòng sít nhau để cả vòng ngoài cùng của Cl/Na (3 lớp) vẫn nằm trong thẻ 7 cm.</summary>
+        static float ShellRadius(int k) => 0.8f + 0.5f * k;
+
+        void BuildShells(Element e, int[] shells, int missing)
+        {
             var nucleus = F.Atom(Content);
             nucleus.Setup(e, 0.5f);
             Atoms.Add(nucleus);
-            for (int k = 0; k < info.Shells.Length; k++)
+            for (int k = 0; k < shells.Length; k++)
             {
                 var ring = F.Shell(Content);
-                bool outer = k == info.Shells.Length - 1;
-                int missing = outer && !info.IsMetal ? Mathf.Max(0, info.OctetTarget - info.Shells[k]) : 0;
-                // Vòng sít nhau (0,8 + 0,5k) để cả vòng ngoài cùng của Cl/Na (3 lớp) vẫn nằm trong thẻ 7 cm.
-                ring.Setup(0.8f + 0.5f * k, info.Shells[k], missing);
+                ring.Setup(ShellRadius(k), shells[k], k == shells.Length - 1 ? missing : 0);
                 ring.transform.localRotation = Quaternion.Euler(20f, 0, 0);
+                Rings.Add(ring);
             }
         }
 
