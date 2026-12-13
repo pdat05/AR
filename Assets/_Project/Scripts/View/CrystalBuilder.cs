@@ -42,8 +42,7 @@ namespace MoleculeAR.View
                 bond.Setup(new Vector3(a.Position.X, a.Position.Y, a.Position.Z), new Vector3(b.Position.X, b.Position.Y, b.Position.Z), 1, grey, grey, Vector3.up);
             }
             var label = f.Charge(_content);
-            label.Text.fontSize = 6f;
-            label.Setup("Tinh thể NaCl: 14 Na⁺, 13 Cl⁻", new Vector3(0, 4.3f, 0), Color.white);
+            label.Setup("Tinh thể NaCl: 14 Na⁺, 13 Cl⁻", new Vector3(0, 4.3f, 0), Color.white, 6f);
         }
 
         public bool IsShown => _content != null;

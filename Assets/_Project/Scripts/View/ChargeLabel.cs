@@ -8,7 +8,7 @@ namespace MoleculeAR.View
     {
         public TextMeshPro Text;
 
-        public static ChargeLabel Create(Transform parent = null, float fontSize = 3f)
+        public static ChargeLabel Create(Transform parent = null, float fontSize = DefaultSize)
         {
             var go = new GameObject("ChargeLabel");
             go.transform.SetParent(parent, false);
@@ -17,8 +17,12 @@ namespace MoleculeAR.View
             return view;
         }
 
-        public void Setup(string text, Vector3 localPosition, Color color)
+        public const float DefaultSize = 3f;
+
+        /// <summary>Luôn đặt lại cỡ chữ: nhãn lấy từ pool có thể đang giữ cỡ của lần dùng trước (tinh thể).</summary>
+        public void Setup(string text, Vector3 localPosition, Color color, float fontSize = DefaultSize)
         {
+            Text.fontSize = fontSize;
             Text.text = text;
             Text.color = color;
             transform.localPosition = localPosition;

@@ -40,6 +40,7 @@ namespace MoleculeAR.View
             Sphere.transform.localScale = Vector3.one * radiusAngstrom;
             _color = (colorOverride ?? info.ColorHex).ToColor();
             ApplyColor();
+            SetLabelVisible(true); // view lấy lại từ pool có thể đang tắt nhãn (tinh thể)
             if (Label != null)
             {
                 Label.text = labelOverride ?? info.Symbol;
