@@ -8,9 +8,9 @@ và hiện mô hình 3D, công thức Lewis, σ/π, phân cực, hiệu ứng el
 ## Chạy nhanh (Unity)
 
 1. Mở thư mục này bằng Unity 6 (6000.0.38f1 trở lên).
-2. Thêm gói Vuforia (không kèm trong repo vì nặng 132 MB): giải nén `com.ptc.vuforia.engine-11.4.4.tgz`
-   vào `C:\UnityPackages\com.ptc.vuforia.engine` (manifest trỏ tới đường dẫn này). Gói phải nằm ở đường dẫn
-   chỉ có chữ không dấu: Vuforia không nạp được `UnityDriver.dll` khi đường dẫn có tiếng Việt.
+2. Thêm gói Vuforia (không kèm trong repo vì nặng 132 MB): chép file `com.ptc.vuforia.engine-11.4.4.tgz` vào thư mục
+   `Packages/` của dự án, **không giải nén, không đổi tên**. Làm trước khi mở Unity. Manifest trỏ tới file này bằng
+   đường dẫn tương đối nên Windows và Mac dùng chung; git bỏ qua file `.tgz`.
 3. **MoleculeAR ▸ Setup Project** (tạo font, prefab, scene, cấu hình).
 4. Mở `Assets/_Project/Scenes/Menu.unity`, bấm Play. Chưa có Vuforia license key thì app dùng thẻ mô phỏng:
    kéo thẻ từ khay lên bàn bằng chuột, **Q/E** xoay, **H** che thẻ. Có key (lưu vào `vuforia_license.txt`) thì
