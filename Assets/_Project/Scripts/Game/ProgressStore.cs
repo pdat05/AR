@@ -12,10 +12,36 @@ namespace MoleculeAR.Game
     public static class ProgressStore
     {
         const string Key = "progress.v1";
+        /// <summary>Tiến độ chế độ học theo SGK (bài 10–12).</summary>
+        const string LessonKey = "progress.v2";
 
         static Dictionary<string, int> _taskStars;
         static Dictionary<string, bool> _answers;
         static HashSet<string> _lessonsDone;
+
+        static LessonProgress _lessonProgress;
+
+        /// <summary>Tiến độ 3 bài học. Sau khi thay đổi thì gọi <see cref="SaveLessons"/>.</summary>
+        public static LessonProgress Lessons
+        {
+            get
+            {
+                if (_lessonProgress != null) return _lessonProgress;
+                try { _lessonProgress = LessonProgress.FromJson(PlayerPrefs.GetString(LessonKey, "")); }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("Không đọc được tiến độ bài học, tạo mới: " + e.Message);
+                    _lessonProgress = new LessonProgress();
+                }
+                return _lessonProgress;
+            }
+        }
+
+        public static void SaveLessons()
+        {
+            PlayerPrefs.SetString(LessonKey, Lessons.ToJson());
+            PlayerPrefs.Save();
+        }
 
         static void Ensure()
         {
@@ -148,6 +174,9 @@ namespace MoleculeAR.Game
         public static void ResetAll()
         {
             PlayerPrefs.DeleteKey(Key);
+            PlayerPrefs.DeleteKey(LessonKey);
+            PlayerPrefs.Save();
+            _lessonProgress = null;
             _taskStars = null;
             Ensure();
         }
