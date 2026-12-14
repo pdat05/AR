@@ -20,15 +20,16 @@ namespace MoleculeAR.View
         string _explore;
 
         /// <summary>Tạo thẻ phản hồi làm con của <paramref name="parent"/> (thường là cột đáy màn hình).</summary>
-        public static FeedbackUI Create(Transform parent)
+        /// <param name="compact">Bản gọn cho bài học: chữ nhỏ hơn một bậc để chừa chỗ cho thẻ và mô hình.</param>
+        public static FeedbackUI Create(Transform parent, bool compact = false)
         {
             var card = UIFactory.Box(parent, "FeedbackUI", UIFactory.Surface, 56).rectTransform;
             var ui = card.gameObject.AddComponent<FeedbackUI>();
-            ui.Build(card);
+            ui.Build(card, compact);
             return ui;
         }
 
-        void Build(RectTransform card)
+        void Build(RectTransform card, bool compact)
         {
             _root = card;
             _card = card.GetComponent<Image>();
@@ -39,15 +40,16 @@ namespace MoleculeAR.View
 
             // Hàng: icon tròn | cột chữ.
             var row = card.gameObject.AddComponent<HorizontalLayoutGroup>();
-            row.spacing = 36;
-            row.padding = new RectOffset(44, 44, 40, 40);
+            row.spacing = compact ? 28 : 36;
+            row.padding = compact ? new RectOffset(34, 34, 28, 28) : new RectOffset(44, 44, 40, 40);
             row.childAlignment = TextAnchor.UpperLeft;
             row.childControlWidth = row.childControlHeight = true;
             row.childForceExpandWidth = row.childForceExpandHeight = false;
 
-            _icoBg = UIFactory.Box(card, "Icon", UIFactory.Text3, 60);
-            UIFactory.Width(_icoBg, 120);
-            UIFactory.Size(_icoBg, 120, 120);
+            float icon = compact ? 96 : 120;
+            _icoBg = UIFactory.Box(card, "Icon", UIFactory.Text3, icon / 2);
+            UIFactory.Width(_icoBg, icon);
+            UIFactory.Size(_icoBg, icon, icon);
             _icoImg = UIFactory.Icon(_icoBg.transform, "check", 64, Color.white);
             UIFactory.Anchor((RectTransform)_icoImg.transform, 0.22f, 0.22f, 0.78f, 0.78f);
             _icoText = UIFactory.Label(_icoBg.transform, "•", 64, Weight.Black, TextAlignmentOptions.Center, Color.white);
@@ -56,8 +58,8 @@ namespace MoleculeAR.View
             var col = UIFactory.Empty(card, "Column");
             UIFactory.Vertical(col, 8, 0);
             UIFactory.Width(col, 0, 1);
-            _title = UIFactory.Label(col, "Chờ thẻ", UIFactory.FontH3, Weight.Black);
-            _message = UIFactory.Label(col, FeedbackText.WaitCards, UIFactory.FontBody, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text2);
+            _title = UIFactory.Label(col, "Chờ thẻ", compact ? UIFactory.FontBody : UIFactory.FontH3, Weight.Black);
+            _message = UIFactory.Label(col, FeedbackText.WaitCards, compact ? UIFactory.FontSmall : UIFactory.FontBody, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text2);
             _hint = UIFactory.Label(col, "", UIFactory.FontBody, Weight.Black, TextAlignmentOptions.TopLeft, UIFactory.OrangeDark);
             _status = UIFactory.Label(col, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text3);
             _hint.gameObject.SetActive(false);
@@ -113,6 +115,15 @@ namespace MoleculeAR.View
             SetState(state);
             if (_title.text != title) _title.text = title;
             if (_message.text != message) _message.text = message;
+        }
+
+        /// <summary>Bài học: màu theo kết quả chấm của hoạt động, cùng màu với khung quanh thẻ.</summary>
+        public void Show(JudgeState state, string title, string message)
+        {
+            Show(state == JudgeState.Ok ? ValidationState.Valid : state == JudgeState.Partial ? ValidationState.Incomplete
+                : state == JudgeState.Wrong ? ValidationState.WrongStructure : ValidationState.Idle, title ?? "", message ?? "");
+            _ring.enabled = state != JudgeState.None;
+            _ring.effectColor = ColorFor(_state);
         }
 
         /// <summary>Chế độ Khám phá: icon xanh dương "e⁻".</summary>

@@ -14,6 +14,7 @@ namespace MoleculeAR.Game
     /// Màn học một phần của bài (PlayerRender trong demo/che-do-hoc.html): đọc, trắc nghiệm, phân loại, thử dẫn điện, kết quả.
     /// Nằm trong HUD của scene ARMain, nền đặc phủ kín camera. Thứ tự mục, chấm câu, hỏi lại câu sai và tính sao
     /// đều do <see cref="LessonPlayer"/> lo; lớp này chỉ vẽ mục hiện tại và chuyển thao tác của người học cho nó.
+    /// Gặp hoạt động dùng thẻ thì ẩn nền và nhường chỗ cho <see cref="LessonArUi"/>.
     /// </summary>
     public sealed class LessonScreen : MonoBehaviour
     {
@@ -46,7 +47,8 @@ namespace MoleculeAR.Game
         }
 
         RectTransform _root, _top, _segments, _viewport, _body, _foot;
-        Image _footBack;
+        Image _back, _footBack;
+        LessonArUi _ar;
         Button _main;
         LessonPlayer _player;
         GameObject _toast;
@@ -59,9 +61,10 @@ namespace MoleculeAR.Game
         public void Init(RectTransform hudRoot, string nodeId)
         {
             // Nền nằm ngoài vùng an toàn để che cả phần camera sau tai thỏ và thanh gạt.
-            var back = Plain(hudRoot.parent, "LessonBackground", UIFactory.Bg);
-            UIFactory.Anchor(back.rectTransform, 0, 0, 1, 1);
-            back.transform.SetAsFirstSibling();
+            _back = Plain(hudRoot.parent, "LessonBackground", UIFactory.Bg);
+            UIFactory.Anchor(_back.rectTransform, 0, 0, 1, 1);
+            _back.transform.SetAsFirstSibling();
+            _ar = LessonArUi.Create(GetComponent<GameModeManager>(), BackToPath);
 
             var panel = Plain(hudRoot, "LessonScreen", UIFactory.Bg);
             panel.raycastTarget = true; // chặn chạm xuống mô hình và nút AR phía sau
@@ -108,8 +111,9 @@ namespace MoleculeAR.Game
             return img;
         }
 
-        static void BackToPath()
+        void BackToPath()
         {
+            _ar.Leave();
             AppSession.MenuPage = "path";
             SceneManager.LoadScene("Menu");
         }
@@ -129,10 +133,18 @@ namespace MoleculeAR.Game
         /// <summary>Vẽ mục hiện tại. Mở đầu và Em đã học không có mục nên vẽ theo loại phần.</summary>
         void Render()
         {
+            var item = _player.Current;
+            if (item != null && item.UsesAr)
+            {
+                _back.gameObject.SetActive(false);
+                _root.gameObject.SetActive(false);
+                _ar.Enter(item, $"Bài {_player.Unit.No} · {_player.Index + 1}/{_player.Count}", FinishActivity, SkipActivity);
+                return;
+            }
+            ShowPanel();
             Clear(_body);
             ResetFoot(UIFactory.Surface);
             ShowTop(true);
-            var item = _player.Current;
             if (item == null)
             {
                 if (_player.Node.Kind == NodeKind.Intro) RenderIntro();
@@ -144,8 +156,7 @@ namespace MoleculeAR.Game
                     case ItemKind.Read: RenderRead(item); break;
                     case ItemKind.Question: RenderQuestion(item); break;
                     case ItemKind.Classify: RenderClassify(item); break;
-                    case ItemKind.Conductivity: RenderConductivity(); break;
-                    default: RenderActivity(item); break;
+                    default: RenderConductivity(); break;
                 }
             RenderSegments();
             FitBody();
@@ -155,6 +166,14 @@ namespace MoleculeAR.Game
                 _retryNoted = true;
                 Toast("Làm lại các câu vừa sai");
             }
+        }
+
+        /// <summary>Rời hoạt động AR (nếu đang làm) và hiện lại nền đặc che camera.</summary>
+        void ShowPanel()
+        {
+            _ar.Leave();
+            _back.gameObject.SetActive(true);
+            _root.gameObject.SetActive(true);
         }
 
         void Next()
@@ -358,22 +377,23 @@ namespace MoleculeAR.Game
             Title("Hoạt động: thử tính dẫn điện");
             UIFactory.Label(_body, "Cho chân kim loại của dụng cụ thử lần lượt tiếp xúc với từng mẫu (Hình 11.3). Đèn sáng thì chất dẫn điện.",
                 UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text2);
-            MainButton("Thử đủ 3 mẫu để tiếp tục", () => { _player.FinishActivity(0); Next(); });
+            MainButton("Thử đủ 3 mẫu để tiếp tục", () => FinishActivity(0));
             EnableMain(false);
             ConductivityView.Create(_body, () => { UIFactory.SetButtonText(_main, "TIẾP TỤC"); EnableMain(true); });
         }
 
-        /// <summary>Hoạt động dùng thẻ AR: hiện đề bài và cho bỏ qua; màn AR thay vào chỗ này ở bước sau.</summary>
-        void RenderActivity(LessonItem item)
+        /// <param name="errors">Số lần ghép sai; chỉ bài ghép thẻ (Build) bị chấm theo số này.</param>
+        void FinishActivity(int errors)
         {
-            if (item.Kind == ItemKind.Build) QuestionHead(item);
-            else
-            {
-                Eyebrow(_player.Node.Title);
-                Title("Hoạt động với thẻ");
-                UIFactory.Label(_body, item.Hint, UIFactory.FontH3, Weight.Black);
-            }
-            MainButton("BỎ QUA", () => { _player.SkipActivity(); Next(); }, ButtonStyle.White);
+            _player.FinishActivity(errors);
+            ProgressStore.SaveLessons();
+            Next();
+        }
+
+        void SkipActivity()
+        {
+            _player.SkipActivity();
+            Next();
         }
 
         // ---------------- Chấm và kết quả ----------------
@@ -396,6 +416,7 @@ namespace MoleculeAR.Game
 
         void RenderResult(NodeResult r)
         {
+            ShowPanel();
             Clear(_body);
             ResetFoot(UIFactory.Surface);
             ShowTop(false);
