@@ -82,7 +82,31 @@ namespace MoleculeAR.Game
             Publish(_status);
         }
 
-        public void TransferElectron() { }
+        /// <summary>
+        /// Nút "Nhường e" / "Nhận e": chỉ khi thẻ đúng đang nằm riêng trên bàn (session.Ready) và chưa có hiệu ứng nào chạy.
+        /// Chạy xong thì báo ActivitySession là đã tạo ion; cất thẻ giữa chừng thì hiệu ứng mất theo thẻ, làm lại được từ đầu.
+        /// </summary>
+        public void TransferElectron()
+        {
+            if (!CanTransfer) return;
+            var e = _session.NeededElement.Value;
+            bool lose = Activity == ActivityKind.Lose;
+            IonData ion = null;
+            foreach (var i in GameData.Db.Ions.Values)
+                if (i.El == e && (lose ? i.Charge > 0 : i.Charge < 0)) { ion = i; break; }
+            if (ion == null) { Debug.LogError($"[Bài học] Không có ion của {Elements.Symbol(e)}"); return; }
+            var session = _session;
+            if (_gm.PlayTransfer(e, ion, () =>
+                {
+                    if (_session != session) return;   // đã sang hoạt động khác
+                    session.MarkTransferred();
+                    Refresh();
+                }))
+                Refresh();
+        }
+
+        bool CanTransfer => _session != null && !_session.Completed && _session.Ready
+                            && (Activity == ActivityKind.Lose || Activity == ActivityKind.Gain) && !_gm.TransferPlaying;
 
         public void OpenCrystal(bool open) { }
 
@@ -151,7 +175,21 @@ namespace MoleculeAR.Game
             StepCount = _session.StepCount,
             Errors = _session.Errors,
             Completed = _session.Completed,
+            CanTransfer = CanTransfer,
         };
+
+        /// <summary>Phát lại trạng thái ngay khi bấm nút, không chờ chu kỳ chấm sau.</summary>
+        void Refresh()
+        {
+            if (_session == null) return;
+            var s = Base();
+            s.State = _status.State;
+            s.Title = _status.Title;
+            s.Message = _status.Message;
+            s.MoleculeId = _status.MoleculeId;
+            s.Element = _status.Element;
+            Publish(s);
+        }
 
         void Publish(StageStatus s)
         {

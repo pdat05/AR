@@ -473,6 +473,29 @@ namespace MoleculeAR.Game
             else UpdateAssemble();
         }
 
+        /// <summary>Có thẻ đang chạy hiệu ứng nhường/nhận electron.</summary>
+        internal bool TransferPlaying
+        {
+            get
+            {
+                foreach (var d in _decor.Values) if (d.TransferPlaying) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Chạy hiệu ứng thành ion trên thẻ đứng riêng của nguyên tố e đang được chấm đúng. False nếu không có thẻ đó.</summary>
+        internal bool PlayTransfer(Element e, IonData ion, System.Action onDone)
+        {
+            foreach (var (group, _, _) in _results)
+            {
+                if (group.Nodes.Count != 1 || group.Nodes[0].Element != e || JudgeOf(group.Key) != JudgeState.Ok) continue;
+                if (!_decor.TryGetValue(group.Nodes[0].CardId, out var d)) continue;
+                d.PlayTransfer(ion, onDone);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Quét thẻ, nhường, nhận electron: mỗi thẻ nguyên tử hiện mô hình lớp electron và khung chấm.</summary>
         void UpdateLessonShells()
         {
@@ -486,7 +509,8 @@ namespace MoleculeAR.Game
                     if (e == null) continue;
                     _decorated.Add(n.CardId);
                     var d = Decor(n.CardId);
-                    d.ShowShells(n.Element);
+                    if (_stage.Activity == ActivityKind.Shells) d.ShowShells(n.Element);
+                    else d.ShowIonAtom(n.Element);
                     d.SetJudge(state);
                     d.SetLocked(null);
                     d.Place(e.Position, e.Rotation);
