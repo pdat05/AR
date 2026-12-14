@@ -73,6 +73,9 @@ namespace MoleculeAR.Game
         RectTransform _top, _side;
         readonly List<JudgeInput> _judgeIn = new List<JudgeInput>();
         readonly Dictionary<string, JudgeState> _judgeByKey = new Dictionary<string, JudgeState>();
+        /// <summary>Thẻ phân tử NH₃ đang ghép với thẻ H⁺ thành NH₄⁺ (không vẽ và chấm riêng nữa).</summary>
+        readonly HashSet<string> _nh4Cards = new HashSet<string>();
+        ValidationResult _nh4Result;
 
         // Bộ nhớ dùng lại mỗi khung hình (tránh cấp phát rác trên điện thoại).
         readonly Dictionary<string, string> _loggedErrors = new Dictionary<string, string>();
@@ -287,6 +290,7 @@ namespace MoleculeAR.Game
         {
             ClearAllViews();
             _judgeByKey.Clear();
+            _nh4Cards.Clear();
         }
 
         void ClearAllViews()
@@ -324,15 +328,70 @@ namespace MoleculeAR.Game
             var visibleIds = nodes.Where(n => n.IsVisible).Select(n => n.CardId).ToList();
             _lock.Enabled = true;
             _lock.Update(groups, visibleIds, now);
+            var nh4 = Mode == AppSession.Mode.Lesson && _stage.Active ? AmmoniumGroup(groups) : null;
+            if (nh4 == null) _nh4Cards.Clear();
             foreach (var g in groups)
             {
+                if (nh4 != null && g.Nodes.Count == 1 && g.Nodes[0].CardId == nh4.Nodes[1].CardId) continue; // thẻ H⁺ đã vào NH₄⁺
                 var raw = _validator.Validate(_lock.Augment(g));
                 var stable = _stabilizer.Push(g.Key, raw, now);
                 _results.Add((g, raw, stable));
             }
+            if (nh4 != null)
+            {
+                // Qua bộ chống nhấp nháy như nhóm thường: đưa hai thẻ lại gần 0,5 giây mới hiện NH₄⁺.
+                var raw = AmmoniumResult();
+                _results.Add((nh4, raw, _stabilizer.Push(nh4.Key, raw, now)));
+            }
             _stabilizer.Sweep(now);
             ObserveResults();
             if (Mode == AppSession.Mode.Lesson) JudgeLesson();
+        }
+
+        /// <summary>
+        /// Thẻ phân tử không đi qua đồ thị khoảng cách. Ở bài học, thẻ NH₃ đặt cạnh thẻ H⁺ (đứng riêng, cách dưới 11 cm)
+        /// được ghép thành nhóm hai nút: nút NH₃ mang nguyên tố N và là trung tâm, nút còn lại là H⁺.
+        /// </summary>
+        CardGroup AmmoniumGroup(IReadOnlyList<CardGroup> groups)
+        {
+            _nh4Cards.Clear();
+            CardNode hp = null;
+            foreach (var g in groups)
+                if (g.Nodes.Count == 1 && g.Nodes[0].Element == Element.HPlus && _lock.GetLock(g.Nodes[0].CardId) == null) { hp = g.Nodes[0]; break; }
+            if (hp == null) return null;
+            var hpPos = hp.Position.ToUnity();
+            CardRegistry.Entry nh3 = null;
+            float best = MoleculeCardThreshold;
+            foreach (var c in _registry.VisibleMoleculeCards(_molCards))
+            {
+                if (c.MoleculeId != "NH3") continue;
+                float d = Vector3.Distance(c.Position, hpPos);
+                if (d < best) { best = d; nh3 = c; }
+            }
+            if (nh3 == null) return null;
+            _nh4Cards.Add(nh3.CardId);
+            var n = new CardNode(nh3.CardId, Element.N, nh3.Position.ToNumerics()) { Rotation = nh3.Rotation.ToNumerics() };
+            return new CardGroup
+            {
+                Nodes = new[] { n, hp },
+                Edges = new[] { (0, 1) },
+                Centroid = (n.Position + hp.Position) * 0.5f,
+                CentralIndex = 0,
+            };
+        }
+
+        /// <summary>Kết quả hợp lệ NH₄⁺ (có Graph của ion để vẽ), dựng một lần từ dữ liệu.</summary>
+        ValidationResult AmmoniumResult()
+        {
+            if (_nh4Result != null) return _nh4Result;
+            var m = _db.Molecule("NH4");
+            var g = new MoleculeGraph();
+            foreach (var a in m.Atoms) g.AddAtom(a.El);
+            foreach (var b in m.Bonds) g.AddEdge(b.A, b.B);
+            _nh4Result = _validator.Validate(g);
+            if (_nh4Result.State != ValidationState.Valid || _nh4Result.MoleculeId != "NH4")
+                Debug.LogError("[Bài học] Đồ thị NH₄⁺ không hợp lệ: " + _nh4Result);
+            return _nh4Result;
         }
 
         /// <summary>
@@ -351,7 +410,7 @@ namespace MoleculeAR.Game
                                    : new JudgeInput { Key = group.Key, Single = group.Nodes[0].Element });
             }
             foreach (var c in _registry.VisibleMoleculeCards(_molCards))
-                _judgeIn.Add(new JudgeInput { Key = c.CardId, MoleculeCard = c.MoleculeId });
+                if (!_nh4Cards.Contains(c.CardId)) _judgeIn.Add(new JudgeInput { Key = c.CardId, MoleculeCard = c.MoleculeId });
             var res = _stage.Judge(_judgeIn);
             for (int i = 0; i < res.Count; i++) _judgeByKey[_judgeIn[i].Key] = res[i].State;
         }
@@ -551,7 +610,9 @@ namespace MoleculeAR.Game
                     _decorated.Add(n.CardId);
                     if (showModel) _mergedCards.Add(n.CardId);
                     var d = Decor(n.CardId);
-                    d.ShowAtom(n.Element, !showModel);
+                    // Thẻ NH₃ trong nhóm NH₄⁺: chưa thành ion thì vẫn hiện phân tử NH₃ của thẻ.
+                    if (e.IsMoleculeCard) { if (showModel) d.HideModel(); else d.ShowMolecule(_db.Molecule(e.MoleculeId)); }
+                    else d.ShowAtom(n.Element, !showModel);
                     if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
                     else if (Mode == AppSession.Mode.Tutorial) d.SetJudge(group.Nodes.Count > 1 ? ToJudge(shown.State) : JudgeState.None);
                     else d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
@@ -655,6 +716,7 @@ namespace MoleculeAR.Game
             // Thẻ phân tử đứng riêng: hiện mô hình phân tử của nó.
             foreach (var c in cards)
             {
+                if (_nh4Cards.Contains(c.CardId)) continue;   // đã vẽ trong nhóm NH₄⁺
                 if (_paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
                 var d = Decor(c.CardId);
                 d.ShowMolecule(_db.Molecule(c.MoleculeId));
