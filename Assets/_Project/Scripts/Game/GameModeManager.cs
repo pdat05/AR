@@ -70,6 +70,8 @@ namespace MoleculeAR.Game
         DebugGraphView _debugView;
         string _lastInfoId;
         LessonStage _stage;
+        LessonScreen _lesson;
+        TutorialScreen _tutorial;
         RectTransform _top, _side;
         readonly List<JudgeInput> _judgeIn = new List<JudgeInput>();
         readonly Dictionary<string, JudgeState> _judgeByKey = new Dictionary<string, JudgeState>();
@@ -280,6 +282,18 @@ namespace MoleculeAR.Game
                 _quiz = gameObject.AddComponent<QuizManager>();
                 _quiz.Init(_db, _hudRoot, _feedback, AppSession.LessonId, 220);
                 _quiz.TaskStarted += _ => { _lock.UnlockAll(); _crystal.Clear(); };
+            }
+            // Chưa chọn phần học (mở thẳng ARMain trong Editor) thì không dựng màn bài học.
+            if (mode == AppSession.Mode.Lesson && _lesson == null &&
+                (AppSession.LessonNode == AppSession.ReviewLesson || GameData.Lessons.Node(AppSession.LessonNode) != null))
+            {
+                _lesson = gameObject.AddComponent<LessonScreen>();
+                _lesson.Init(_hudRoot, AppSession.LessonNode);
+            }
+            if (mode == AppSession.Mode.Tutorial && _tutorial == null)
+            {
+                _tutorial = gameObject.AddComponent<TutorialScreen>();
+                _tutorial.Init(this);
             }
             _info.Hide();
             ClearAllViews();

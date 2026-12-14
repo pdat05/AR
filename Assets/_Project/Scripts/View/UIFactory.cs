@@ -39,6 +39,25 @@ namespace MoleculeAR.View
         // ---------- Cỡ chữ (đơn vị canvas 1080 × 1920) ----------
         public const float FontTitle = 72, FontH2 = 56, FontH3 = 50, FontBody = 44, FontSmall = 38, FontTiny = 32, FontButton = 46;
 
+        const string FontKey = "set.font";
+        static float _fontScale;
+
+        /// <summary>Hệ số cỡ chữ người học chọn ở Cài đặt (Vừa 1, Lớn 1,15), lưu trên máy. Đổi xong phải dựng lại màn hình đang mở.</summary>
+        public static float FontScale
+        {
+            get
+            {
+                if (_fontScale <= 0f) _fontScale = Mathf.Clamp(PlayerPrefs.GetFloat(FontKey, 1f), 1f, 1.15f);
+                return _fontScale;
+            }
+            set
+            {
+                _fontScale = value;
+                PlayerPrefs.SetFloat(FontKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
         // ---------- Canvas ----------
@@ -192,7 +211,7 @@ namespace MoleculeAR.View
             var t = go.GetComponent<TextMeshProUGUI>();
             t.font = FontLibrary.Get(weight);
             t.text = text;
-            t.fontSize = size;
+            t.fontSize = size * FontScale;
             t.alignment = align;
             t.color = color ?? Text;
             t.textWrappingMode = TextWrappingModes.Normal;
@@ -402,6 +421,53 @@ namespace MoleculeAR.View
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40;
             return content;
+        }
+
+        // ---------- Nhắc nhanh ----------
+
+        /// <summary>Khung tối ở đầu màn hình, tự tắt; câu dài hiện lâu hơn để kịp đọc.</summary>
+        public static GameObject Toast(Transform parent, string message, float side)
+        {
+            var box = Box(parent, "Toast", Text, 40);
+            var rt = box.rectTransform;
+            Anchor(rt, 0, 1, 1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.offsetMin = new Vector2(side, 0);
+            rt.offsetMax = new Vector2(-side, -40);
+            Vertical(rt, 0, 40);
+            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Label(rt, message, FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
+            UnityEngine.Object.Destroy(box.gameObject, Mathf.Clamp(message.Length * 0.05f, 2.4f, 8f));
+            return box.gameObject;
+        }
+
+        // ---------- Hộp hỏi ----------
+
+        /// <summary>Hộp trắng giữa màn hình trên nền mờ, các nút xếp dọc. Bấm nút nào cũng đóng hộp rồi mới chạy việc của nút.</summary>
+        /// <param name="parent">Nên là canvas để nền mờ phủ kín màn hình.</param>
+        /// <param name="body">Dựng nội dung nằm giữa tiêu đề và các nút.</param>
+        public static GameObject Dialog(Transform parent, string title, Action<RectTransform> body,
+            params (string Text, ButtonStyle Style, Action OnClick)[] buttons)
+        {
+            const float side = 54;
+            var shade = Box(parent, "Dialog", new Color(0.06f, 0.08f, 0.12f, 0.5f), 4);
+            shade.type = Image.Type.Simple;
+            shade.sprite = null;
+            shade.raycastTarget = true; // chặn chạm xuống trang phía sau
+            Anchor(shade.rectTransform, 0, 0, 1, 1);
+            var sheet = CardBox(shade.transform, "Sheet", 54, 30, null, false);
+            Anchor(sheet, 0, 0.5f, 1, 0.5f);
+            sheet.offsetMin = new Vector2(side, 0);
+            sheet.offsetMax = new Vector2(-side, 0);
+            sheet.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Label(sheet, title, FontH2, Weight.Black);
+            body(sheet);
+            foreach (var (text, style, onClick) in buttons)
+            {
+                var run = onClick;
+                Button(sheet, text, () => { UnityEngine.Object.Destroy(shade.gameObject); run?.Invoke(); }, style).name = "Dialog " + text;
+            }
+            return shade.gameObject;
         }
 
         // ---------- Nhãn 3D ----------
