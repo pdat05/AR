@@ -125,6 +125,28 @@ namespace MoleculeAR.Game
             _model.ShowMolecule(m);
         }
 
+        OrbitalView _orbital;
+
+        /// <summary>Thẻ phân tử (HF) trong hoạt động xen phủ orbital: orbital thay cho mô hình bi–que; null thì trở lại.</summary>
+        public void ShowOrbital(MoleculeData m)
+        {
+            if (m == null)
+            {
+                if (_orbital == null || _orbital.CurrentId == null) return;
+                _orbital.Clear();
+                _model.Suppressed = false;
+                return;
+            }
+            if (_orbital == null)
+            {
+                var go = new GameObject("Orbital");
+                go.transform.SetParent(_model.transform, false);
+                _orbital = go.AddComponent<OrbitalView>();
+            }
+            _orbital.Show(m);
+            _model.Suppressed = _orbital.CurrentId != null;
+        }
+
         public void HideModel()
         {
             _model.gameObject.SetActive(false);
@@ -166,6 +188,7 @@ namespace MoleculeAR.Game
 
         public void Destroy()
         {
+            if (_orbital != null) _orbital.Clear();
             _ion.ResetToAtom();
             RestoreFace();
             CardFace.For(_cardId)?.SetModelShadow(0f, Vector2.zero);

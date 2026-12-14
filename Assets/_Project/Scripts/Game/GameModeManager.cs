@@ -415,6 +415,11 @@ namespace MoleculeAR.Game
             for (int i = 0; i < res.Count; i++) _judgeByKey[_judgeIn[i].Key] = res[i].State;
         }
 
+        /// <summary>Hoạt động xen phủ orbital, nhóm được chấm đúng: phân tử cần hiện orbital (H₂, HF, Cl₂, N₂), ngược lại null.</summary>
+        MoleculeData OrbitalFor(string key, string moleculeId) =>
+            _stage.Activity == ActivityKind.Orbital && JudgeOf(key) == JudgeState.Ok && System.Array.IndexOf(ActivitySession.OrbitalMolecules, moleculeId) >= 0
+                ? _db.Molecule(moleculeId) : null;
+
         JudgeState JudgeOf(string key) => _judgeByKey.TryGetValue(key, out var s) ? s : JudgeState.None;
 
         /// <summary>Màn hướng dẫn: khung theo kết quả ghép (Na + Mg không thành chất thì đỏ).</summary>
@@ -622,6 +627,7 @@ namespace MoleculeAR.Game
                         _presenters[group.Key] = p;
                     }
                     p.Update(group, stable, _db, _registry);
+                    if (Mode == AppSession.Mode.Lesson) p.SetOrbital(OrbitalFor(group.Key, stable.MoleculeId));
                 }
                 // Thẻ không thuộc mô hình hoàn chỉnh: nguyên tử nổi trên thẻ và khung màu theo trạng thái.
                 foreach (var n in group.Nodes)
@@ -747,7 +753,11 @@ namespace MoleculeAR.Game
                 if (_paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
                 var d = Decor(c.CardId);
                 d.ShowMolecule(_db.Molecule(c.MoleculeId));
-                if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(c.CardId));
+                if (Mode == AppSession.Mode.Lesson)
+                {
+                    d.SetJudge(JudgeOf(c.CardId));
+                    d.ShowOrbital(OrbitalFor(c.CardId, c.MoleculeId)); // HF: thẻ phân tử đứng một mình
+                }
                 d.Place(c.Position, c.Rotation);
             }
         }
