@@ -22,6 +22,9 @@ namespace MoleculeAR.Game
         readonly string _cardId;
         readonly GameObject _root;
         readonly MoleculeRenderer _model;
+        readonly IonTransferView _ion;
+        /// <summary>Mặt thẻ đang ghi ion (Na⁺) sau khi nhường/nhận electron: cất thẻ thì trả về mặt thẻ nguyên tử.</summary>
+        bool _ionFace;
         float _footprint;
         bool _bob, _spotInit;
         Vector3 _spotBase = AtomSpot, _spot;
@@ -38,6 +41,44 @@ namespace MoleculeAR.Game
             modelGo.transform.SetParent(_root.transform, false);
             modelGo.transform.localPosition = AtomSpot;
             _model = modelGo.AddComponent<MoleculeRenderer>();
+            _ion = modelGo.AddComponent<IonTransferView>();
+        }
+
+        /// <summary>Hiệu ứng nhường/nhận electron đang chạy trên thẻ này.</summary>
+        public bool TransferPlaying => _ion.IsPlaying;
+
+        /// <summary>
+        /// Mô hình lớp electron của hoạt động nhường/nhận electron. Đi qua IonTransferView thay cho ShowShells,
+        /// để mô hình ion đã tạo không bị vẽ đè lại thành nguyên tử.
+        /// </summary>
+        public void ShowIonAtom(Element e)
+        {
+            _model.gameObject.SetActive(true);
+            _bob = false;
+            _spotBase = ShellSpot;
+            _footprint = 0.035f;
+            _ion.ShowAtom(e);
+        }
+
+        /// <summary>Chạy hiệu ứng thành ion và đổi mặt thẻ sang ký hiệu ion (Na⁺) với lớp electron mới (2 · 8).</summary>
+        public void PlayTransfer(IonData ion, System.Action onDone)
+        {
+            _ion.Play(ion, onDone);
+            var face = CardFace.For(_cardId);
+            if (face == null) return;
+            var c = CardFace.ContentFor(_cardId);
+            face.SetContent(c.Number, c.Mass, ion.Label, "Ion " + c.Name, string.Join(" · ", ion.Shells), c.Band);
+            _ionFace = true;
+        }
+
+        void RestoreFace()
+        {
+            if (!_ionFace) return;
+            _ionFace = false;
+            var face = CardFace.For(_cardId);
+            if (face == null) return;
+            var c = CardFace.ContentFor(_cardId);
+            face.SetContent(c.Number, c.Mass, c.Big, c.Name, c.Foot, c.Band);
         }
 
         public void Place(Vector3 position, Quaternion rotation)
@@ -66,6 +107,7 @@ namespace MoleculeAR.Game
 
         public void ShowShells(Element e)
         {
+            if (_ionFace || _ion.IsPlaying) { _ion.ResetToAtom(); RestoreFace(); }
             _model.gameObject.SetActive(true);
             _bob = false;
             _spotBase = ShellSpot;
@@ -83,6 +125,28 @@ namespace MoleculeAR.Game
             _model.ShowMolecule(m);
         }
 
+        OrbitalView _orbital;
+
+        /// <summary>Thẻ phân tử (HF) trong hoạt động xen phủ orbital: orbital thay cho mô hình bi–que; null thì trở lại.</summary>
+        public void ShowOrbital(MoleculeData m)
+        {
+            if (m == null)
+            {
+                if (_orbital == null || _orbital.CurrentId == null) return;
+                _orbital.Clear();
+                _model.Suppressed = false;
+                return;
+            }
+            if (_orbital == null)
+            {
+                var go = new GameObject("Orbital");
+                go.transform.SetParent(_model.transform, false);
+                _orbital = go.AddComponent<OrbitalView>();
+            }
+            _orbital.Show(m);
+            _model.Suppressed = _orbital.CurrentId != null;
+        }
+
         public void HideModel()
         {
             _model.gameObject.SetActive(false);
@@ -94,6 +158,15 @@ namespace MoleculeAR.Game
         {
             if (_highlight == null) _highlight = ViewFactory.Ensure().Highlight(_root.transform);
             _highlight.SetState(state);
+        }
+
+        /// <summary>Khung chấm của chế độ Bài học, dấu ✓ ✕ quay theo chiều chữ trên mặt thẻ ảo.</summary>
+        public void SetJudge(JudgeState state)
+        {
+            if (_highlight == null) _highlight = ViewFactory.Ensure().Highlight(_root.transform);
+            var face = CardFace.For(_cardId);
+            _highlight.transform.localRotation = face != null ? face.Turn : Quaternion.identity;
+            _highlight.SetJudge(state);
         }
 
         public void SetLocked(LockedFragment fragment)
@@ -115,6 +188,9 @@ namespace MoleculeAR.Game
 
         public void Destroy()
         {
+            if (_orbital != null) _orbital.Clear();
+            _ion.ResetToAtom();
+            RestoreFace();
             CardFace.For(_cardId)?.SetModelShadow(0f, Vector2.zero);
             _model.Clear();
             if (_highlight != null) ViewFactory.Ensure().Release(_highlight);

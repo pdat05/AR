@@ -134,6 +134,35 @@ namespace MoleculeAR.Game
             return worst <= 0f ? float.MaxValue : worst;
         }
 
+        OrbitalView _orbital;
+        bool _modelHidden;
+
+        /// <summary>Ẩn mô hình nhỏ (vẫn giữ thẻ ghép), ví dụ khi tinh thể NaCl đang mở phía trên nhóm thẻ.</summary>
+        public void SetModelHidden(bool hidden)
+        {
+            _modelHidden = hidden;
+            ApplyHidden();
+        }
+
+        /// <summary>Hoạt động xen phủ orbital: hiện orbital của chất thay cho mô hình bi–que; null thì trở lại bi–que.</summary>
+        public void SetOrbital(MoleculeData m)
+        {
+            if (m == null) { if (_orbital != null) _orbital.Clear(); }
+            else
+            {
+                if (_orbital == null)
+                {
+                    var go = new GameObject("Orbital");
+                    go.transform.SetParent(_root.transform, false);
+                    _orbital = go.AddComponent<OrbitalView>();
+                }
+                _orbital.Show(m);
+            }
+            ApplyHidden();
+        }
+
+        void ApplyHidden() => _renderer.Suppressed = _modelHidden || (_orbital != null && _orbital.CurrentId != null);
+
         public void SetAlpha(float a)
         {
             _renderer.SetAlpha(a);
@@ -143,6 +172,7 @@ namespace MoleculeAR.Game
 
         public void Destroy()
         {
+            if (_orbital != null) _orbital.Clear();
             _animator.Stop();
             _renderer.Clear();
             Object.Destroy(_root);

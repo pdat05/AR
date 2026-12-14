@@ -60,7 +60,7 @@ namespace MoleculeAR
     /// <summary>Lựa chọn của người dùng giữa hai scene.</summary>
     public static class AppSession
     {
-        public enum Mode { Explore, Assemble, Mission }
+        public enum Mode { Explore, Assemble, Mission, Lesson, Tutorial }
 
         public static Mode CurrentMode = Mode.Assemble;
         /// <summary>Trang đang mở ở scene Menu (home, path, results, guide) để quay lại đúng chỗ.</summary>
@@ -69,5 +69,7 @@ namespace MoleculeAR
         public static string LessonId;
         /// <summary>Mã lộ trình đặc biệt: chế độ Ôn tập, chỉ làm lại nhiệm vụ/câu từng sai.</summary>
         public const string ReviewLesson = "__review__";
+        /// <summary>Phần đang mở ở chế độ Bài học (b10-intro, b10-1…); bằng ReviewLesson là lượt ôn tập.</summary>
+        public static string LessonNode;
     }
 }
