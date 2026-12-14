@@ -13,7 +13,7 @@ namespace MoleculeAR.View
         [SerializeField] List<ElectronDot> _dots = new List<ElectronDot>();
         public const float DefaultSpeed = 20f;
         public float DegreesPerSecond = DefaultSpeed;
-        static readonly Color RingColor = new Color(0.7f, 0.82f, 1f, 0.28f);
+        static readonly Color RingColor = new Color(0.7f, 0.82f, 1f, 0.06f);
 
         public static ShellRing Create(Transform parent = null)
         {
