@@ -71,6 +71,7 @@ namespace MoleculeAR.Game
         string _lastInfoId;
         LessonStage _stage;
         LessonScreen _lesson;
+        TutorialScreen _tutorial;
         RectTransform _top, _side;
         readonly List<JudgeInput> _judgeIn = new List<JudgeInput>();
         readonly Dictionary<string, JudgeState> _judgeByKey = new Dictionary<string, JudgeState>();
@@ -288,6 +289,11 @@ namespace MoleculeAR.Game
             {
                 _lesson = gameObject.AddComponent<LessonScreen>();
                 _lesson.Init(_hudRoot, AppSession.LessonNode);
+            }
+            if (mode == AppSession.Mode.Tutorial && _tutorial == null)
+            {
+                _tutorial = gameObject.AddComponent<TutorialScreen>();
+                _tutorial.Init(this);
             }
             _info.Hide();
             ClearAllViews();

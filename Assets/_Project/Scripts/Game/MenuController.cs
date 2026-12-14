@@ -43,6 +43,7 @@ namespace MoleculeAR.Game
             Show(AppSession.MenuPage);
             if (Notice != null) Toast(Notice);
             Notice = null;
+            InviteTutorial();
         }
 
         // ---------------- Thanh điều hướng ----------------
@@ -458,9 +459,8 @@ namespace MoleculeAR.Game
                 Render("settings");
             });
 
-            // TODO M6: mở AppSession.Mode.Tutorial. Hiện chế độ này chưa có màn hình và nút đóng nên chưa cho vào.
             Link(SettingGroup("Hỗ trợ"), "book", UIFactory.Primary, UIFactory.PrimarySoft, "Hướng dẫn sử dụng", "Làm thử từng bước với thẻ trên bàn",
-                () => Toast("Phần hướng dẫn thực hành sẽ có ở bản sau."));
+                () => Go(AppSession.Mode.Tutorial, null));
             Link(SettingGroup("Dữ liệu"), "redo", UIFactory.RedDark, UIFactory.RedSoft, "Xoá tiến độ học tập", "Xoá sao, phần đã học và danh sách Ôn tập", ConfirmReset);
         }
 
@@ -527,28 +527,32 @@ namespace MoleculeAR.Game
         /// <summary>Hỏi lại trước khi xoá. Chỉ xoá tiến độ và kết quả cũ, giữ cỡ chữ và cỡ mô hình.</summary>
         void ConfirmReset()
         {
-            var shade = UIFactory.Box(_canvas.transform, "Confirm", new Color(0.06f, 0.08f, 0.12f, 0.5f), 4);
-            shade.type = Image.Type.Simple; shade.sprite = null;
-            shade.raycastTarget = true; // chặn chạm xuống trang phía sau
-            UIFactory.Anchor(shade.rectTransform, 0, 0, 1, 1);
-            var sheet = UIFactory.CardBox(shade.transform, "Sheet", 54, 30, null, false);
-            sheet.GetComponent<Image>().raycastTarget = true;
-            UIFactory.Anchor(sheet, 0, 0.5f, 1, 0.5f);
-            sheet.offsetMin = new Vector2(Side, 0);
-            sheet.offsetMax = new Vector2(-Side, 0);
-            sheet.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            UIFactory.Label(sheet, "Xoá tiến độ học tập?", UIFactory.FontH2, Weight.Black);
-            UIFactory.Label(sheet, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Cỡ chữ và cỡ mô hình vẫn giữ nguyên.",
-                UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text2);
-            UIFactory.Button(sheet, "XOÁ", () =>
-            {
-                Destroy(shade.gameObject);
-                ResultLogger.Clear();
-                ProgressStore.ResetAll();
-                Show("settings");
-                Toast("Đã xoá tiến độ học tập.");
-            }, ButtonStyle.Red).name = "ConfirmDelete";
-            UIFactory.Button(sheet, "HUỶ", () => Destroy(shade.gameObject), ButtonStyle.White).name = "ConfirmCancel";
+            UIFactory.Dialog(_canvas.transform, "Xoá tiến độ học tập?",
+                body => Paragraph(body, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Cỡ chữ và cỡ mô hình vẫn giữ nguyên."),
+                ("XOÁ", ButtonStyle.Red, () =>
+                {
+                    ResultLogger.Clear();
+                    ProgressStore.ResetAll();
+                    Show("settings");
+                    Toast("Đã xoá tiến độ học tập.");
+                }),
+                ("HUỶ", ButtonStyle.White, null));
         }
+
+        // ---------------- Mời làm hướng dẫn ----------------
+
+        /// <summary>Lần đầu mở app thì mời làm hướng dẫn, chỉ mời một lần; làm lại được từ Cài đặt.</summary>
+        void InviteTutorial()
+        {
+            if (TutorialScreen.Invited) return;
+            TutorialScreen.Invited = true;
+            UIFactory.Dialog(_canvas.transform, "Làm quen với thẻ AR",
+                body => Paragraph(body, "Làm thử 8 bước ngắn với thẻ Na, Mg và Cl trên bàn: đặt thẻ, ghép, tách và cất thẻ. Em có thể làm lại bất cứ lúc nào trong Cài đặt."),
+                ("LÀM THỬ", ButtonStyle.Green, () => Go(AppSession.Mode.Tutorial, null)),
+                ("ĐỂ SAU", ButtonStyle.White, null));
+        }
+
+        static void Paragraph(Transform parent, string text) =>
+            UIFactory.Label(parent, text, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.Text2);
     }
 }

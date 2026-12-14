@@ -31,6 +31,9 @@ namespace MoleculeAR.View
         /// <summary>Bảng đang hiện và đang mở phần chi tiết.</summary>
         public bool IsOpen => _expanded && _root.gameObject.activeSelf;
 
+        /// <summary>Nút Chi tiết / Thu gọn, để màn hướng dẫn chỉ tay vào.</summary>
+        public Button ToggleButton => _toggle;
+
         /// <summary>Bảng vừa đổi chiều cao do người học bấm Chi tiết / Thu gọn.</summary>
         public event Action Resized;
 

@@ -441,6 +441,35 @@ namespace MoleculeAR.View
             return box.gameObject;
         }
 
+        // ---------- Hộp hỏi ----------
+
+        /// <summary>Hộp trắng giữa màn hình trên nền mờ, các nút xếp dọc. Bấm nút nào cũng đóng hộp rồi mới chạy việc của nút.</summary>
+        /// <param name="parent">Nên là canvas để nền mờ phủ kín màn hình.</param>
+        /// <param name="body">Dựng nội dung nằm giữa tiêu đề và các nút.</param>
+        public static GameObject Dialog(Transform parent, string title, Action<RectTransform> body,
+            params (string Text, ButtonStyle Style, Action OnClick)[] buttons)
+        {
+            const float side = 54;
+            var shade = Box(parent, "Dialog", new Color(0.06f, 0.08f, 0.12f, 0.5f), 4);
+            shade.type = Image.Type.Simple;
+            shade.sprite = null;
+            shade.raycastTarget = true; // chặn chạm xuống trang phía sau
+            Anchor(shade.rectTransform, 0, 0, 1, 1);
+            var sheet = CardBox(shade.transform, "Sheet", 54, 30, null, false);
+            Anchor(sheet, 0, 0.5f, 1, 0.5f);
+            sheet.offsetMin = new Vector2(side, 0);
+            sheet.offsetMax = new Vector2(-side, 0);
+            sheet.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Label(sheet, title, FontH2, Weight.Black);
+            body(sheet);
+            foreach (var (text, style, onClick) in buttons)
+            {
+                var run = onClick;
+                Button(sheet, text, () => { UnityEngine.Object.Destroy(shade.gameObject); run?.Invoke(); }, style).name = "Dialog " + text;
+            }
+            return shade.gameObject;
+        }
+
         // ---------- Nhãn 3D ----------
 
         /// <summary>Nhãn 3D trong không gian thế giới, luôn quay về camera.</summary>
