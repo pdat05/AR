@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MoleculeAR.Core;
 using MoleculeAR.View;
 using TMPro;
@@ -22,6 +23,9 @@ namespace MoleculeAR.Game
         LessonItem _item;
         RectTransform _root, _top, _card, _bottom;
         FeedbackUI _feedback;
+        InfoPanel _info;
+        /// <summary>Chất hoặc nguyên tử đang hiện ở bảng thông tin, để chỉ dựng lại khi đổi.</summary>
+        string _infoKey;
         TextMeshProUGUI _place, _stepText;
         Button _skip, _main, _transfer, _openCrystal, _solid;
         readonly List<Image> _dots = new List<Image>();
@@ -85,6 +89,9 @@ namespace MoleculeAR.Game
             _bottom.offsetMax = new Vector2(-Margin, 36);
             UIFactory.Vertical(_bottom, 26);
             _bottom.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _info = InfoPanel.Create(_bottom, true);
+            _info.GetComponent<Image>().raycastTarget = true;
+            _info.Resized += FitMiddle;
             _feedback = FeedbackUI.Create(_bottom, true);
             _feedback.GetComponent<Image>().raycastTarget = true;
             _feedback.SetStatus(null);
@@ -133,6 +140,8 @@ namespace MoleculeAR.Game
             _onFinished = onFinished;
             _onSkipped = onSkipped;
             _place.text = place;
+            _infoKey = null;
+            _info.Hide();
             BuildTask(item);
             if (item.Activity == ActivityKind.Lose || item.Activity == ActivityKind.Gain)
                 UIFactory.SetButtonText(_transfer, item.Activity == ActivityKind.Lose ? "Nhường e" : "Nhận e");
@@ -234,7 +243,34 @@ namespace MoleculeAR.Game
             ShowSlot(_openCrystal, s.CanOpenCrystal);
             ShowSlot(_solid, s.CrystalOpen);
             UIFactory.SetButtonText(_solid, s.CrystalSolid ? "Mô hình rỗng" : "Mô hình đặc");
-            PlaceSide();
+            ShowInfo(s);
+            FitMiddle();
+        }
+
+        /// <summary>
+        /// Bảng thông tin trên khung phản hồi: ghép đúng thì hiện chất và mở sẵn phần bài cần (công thức hoặc thanh Δχ);
+        /// hoạt động một thẻ thì hiện cấu hình electron của nguyên tử, xong nhường hoặc nhận electron thì của ion.
+        /// </summary>
+        void ShowInfo(StageStatus s)
+        {
+            bool oneCard = _item.Activity == ActivityKind.Shells || _item.Activity == ActivityKind.Lose || _item.Activity == ActivityKind.Gain;
+            bool right = s.State == JudgeState.Ok && !s.CrystalOpen; // đang xem tinh thể thì nhường chỗ cho tinh thể
+            bool ion = s.Completed && _item.Activity != ActivityKind.Shells;
+            string key = !right ? null : oneCard ? (s.Element != null ? s.Element + (ion ? " ion" : "") : null) : s.MoleculeId;
+            if (key == _infoKey) return;
+            _infoKey = key;
+            if (key == null) { _info.Hide(); return; }
+            var db = GameData.Db;
+            if (oneCard)
+            {
+                bool lose = _item.Activity == ActivityKind.Lose;
+                _info.ShowElement(s.Element.Value, ion ? db.Ions.Values.First(i => i.El == s.Element && (lose ? i.Charge > 0 : i.Charge < 0)) : null);
+                return;
+            }
+            _info.Focus(_item.Show);
+            var m = db.Molecule(key);
+            if (m != null) _info.ShowMolecule(m);
+            else _info.ShowIonic(db.Ionic(key), db, null);
         }
 
         void OnCompleted()
@@ -250,6 +286,13 @@ namespace MoleculeAR.Game
             if (!done) _main.GetComponent<Image>().color = UIFactory.Hex("#9fe09e");
             UIFactory.SetButtonText(_main, done ? "TIẾP TỤC" : "Làm xong hoạt động để tiếp tục");
             _skip.gameObject.SetActive(!done);
+        }
+
+        /// <summary>Làm xong mà bảng thông tin đang mở thì cất khung đề, để vùng giữa vẫn đủ chỗ cho thẻ và mô hình; thu gọn bảng thì khung đề hiện lại.</summary>
+        void FitMiddle()
+        {
+            _card.gameObject.SetActive(!(_stage.Status.Completed && _info.IsOpen));
+            PlaceSide();
         }
 
         /// <summary>Đặt cột nút phải vào giữa khoảng trống giữa khung đề và khung phản hồi, vì hai khung cao thấp theo nội dung.</summary>
