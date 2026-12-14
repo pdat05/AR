@@ -38,11 +38,20 @@ namespace MoleculeAR.Game
 
         void Apply() => MoleculeRenderer.UserRotation = Quaternion.Euler(_pitch, _yaw, 0);
 
-        bool Blocked(int pointerId)
+#if UNITY_EDITOR
+        AR.CardSimulator _sim;
+#endif
+
+        bool Blocked(Vector2 screen, int pointerId)
         {
             var es = EventSystem.current;
             if (es != null && es.IsPointerOverGameObject(pointerId)) return true;
             if (es != null && es.IsPointerOverGameObject()) return true;
+#if UNITY_EDITOR
+            // Bàn mô phỏng: bấm trúng thẻ là kéo thẻ, không xoay mô hình.
+            if (_sim == null) _sim = FindAnyObjectByType<AR.CardSimulator>();
+            if (_sim != null && _sim.IsOverCard(screen)) return true;
+#endif
             return false;
         }
 
@@ -75,7 +84,7 @@ namespace MoleculeAR.Game
                 down = Mouse.current.leftButton.wasPressedThisFrame;
                 held = Mouse.current.leftButton.isPressed;
                 float scroll = Mouse.current.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > 0.01f && !Blocked(-1))
+                if (Mathf.Abs(scroll) > 0.01f && !Blocked(pos, -1))
                     MoleculeRenderer.UserZoom = Mathf.Clamp(MoleculeRenderer.UserZoom * (1 + Mathf.Sign(scroll) * 0.1f), 0.4f, 4f);
             }
             else return;
@@ -83,7 +92,7 @@ namespace MoleculeAR.Game
             Vector2 pos = Input.mousePosition;
             bool down = Input.GetMouseButtonDown(0), held = Input.GetMouseButton(0);
 #endif
-            if (down) { _dragging = !Blocked(0); _last = pos; }
+            if (down) { _dragging = !Blocked(pos, 0); _last = pos; }
             if (!held) { _dragging = false; return; }
             if (!_dragging) return;
             var delta = pos - _last;

@@ -84,7 +84,8 @@ namespace MoleculeAR.Game
 
             _registry = CardRegistry.Instance != null ? CardRegistry.Instance : new GameObject("CardRegistry").AddComponent<CardRegistry>();
             ViewFactory.Ensure();
-            SetupArCamera();
+            if (Simulated) DisableArCamera(); // bàn mô phỏng tự đặt camera nhìn xuống bàn
+            else SetupArCamera();
             SetupCardSource();
             _lock.FragmentLocked += f => _feedback?.Toast(ValidationState.Incomplete, "Đã khóa mảnh",
                 $"{Elements.Symbol(f.Center)} giữ {f.Total} nguyên tử ảo. Nhả thẻ ra để dùng lại cho mảnh sau.", 2.5f);
@@ -105,8 +106,39 @@ namespace MoleculeAR.Game
             WorldAnchors.EnsureDeviceTracking(cam); // camera có vị trí trong thế giới → neo được mô hình vào không gian
         }
 
+        /// <summary>Trong Editor bộ dò ArUco không chạy (chỉ có bản iPhone) nên dùng bàn thẻ mô phỏng.</summary>
+        static bool Simulated
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return !ArucoCardTracker.Supported;
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary>Tắt Vuforia trên camera để nó không ghi đè vị trí camera của bàn mô phỏng.</summary>
+        static void DisableArCamera()
+        {
+#if VUFORIA_ENGINE
+            var cam = Camera.main;
+            var vb = cam != null ? cam.GetComponent<Vuforia.VuforiaBehaviour>() : null;
+            if (vb != null) vb.enabled = false;
+#endif
+        }
+
         void SetupCardSource()
         {
+#if UNITY_EDITOR
+            if (Simulated)
+            {
+                // Chỉ tạo một nguồn thẻ: tạo cả bộ dò ArUco thì mỗi mã thẻ bị đăng ký hai lần.
+                if (FindAnyObjectByType<CardSimulator>() == null) new GameObject("CardSimulator").AddComponent<CardSimulator>();
+                return;
+            }
+#endif
 #if VUFORIA_ENGINE
             // Chỉ dùng camera qua Vuforia. Thiếu license key thì camera không quét được thẻ.
             if (string.IsNullOrEmpty(Vuforia.VuforiaConfiguration.Instance.Vuforia.LicenseKey))
