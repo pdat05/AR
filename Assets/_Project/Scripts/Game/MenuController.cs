@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using MoleculeAR.Core;
@@ -11,7 +12,7 @@ using UnityEngine.UI;
 namespace MoleculeAR.Game
 {
     /// <summary>
-    /// Scene Menu kiểu app học tập: Trang chủ (lời chào, ô "tiếp tục", ô chế độ), Lộ trình 4 bài,
+    /// Scene Menu kiểu app học tập: Trang chủ (lời chào, ô "tiếp tục", ô chế độ), Lộ trình 3 bài xổ xuống,
     /// Hướng dẫn, Kết quả + xuất CSV, thanh điều hướng dưới đáy.
     /// </summary>
     public sealed class MenuController : MonoBehaviour
@@ -22,6 +23,9 @@ namespace MoleculeAR.Game
         Canvas _canvas;
         RectTransform _safe, _page;
         MoleculeDatabase _db;
+        /// <summary>Mã bài đang xổ danh sách phần ở Lộ trình, null khi mọi bài thu gọn.</summary>
+        string _openUnit;
+        GameObject _toast;
         readonly Dictionary<string, (Image bg, Image icon, TextMeshProUGUI label)> _nav = new Dictionary<string, (Image, Image, TextMeshProUGUI)>();
 
         void Start()
@@ -78,6 +82,8 @@ namespace MoleculeAR.Game
         public void Show(string id)
         {
             AppSession.MenuPage = id;
+            _openUnit = null;
+            if (_toast != null) Destroy(_toast);
             foreach (var kv in _nav)
             {
                 bool on = kv.Key == id;
@@ -85,6 +91,12 @@ namespace MoleculeAR.Game
                 kv.Value.icon.color = on ? UIFactory.Primary : UIFactory.Text3;
                 kv.Value.label.color = on ? UIFactory.Primary : UIFactory.Text3;
             }
+            Render(id);
+        }
+
+        /// <summary>Dựng lại nội dung trang, giữ nguyên thanh điều hướng.</summary>
+        void Render(string id)
+        {
             if (_page != null) Destroy(_page.parent.gameObject);
             _page = UIFactory.ScrollList(_safe, "Page " + id, 40);
             var viewport = (RectTransform)_page.parent;
@@ -108,11 +120,36 @@ namespace MoleculeAR.Game
             SceneManager.LoadScene("ARMain");
         }
 
-        LessonData CurrentLesson() => _db.Lessons.FirstOrDefault(l => !ProgressStore.LessonDone(l.Id)) ?? _db.Lessons.Last();
+        static void OpenNode(string nodeId)
+        {
+            AppSession.LessonNode = nodeId;
+            Go(AppSession.Mode.Lesson, null);
+        }
 
-        // Mọi bài vào chế độ Nhiệm vụ: làm các nhiệm vụ ghép thẻ của bài (nếu có) rồi trắc nghiệm.
-        // Bài octet không có nhiệm vụ nên vào thẳng trắc nghiệm; làm xong trắc nghiệm mới đánh dấu hoàn thành.
-        void StartLesson(LessonData l) => Go(AppSession.Mode.Mission, l.Id);
+        // ---------------- Nhắc nhanh ----------------
+
+        /// <summary>Khung tối ở đầu màn hình, tự tắt; câu dài hiện lâu hơn để kịp đọc.</summary>
+        void Toast(string message)
+        {
+            if (_toast != null) Destroy(_toast);
+            var box = UIFactory.Box(_safe, "Toast", UIFactory.Text, 40);
+            var rt = box.rectTransform;
+            UIFactory.Anchor(rt, 0, 1, 1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.offsetMin = new Vector2(Side, 0);
+            rt.offsetMax = new Vector2(-Side, -40);
+            UIFactory.Vertical(rt, 0, 40);
+            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UIFactory.Label(rt, message, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
+            _toast = box.gameObject;
+            StartCoroutine(HideToast(_toast, Mathf.Clamp(message.Length * 0.05f, 2.4f, 8f)));
+        }
+
+        static IEnumerator HideToast(GameObject toast, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (toast != null) Destroy(toast);
+        }
 
         // ---------------- Trang chủ ----------------
 
@@ -131,12 +168,15 @@ namespace MoleculeAR.Game
             var ch = UIFactory.Horizontal(chip.rectTransform, 12, 0, false);
             UIFactory.Pad(ch, 34, 34, 18, 18);
             UIFactory.Icon(chip.rectTransform, "star", 60, UIFactory.Yellow);
-            UIFactory.Label(chip.rectTransform, ProgressStore.TotalStars().ToString(), UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center);
+            UIFactory.Label(chip.rectTransform, ProgressStore.Lessons.TotalStars.ToString(), UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center);
             chip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // Ô "Tiếp tục học".
-            int done = _db.Lessons.Count(l => ProgressStore.LessonDone(l.Id));
-            var cur = CurrentLesson();
+            var book = GameData.Lessons;
+            var progress = ProgressStore.Lessons;
+            int total = book.Nodes.Count(), done = book.Nodes.Count(n => progress.NodesDone.Contains(n.Id));
+            string next = progress.NextNode(book); // null khi đã học hết
+            var unit = book.UnitOfNode(next);
             var hero = UIFactory.Box(_page, "Hero", UIFactory.Primary, 60);
             var hs = hero.gameObject.AddComponent<Shadow>(); hs.effectColor = UIFactory.PrimaryDark; hs.effectDistance = new Vector2(0, -14);
             UIFactory.Vertical(hero.rectTransform, 22, 54);
@@ -145,12 +185,14 @@ namespace MoleculeAR.Game
             var art_rt = (RectTransform)art.transform;
             art_rt.anchorMin = art_rt.anchorMax = new Vector2(1, 1); art_rt.pivot = new Vector2(1, 1); art_rt.anchoredPosition = new Vector2(20, 10);
             UIFactory.Label(hero.transform, "TIẾP TỤC HỌC", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.85f));
-            var ht = UIFactory.Label(hero.transform, cur.TitleVi, 62, Weight.Black, TextAlignmentOptions.Left, Color.white);
+            var ht = UIFactory.Label(hero.transform, unit != null ? $"Bài {unit.No}. {unit.Title}" : "Đã học xong Chương\u00a03", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
             ht.margin = new Vector4(0, 0, 260, 0);
+            UIFactory.Label(hero.transform, unit != null ? book.Node(next).Title : "Ôn lại bất cứ lúc nào", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
             var bar = UIFactory.ProgressBar(hero.transform, new Color(1, 1, 1, 0.3f), Color.white, 34);
-            bar.fillAmount = (float)done / _db.Lessons.Count;
-            UIFactory.Label(hero.transform, $"{done}/{_db.Lessons.Count} bài đã xong", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
-            var hb = UIFactory.Button(hero.transform, done == 0 ? "BẮT ĐẦU" : "HỌC TIẾP", () => StartLesson(cur), ButtonStyle.White, UIFactory.FontButton, 150);
+            SetProgress(bar, (float)done / total);
+            UIFactory.Label(hero.transform, $"{done}/{total} phần đã xong", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
+            var hb = UIFactory.Button(hero.transform, next == null ? "XEM LỘ TRÌNH" : done == 0 ? "BẮT ĐẦU" : "HỌC TIẾP",
+                () => { if (next == null) Show("path"); else OpenNode(next); }, ButtonStyle.White, UIFactory.FontButton, 150);
             hb.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = UIFactory.Primary;
 
             // Lưới chế độ học.
@@ -168,8 +210,7 @@ namespace MoleculeAR.Game
             Tile(grid, "target", UIFactory.OrangeSoft, UIFactory.Orange, "Ôn tập",
                 toReview > 0 ? $"{toReview} câu/nhiệm vụ làm sai cần ôn" : "Ôn lại nhiệm vụ và câu từng làm sai",
                 () => Go(AppSession.Mode.Mission, AppSession.ReviewLesson));
-            Tile(grid, "path", UIFactory.PurpleSoft, UIFactory.Purple, "Lộ trình", "4 bài của Chương 3", () => Show("path"));
-            UIFactory.Label(_page, "Hóa học 10 · Chương 3 · Liên kết hóa học", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text3);
+            Tile(grid, "path", UIFactory.PurpleSoft, UIFactory.Purple, "Lộ trình", $"{book.Units.Count} bài · Chương 3 SGK", () => Show("path"));
         }
 
         static void Tile(Transform parent, string icon, Color bg, Color fg, string title, string desc, Action onClick)
@@ -194,84 +235,167 @@ namespace MoleculeAR.Game
 
         // ---------------- Lộ trình ----------------
 
-        static readonly (string icon, Color color, Color dark)[] LessonStyle =
-        {
-            ("atom", UIFactory.Primary, UIFactory.PrimaryDark),
-            ("molecule", UIFactory.Purple, UIFactory.PurpleDark),
-            ("molecule", UIFactory.Green, UIFactory.GreenDark),
-            ("target", UIFactory.Orange, UIFactory.OrangeDark),
-        };
+        static readonly Color LockedColor = UIFactory.Hex("#c9cedb"), LockedDark = UIFactory.Hex("#aab1c2");
+
+        static Color Darker(Color c) => Color.Lerp(c, Color.black, 0.2f);
 
         void BuildPath()
         {
-            var unit = UIFactory.Box(_page, "Unit", UIFactory.Purple, 56);
-            var us = unit.gameObject.AddComponent<Shadow>(); us.effectColor = UIFactory.PurpleDark; us.effectDistance = new Vector2(0, -14);
-            UIFactory.Vertical(unit.rectTransform, 8, 50);
-            UIFactory.Label(unit.transform, "CHƯƠNG 3", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.85f));
-            UIFactory.Label(unit.transform, "Liên kết hóa học", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
-            UIFactory.Label(unit.transform, "Hoàn thành từng bài để mở bài tiếp theo", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
-
-            var cur = CurrentLesson();
-            for (int i = 0; i < _db.Lessons.Count; i++)
+            var head = UIFactory.Empty(_page, "Head");
+            UIFactory.Vertical(head, 0, 0);
+            UIFactory.Label(head, "Lộ trình", UIFactory.FontTitle, Weight.Black);
+            UIFactory.Label(head, "Chương 3 · Liên kết hoá học", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, UIFactory.Text2);
+            foreach (var u in GameData.Lessons.Units)
             {
-                var l = _db.Lessons[i];
-                bool lessonDone = ProgressStore.LessonDone(l.Id);
-                bool isCur = l.Id == cur.Id && !lessonDone;
-                bool locked = !lessonDone && !ProgressStore.LessonUnlocked(_db, l.Id);
-                var st = LessonStyle[i % LessonStyle.Length];
-                var color = lessonDone ? UIFactory.Yellow : isCur ? st.color : UIFactory.Hex("#c9cedb");
-                var dark = lessonDone ? UIFactory.YellowDark : isCur ? st.dark : UIFactory.Hex("#aab1c2");
-                if (i > 0) Centered(UIFactory.Box(_page, "Connector", UIFactory.Line2, 8).rectTransform, 16, 70);
-
-                var dot = UIFactory.Box(_page, "Node " + l.Id, color, 100);
-                dot.raycastTarget = true;
-                var ds = dot.gameObject.AddComponent<Shadow>(); ds.effectColor = dark; ds.effectDistance = new Vector2(0, -16);
-                var lesson = l;
-                if (!locked)
-                {
-                    var db = dot.gameObject.AddComponent<Button>();
-                    db.transition = Selectable.Transition.None;
-                    db.onClick.AddListener(() => StartLesson(lesson));
-                    dot.gameObject.AddComponent<PressEffect>().Depth = ds;
-                }
-                var ic = UIFactory.Icon(dot.transform, lessonDone ? "check" : locked ? "lock" : st.icon, 96, Color.white);
-                UIFactory.Anchor((RectTransform)ic.transform, 0.26f, 0.26f, 0.74f, 0.74f);
-                Centered(dot.rectTransform, 200, 190);
-
-                var card = UIFactory.CardBox(_page, "Card " + l.Id, 40, 10);
-                card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                string state = lessonDone ? "ĐÃ XONG" : isCur ? "BẮT ĐẦU" : "CHƯA MỞ";
-                UIFactory.Label(card, state, UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Center, lessonDone ? UIFactory.YellowDark : isCur ? st.color : UIFactory.Text3);
-                UIFactory.Label(card, l.TitleVi, UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center, locked ? UIFactory.Text3 : UIFactory.Text);
-                UIFactory.Label(card, locked ? $"Hoàn thành {_db.Lessons[i - 1].TitleVi.Split('.')[0]} để mở bài này." : l.SummaryVi, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Center, UIFactory.Text2);
-                int stars = l.TaskIds.Sum(id => Mathf.Max(0, ProgressStore.Stars(id)));
-                if (l.TaskIds.Count > 0) StarsRow(card, stars, l.TaskIds.Count * 3);
-                if (lessonDone)
-                    UIFactory.Label(card, $"Điểm bài {ProgressStore.FormatScore(ProgressStore.LessonScore(l))}/10", UIFactory.FontSmall, Weight.Black,
-                        TextAlignmentOptions.Center, UIFactory.GreenDark);
+                // Đầu thẻ và danh sách phần nằm chung một cột để danh sách dính liền dưới thẻ.
+                var group = UIFactory.Empty(_page, "Unit " + u.Id);
+                UIFactory.Vertical(group, 28, 0);
+                UnitHeader(group, u);
+                if (u.Id == _openUnit) NodeList(group, u);
             }
         }
 
-        static void Centered(RectTransform child, float w, float h)
+        /// <summary>Xổ bài được chạm và thu bài khác; chạm lại thì thu lại.</summary>
+        void ToggleUnit(string unitId)
         {
-            var row = UIFactory.Empty(child.parent, "C " + child.name);
-            row.SetSiblingIndex(child.GetSiblingIndex());
-            child.SetParent(row, false);
-            var hl = UIFactory.Horizontal(row, 0, 0, false);
-            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandHeight = false;
-            UIFactory.Width(child, w);
-            UIFactory.Size(child, h, h);
-            UIFactory.Size(row, h, h);
+            float before = UnitTop(unitId);
+            _openUnit = _openUnit == unitId ? null : unitId;
+            float scroll = _page.anchoredPosition.y;
+            Render("path");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_page);
+            // Bài phía trên vừa thu lại làm danh sách ngắn đi: cuộn bù để thẻ vừa chạm đứng yên dưới ngón tay.
+            float max = Mathf.Max(0, _page.rect.height - ((RectTransform)_page.parent).rect.height);
+            _page.anchoredPosition = new Vector2(0, Mathf.Clamp(scroll + before - UnitTop(unitId), 0, max));
         }
 
-        static void StarsRow(Transform parent, int stars, int max)
+        /// <summary>Vị trí mép trên của một bài so với đầu trang (càng xuống dưới càng âm).</summary>
+        float UnitTop(string unitId)
         {
-            var row = UIFactory.Empty(parent, "Stars");
-            var h = UIFactory.Horizontal(row, 10, 0, false);
-            h.childAlignment = TextAnchor.MiddleCenter;
-            UIFactory.Icon(row, "star", 50, UIFactory.Yellow);
-            UIFactory.Label(row, $"{stars}/{max}", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, UIFactory.YellowDark).textWrappingMode = TextWrappingModes.NoWrap;
-            UIFactory.Size(row, 56, 56);
+            var rt = (RectTransform)_page.Find("Unit " + unitId);
+            return rt.localPosition.y + rt.rect.yMax;
+        }
+
+        void UnitHeader(Transform parent, LessonUnit u)
+        {
+            var progress = ProgressStore.Lessons;
+            bool open = progress.UnitOpen(GameData.Lessons, u.Id), done = progress.UnitDone(u);
+            int nodesDone = u.Nodes.Count(n => progress.NodesDone.Contains(n.Id));
+            var color = open ? UIFactory.Hex(u.ColorHex) : LockedColor;
+            var soft = new Color(1, 1, 1, 0.92f);
+
+            var card = UIFactory.Box(parent, "Header", color, 56);
+            card.raycastTarget = true;
+            var depth = card.gameObject.AddComponent<Shadow>(); depth.effectColor = open ? Darker(color) : LockedDark; depth.effectDistance = new Vector2(0, -14);
+            var btn = card.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            string id = u.Id;
+            btn.onClick.AddListener(() => { if (open) ToggleUnit(id); else Toast("Hoàn thành bài trước để mở bài này."); });
+            card.gameObject.AddComponent<PressEffect>().Depth = depth;
+            var row = UIFactory.Horizontal(card.rectTransform, 24, 46, false);
+            row.childForceExpandHeight = false;
+
+            var col = UIFactory.Empty(card.transform, "Col");
+            UIFactory.Vertical(col, 8, 0);
+            UIFactory.Width(col, 0, 1);
+            UIFactory.Label(col, $"BÀI {u.No} · SGK {u.Pages}", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, soft);
+            UIFactory.Label(col, u.Title, UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Left, Color.white);
+            if (open && done)
+            {
+                progress.LessonStars.TryGetValue(u.Id, out int stars);
+                var line = UIFactory.Empty(col, "Stars");
+                var h = UIFactory.Horizontal(line, 10, 0, false);
+                h.childAlignment = TextAnchor.MiddleLeft; h.childForceExpandHeight = false;
+                UIFactory.Label(line, "Hoàn thành", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, soft).textWrappingMode = TextWrappingModes.NoWrap;
+                for (int i = 0; i < 3; i++) UIFactory.Icon(line, "star", 48, i < stars ? UIFactory.Yellow : new Color(1, 1, 1, 0.35f));
+            }
+            else
+                UIFactory.Label(col, open ? $"{nodesDone}/{u.Nodes.Count} phần" : "Hoàn thành bài trước để mở", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, soft);
+            if (open)
+            {
+                var bar = UIFactory.ProgressBar(col, new Color(1, 1, 1, 0.3f), Color.white, 20);
+                SetProgress(bar, (float)nodesDone / u.Nodes.Count);
+            }
+
+            if (open) Chevron(card.transform, u.Id == _openUnit);
+            else UIFactory.Icon(card.transform, "lock", 64, Color.white);
+        }
+
+        /// <summary>Kéo giãn phần đã đạt theo chiều ngang; dùng ảnh Sliced để hai đầu vẫn bo tròn, không bị méo như kiểu Filled.</summary>
+        static void SetProgress(Image bar, float value)
+        {
+            bar.type = Image.Type.Sliced;
+            bar.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(value), 1);
+            bar.enabled = value > 0;
+        }
+
+        /// <summary>Mũi tên xổ xuống, ghép từ hai vạch vì bộ icon chưa có hình này.</summary>
+        static void Chevron(Transform parent, bool up)
+        {
+            var box = UIFactory.Empty(parent, "Chevron");
+            UIFactory.Width(box, 64); UIFactory.Size(box, 64, 64);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var bar = UIFactory.Box(box, "Bar", Color.white, 5).rectTransform;
+                bar.sizeDelta = new Vector2(38, 11);
+                bar.anchoredPosition = new Vector2(side * 12, 0);
+                bar.localRotation = Quaternion.Euler(0, 0, side * (up ? -45 : 45));
+            }
+        }
+
+        void NodeList(Transform parent, LessonUnit u)
+        {
+            var card = UIFactory.CardBox(parent, "Nodes", 40, 36);
+            var goals = UIFactory.Box(card, "Goals", UIFactory.PurpleSoft, 32);
+            goals.raycastTarget = true;
+            var gb = goals.gameObject.AddComponent<Button>();
+            gb.transition = Selectable.Transition.None;
+            gb.onClick.AddListener(() => Toast("Mục tiêu bài học\n• " + string.Join("\n• ", u.Goals)));
+            var gh = UIFactory.Horizontal(goals.rectTransform, 18, 26, false);
+            gh.childAlignment = TextAnchor.MiddleLeft; gh.childForceExpandHeight = false;
+            UIFactory.Icon(goals.transform, "book", 44, UIFactory.Purple);
+            UIFactory.Label(goals.transform, "Mục tiêu bài học", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, UIFactory.PurpleDark);
+            foreach (var n in u.Nodes) NodeRow(card, u, n);
+        }
+
+        void NodeRow(Transform parent, LessonUnit u, LessonNode n)
+        {
+            var progress = ProgressStore.Lessons;
+            bool done = progress.NodesDone.Contains(n.Id), open = done || progress.NodeOpen(GameData.Lessons, n.Id), current = open && !done;
+            var unitColor = UIFactory.Hex(u.ColorHex);
+
+            var hit = UIFactory.Box(parent, "Node " + n.Id, new Color(0, 0, 0, 0), 40);
+            hit.raycastTarget = true;
+            var btn = hit.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            string id = n.Id;
+            btn.onClick.AddListener(() => { if (open) OpenNode(id); else Toast("Hoàn thành phần trước để mở phần này."); });
+            hit.gameObject.AddComponent<PressEffect>();
+            var row = UIFactory.Horizontal(hit.rectTransform, 34, 0, false);
+            row.childAlignment = TextAnchor.MiddleLeft; row.childForceExpandHeight = false;
+
+            string icon = done ? "check" : !open ? "lock" : n.Kind == NodeKind.Intro ? "target" : n.Kind == NodeKind.Summary ? "star" : "book";
+            var dot = UIFactory.Box(hit.transform, "Dot", done ? UIFactory.Yellow : current ? unitColor : LockedColor, 70);
+            UIFactory.Width(dot, 140); UIFactory.Size(dot, 140, 140);
+            var depth = dot.gameObject.AddComponent<Shadow>();
+            depth.effectColor = done ? UIFactory.YellowDark : current ? Darker(unitColor) : LockedDark;
+            depth.effectDistance = new Vector2(0, -12);
+            UIFactory.Anchor((RectTransform)UIFactory.Icon(dot.transform, icon, 70, Color.white).transform, 0.26f, 0.26f, 0.74f, 0.74f);
+
+            var col = UIFactory.Empty(hit.transform, "Col");
+            UIFactory.Vertical(col, 4, 0);
+            UIFactory.Width(col, 0, 1);
+            UIFactory.Label(col, n.Title, UIFactory.FontBody, Weight.Black, TextAlignmentOptions.Left, open ? UIFactory.Text : UIFactory.Text3);
+            UIFactory.Label(col, NodeNote(n), UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.Left, open ? UIFactory.Text2 : UIFactory.Text3);
+            if (current) UIFactory.Label(col, "Bắt đầu", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, Darker(unitColor));
+        }
+
+        static string NodeNote(LessonNode n)
+        {
+            if (n.Kind == NodeKind.Intro) return "Mục tiêu và câu hỏi mở đầu · " + n.Page;
+            if (n.Kind == NodeKind.Summary) return "Tổng kết bài";
+            int activities = n.Items.Count(i => i.UsesAr || i.Kind == ItemKind.Conductivity);
+            string questions = $"{n.Items.Count(i => i.IsGraded)} câu hỏi · {n.Page}";
+            return activities > 0 ? $"{activities} hoạt động · {questions}" : questions;
         }
 
         // ---------------- Hướng dẫn ----------------
@@ -286,7 +410,7 @@ namespace MoleculeAR.Game
                 ("Khám phá", "Đưa một thẻ vào khung hình để xem lớp electron và số electron còn thiếu."),
                 ("Ghép", "Đặt các thẻ sát nhau (tâm cách dưới 8,5 cm), nguyên tử trung tâm ở giữa, ví dụ H – O – H."),
                 ("Đọc phản hồi", "Xanh: đúng. Vàng: chưa đủ. Đỏ: sai. Xám: chưa có trong bài học."),
-                ("Lộ trình", "Học 4 bài theo thứ tự: mỗi bài ghép thẻ rồi trắc nghiệm, có chấm sao và điểm."),
+                ("Lộ trình", "Học 3 bài theo thứ tự, mỗi bài chia thành nhiều phần. Xong phần trước thì mở phần sau."),
                 ("Ôn tập", "Làm lại những nhiệm vụ và câu trắc nghiệm bạn từng làm sai."),
                 ("Liên kết hydrogen", "Đưa hai thẻ phân tử (H₂O, NH₃, HF, CH₄) lại gần nhau."),
             };
