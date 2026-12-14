@@ -532,6 +532,27 @@ namespace MoleculeAR.Game
             else UpdateAssemble();
         }
 
+        /// <summary>Tâm tinh thể NaCl trong bài học: tinh thể cao khoảng 12 cm nên đặt cao hơn mô hình thường.</summary>
+        public float LessonCrystalHeight = 0.08f;
+
+        internal bool CrystalShown => _crystal.IsShown;
+        internal bool CrystalSolid => _crystal.IsShown && _crystal.Solid;
+
+        internal void ShowLessonCrystal(bool open)
+        {
+            if (open) { if (!_crystal.IsShown) _crystal.Build(_db); }
+            else _crystal.Clear();
+        }
+
+        internal void SetLessonCrystalSolid(bool solid) => _crystal.SetSolid(solid);
+
+        internal bool TrySelectCrystalIon(Vector2 screen, out CrystalBuilder.Selection s)
+        {
+            s = default;
+            var cam = Camera.main;
+            return cam != null && _crystal.TrySelect(cam.ScreenPointToRay(screen), out s);
+        }
+
         /// <summary>Có thẻ đang chạy hiệu ứng nhường/nhận electron.</summary>
         internal bool TransferPlaying
         {
@@ -638,9 +659,15 @@ namespace MoleculeAR.Game
                 else if (stage == LostCardStage.Holding) { /* giữ nguyên */ }
                 else { p.Destroy(); _presenters.Remove(key); }
             }
-            foreach (var key in _activeKeys) _presenters[key].SetAlpha(1f);
+            foreach (var key in _activeKeys)
+            {
+                _presenters[key].SetAlpha(1f);
+                _presenters[key].SetModelHidden(Mode == AppSession.Mode.Lesson && _crystal.IsShown); // tinh thể thay cho mô hình NaCl nhỏ
+            }
 
-            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * MoleculeRenderer.HoverHeight;
+            if (_crystal.IsShown && primary != null)
+                _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() +
+                    Vector3.up * (Mode == AppSession.Mode.Lesson ? LessonCrystalHeight : MoleculeRenderer.HoverHeight);
             if (LessonLike) return;
 
             // Phản hồi và bảng thông tin theo nhóm lớn nhất.

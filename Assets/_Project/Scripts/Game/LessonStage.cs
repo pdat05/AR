@@ -47,6 +47,8 @@ namespace MoleculeAR.Game
         StageStatus _status = new StageStatus();
         string _lastSignature;
         bool _completedFired;
+        /// <summary>Lời nhắn sau khi chạm một ion trong tinh thể; giữ tới lần chạm sau hoặc khi đóng tinh thể.</summary>
+        StageStatus _note;
 
         public StageStatus Status => _status;
         public event Action<StageStatus> StatusChanged;
@@ -61,7 +63,11 @@ namespace MoleculeAR.Game
         /// <summary>Hoạt động một thẻ xem mô hình lớp electron (quét thẻ, nhường, nhận electron).</summary>
         public bool UsesShells => Activity == ActivityKind.Shells || Activity == ActivityKind.Lose || Activity == ActivityKind.Gain;
 
-        internal void Init(GameModeManager gm) => _gm = gm;
+        internal void Init(GameModeManager gm)
+        {
+            _gm = gm;
+            gm.ViewControl.Tapped += OnTap;
+        }
 
         public void Begin(LessonItem item)
         {
@@ -69,6 +75,7 @@ namespace MoleculeAR.Game
             _gm.ResetLessonTable();
             _session = new ActivitySession(GameData.Db, item);
             _completedFired = false;
+            _note = null;
             _status = new StageStatus();
             Publish(Empty());
         }
@@ -76,6 +83,7 @@ namespace MoleculeAR.Game
         public void End()
         {
             _session = null;
+            _note = null;
             _gm.ResetLessonTable();
             _status = new StageStatus();
             _completedFired = false;
@@ -108,9 +116,45 @@ namespace MoleculeAR.Game
         bool CanTransfer => _session != null && !_session.Completed && _session.Ready
                             && (Activity == ActivityKind.Lose || Activity == ActivityKind.Gain) && !_gm.TransferPlaying;
 
-        public void OpenCrystal(bool open) { }
+        /// <summary>Nút "Mở tinh thể": chỉ mở khi đã ghép đúng NaCl (session.Ready). Đóng được lúc nào cũng được.</summary>
+        public void OpenCrystal(bool open)
+        {
+            if (_session == null || Activity != ActivityKind.Crystal) return;
+            if (open && !_gm.CrystalShown && !_session.Ready) return;
+            _gm.ShowLessonCrystal(open);
+            _note = null;
+            Refresh();
+        }
 
-        public void SetCrystalSolid(bool solid) { }
+        public void SetCrystalSolid(bool solid)
+        {
+            if (_session == null || !_gm.CrystalShown) return;
+            _gm.SetLessonCrystalSolid(solid);
+            _note = null;
+            Refresh();
+        }
+
+        /// <summary>
+        /// Chạm vào tinh thể đang mở: chọn ion trúng tia từ camera. Ion ở tâm có đủ 6 ion trái dấu gần nhất thì xong hoạt động;
+        /// ion ở mép thì nhắc chọn ion ở tâm. Mô hình đặc che kín ion ở tâm nên nhắc chuyển sang mô hình rỗng.
+        /// </summary>
+        void OnTap(Vector2 screen)
+        {
+            if (_session == null || Activity != ActivityKind.Crystal || !_gm.CrystalShown) return;
+            if (!_gm.TrySelectCrystalIon(screen, out var sel)) return;
+            var ions = GameData.Db.Ions;
+            string title = $"Ion {ions[sel.IonId].Label}: {sel.Neighbors} ion {ions[sel.NeighborIonId].Label} gần nhất";
+            if (_gm.CrystalSolid)
+                _note = new StageStatus { State = JudgeState.None, Title = title, Message = "Mô hình đặc che kín ion ở tâm. Bấm “Mô hình rỗng” để chạm được ion ở tâm." };
+            else if (sel.IsComplete)
+            {
+                _session.MarkCrystalCenter();
+                _note = new StageStatus { State = JudgeState.Ok, Title = title, Message = "Trong tinh thể NaCl, mỗi ion được bao quanh bởi 6 ion trái dấu gần nhất." };
+            }
+            else
+                _note = new StageStatus { State = JudgeState.None, Title = title, Message = "Ion này nằm ở mép mô hình; chọn ion ở tâm." };
+            Refresh();
+        }
 
         public bool IsDone(string moleculeId) => _session != null && _session.IsDone(moleculeId);
 
@@ -124,7 +168,7 @@ namespace MoleculeAR.Game
                 if (best < 0 || Rank(results[i]) > Rank(results[best])) best = i;
 
             var s = best >= 0 && results[best].Title != null ? FromResult(results[best], inputs[best]) : Empty();
-            Publish(s);
+            Publish(WithNote(s));
             return results;
         }
 
@@ -176,7 +220,21 @@ namespace MoleculeAR.Game
             Errors = _session.Errors,
             Completed = _session.Completed,
             CanTransfer = CanTransfer,
+            CrystalOpen = _gm.CrystalShown,
+            CrystalSolid = _gm.CrystalSolid,
+            CanOpenCrystal = Activity == ActivityKind.Crystal && !_gm.CrystalShown && _session.Ready,
         };
+
+        /// <summary>Đang mở tinh thể và vừa chạm ion: khung dưới báo kết quả chạm thay cho lời chấm thẻ.</summary>
+        StageStatus WithNote(StageStatus s)
+        {
+            if (_note == null) return s;
+            if (!_gm.CrystalShown) { _note = null; return s; }
+            s.State = _note.State;
+            s.Title = _note.Title;
+            s.Message = _note.Message;
+            return s;
+        }
 
         /// <summary>Phát lại trạng thái ngay khi bấm nút, không chờ chu kỳ chấm sau.</summary>
         void Refresh()
@@ -188,7 +246,7 @@ namespace MoleculeAR.Game
             s.Message = _status.Message;
             s.MoleculeId = _status.MoleculeId;
             s.Element = _status.Element;
-            Publish(s);
+            Publish(WithNote(s));
         }
 
         void Publish(StageStatus s)

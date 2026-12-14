@@ -134,6 +134,9 @@ namespace MoleculeAR.Game
             return worst <= 0f ? float.MaxValue : worst;
         }
 
+        /// <summary>Ẩn mô hình nhỏ (vẫn giữ thẻ ghép), ví dụ khi tinh thể NaCl đang mở phía trên nhóm thẻ.</summary>
+        public void SetModelHidden(bool hidden) => _renderer.Suppressed = hidden;
+
         public void SetAlpha(float a)
         {
             _renderer.SetAlpha(a);
