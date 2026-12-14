@@ -20,8 +20,8 @@ namespace MoleculeAR.Game
         readonly CardFace _face;
         bool _faceReady;
         float _footprint = 0.08f;
-        /// <summary>Mô hình nổi lệch về phía mép trên thẻ (như mô hình trên từng thẻ) để không che công thức trên thẻ ghép.</summary>
-        const float ModelBack = 0.025f;
+        /// <summary>Mô hình nằm giữa thẻ ghép, cùng độ bù với mô hình trên từng thẻ.</summary>
+        const float ModelBack = MoleculeRenderer.CenterShift;
         readonly List<string> _cardIds = new List<string>();
         string _moleculeId;
         string _anchorId;
@@ -108,7 +108,7 @@ namespace MoleculeAR.Game
             float applied = _yaw.Update(delta);
             var look = baseFwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(baseFwd.normalized, up) : Quaternion.identity;
             var targetRot = Quaternion.AngleAxis(applied, up) * look;
-            // Lùi về phía mép trên chữ của thẻ ghép (thẻ ghép tự xoay chữ về phía người nhìn).
+            // Giữa thẻ ghép, bù nhẹ theo hướng chữ (thẻ ghép tự xoay chữ về phía người nhìn).
             _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight + targetRot * (_face.Turn * new Vector3(0f, 0f, ModelBack));
             MoleculeRenderer.Follow(_root.transform, _lastPosition, targetRot, ref _placed);
         }
