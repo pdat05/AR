@@ -283,7 +283,8 @@ namespace MoleculeAR.Game
                 _quiz.TaskStarted += _ => { _lock.UnlockAll(); _crystal.Clear(); };
             }
             // Chưa chọn phần học (mở thẳng ARMain trong Editor) thì không dựng màn bài học.
-            if (mode == AppSession.Mode.Lesson && _lesson == null && GameData.Lessons.Node(AppSession.LessonNode) != null)
+            if (mode == AppSession.Mode.Lesson && _lesson == null &&
+                (AppSession.LessonNode == AppSession.ReviewLesson || GameData.Lessons.Node(AppSession.LessonNode) != null))
             {
                 _lesson = gameObject.AddComponent<LessonScreen>();
                 _lesson.Init(_hudRoot, AppSession.LessonNode);

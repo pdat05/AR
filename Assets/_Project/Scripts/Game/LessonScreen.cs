@@ -14,6 +14,7 @@ namespace MoleculeAR.Game
     /// Màn học một phần của bài (PlayerRender trong demo/che-do-hoc.html): đọc, trắc nghiệm, phân loại, thử dẫn điện, kết quả.
     /// Nằm trong HUD của scene ARMain, nền đặc phủ kín camera. Thứ tự mục, chấm câu, hỏi lại câu sai và tính sao
     /// đều do <see cref="LessonPlayer"/> lo; lớp này chỉ vẽ mục hiện tại và chuyển thao tác của người học cho nó.
+    /// Lượt ôn tập dùng chung màn này, chỉ khác nguồn câu hỏi và nơi quay về.
     /// Gặp hoạt động dùng thẻ thì ẩn nền và nhường chỗ cho <see cref="LessonArUi"/>.
     /// </summary>
     public sealed class LessonScreen : MonoBehaviour
@@ -64,7 +65,7 @@ namespace MoleculeAR.Game
             _back = Plain(hudRoot.parent, "LessonBackground", UIFactory.Bg);
             UIFactory.Anchor(_back.rectTransform, 0, 0, 1, 1);
             _back.transform.SetAsFirstSibling();
-            _ar = LessonArUi.Create(GetComponent<GameModeManager>(), BackToPath);
+            _ar = LessonArUi.Create(GetComponent<GameModeManager>(), BackToMenu);
 
             var panel = Plain(hudRoot, "LessonScreen", UIFactory.Bg);
             panel.raycastTarget = true; // chặn chạm xuống mô hình và nút AR phía sau
@@ -77,7 +78,7 @@ namespace MoleculeAR.Game
             _top.sizeDelta = new Vector2(-72, 110);
             _top.anchoredPosition = new Vector2(0, -60);
             UIFactory.Horizontal(_top, 30, 0, false).childForceExpandHeight = false;
-            var close = UIFactory.RoundButton(_top, "close", BackToPath, 110);
+            var close = UIFactory.RoundButton(_top, "close", BackToMenu, 110);
             close.name = "Close";
             close.GetComponent<Image>().color = new Color(1, 1, 1, 0);
             if (close.TryGetComponent<Shadow>(out var shadow)) shadow.enabled = false;
@@ -111,23 +112,25 @@ namespace MoleculeAR.Game
             return img;
         }
 
-        void BackToPath()
+        void BackToMenu()
         {
             _ar.Leave();
-            AppSession.MenuPage = "path";
+            AppSession.MenuPage = _player.IsReview ? "review" : "path";
             SceneManager.LoadScene("Menu");
         }
 
         // ---------------- Luồng một phần ----------------
 
-        /// <summary>Bắt đầu một phần từ mục đầu tiên.</summary>
+        /// <summary>Bắt đầu một phần từ mục đầu tiên; mã ReviewLesson là lượt ôn các câu trong Ôn tập.</summary>
         void Open(string nodeId)
         {
             AppSession.LessonNode = nodeId;
-            _player = LessonPlayer.ForNode(GameData.Lessons, ProgressStore.Lessons, nodeId);
+            _player = nodeId == AppSession.ReviewLesson ? LessonPlayer.ForReview(GameData.Lessons, ProgressStore.Lessons)
+                : LessonPlayer.ForNode(GameData.Lessons, ProgressStore.Lessons, nodeId);
             _introPage = 0;
             _retryNoted = false;
-            Render();
+            if (_player.IsReview && _player.Current == null) BackToMenu();
+            else Render();
         }
 
         /// <summary>Vẽ mục hiện tại. Mở đầu và Em đã học không có mục nên vẽ theo loại phần.</summary>
@@ -138,7 +141,7 @@ namespace MoleculeAR.Game
             {
                 _back.gameObject.SetActive(false);
                 _root.gameObject.SetActive(false);
-                _ar.Enter(item, $"Bài {_player.Unit.No} · {_player.Index + 1}/{_player.Count}", FinishActivity, SkipActivity);
+                _ar.Enter(item, $"{(_player.IsReview ? "Ôn tập" : "Bài " + _player.Unit.No)} · {_player.Index + 1}/{_player.Count}", FinishActivity, SkipActivity);
                 return;
             }
             ShowPanel();
@@ -184,11 +187,18 @@ namespace MoleculeAR.Game
 
         void FinishNode()
         {
+            if (_player.IsReview)
+            {
+                int right = _player.Finish().Right; // câu đúng đã rời danh sách và được lưu ngay khi chấm
+                MenuController.Notice = $"Xong lượt ôn tập: đúng {right}/{_player.Count} câu.";
+                BackToMenu();
+                return;
+            }
             var kind = _player.Node.Kind;
             var result = _player.Finish();
             ProgressStore.SaveLessons();
             if (kind == NodeKind.Intro) Open(result.NextNodeId);
-            else if (kind == NodeKind.Summary) BackToPath();
+            else if (kind == NodeKind.Summary) BackToMenu();
             else RenderResult(result);
         }
 
@@ -437,7 +447,7 @@ namespace MoleculeAR.Game
 
             string next = r.NextNodeId;
             MainButton("Tiếp tục: " + GameData.Lessons.Node(next).Title, () => Open(next));
-            UIFactory.Button(_foot, "Về lộ trình", BackToPath, ButtonStyle.White, UIFactory.FontButton, ButtonHeight).name = "Back";
+            UIFactory.Button(_foot, "Về lộ trình", BackToMenu, ButtonStyle.White, UIFactory.FontButton, ButtonHeight).name = "Back";
             FitBody();
             _body.anchoredPosition = Vector2.zero;
         }
@@ -478,6 +488,7 @@ namespace MoleculeAR.Game
             var h = UIFactory.Horizontal(row, 18, 0, false);
             h.childAlignment = TextAnchor.MiddleLeft; h.childForceExpandHeight = false;
             Tag(row, "SGK · " + item.SgkLabel, UIFactory.PurpleSoft, UIFactory.PurpleDark);
+            if (_player.IsReview) Tag(row, "Ôn tập · Bài " + _player.Unit.No, UIFactory.OrangeSoft, UIFactory.OrangeDark);
             if (_player.IsRetry) Tag(row, "Làm lại câu sai", UIFactory.OrangeSoft, UIFactory.OrangeDark);
             UIFactory.Label(_body, item.Text, UIFactory.FontH3, Weight.Black);
         }
@@ -511,8 +522,8 @@ namespace MoleculeAR.Game
             _main.name = "Main";
             var label = _main.transform.Find("Label").GetComponent<TextMeshProUGUI>();
             label.enableAutoSizing = true;
-            label.fontSizeMin = UIFactory.FontTiny;
-            label.fontSizeMax = UIFactory.FontButton;
+            label.fontSizeMin = UIFactory.FontTiny * 0.8f;
+            label.fontSizeMax = label.fontSize;
         }
 
         void EnableMain(bool on)
@@ -532,7 +543,7 @@ namespace MoleculeAR.Game
         void RenderSegments()
         {
             Clear(_segments);
-            var kind = _player.Node.Kind;
+            var kind = _player.IsReview ? NodeKind.Section : _player.Node.Kind;
             int count = kind == NodeKind.Section ? _player.Count : kind == NodeKind.Intro ? 2 : 1;
             int index = kind == NodeKind.Section ? _player.Index : _introPage;
             for (int i = 0; i < count; i++)

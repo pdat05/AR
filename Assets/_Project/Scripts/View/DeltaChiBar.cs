@@ -49,7 +49,8 @@ namespace MoleculeAR.View
             _marker.sizeDelta = new Vector2(16, 44);
 
             var ticks = UIFactory.Empty(root, "Ticks");
-            UIFactory.Size(ticks, 40, 40);
+            float tickHeight = 46 * UIFactory.FontScale;
+            UIFactory.Size(ticks, tickHeight, tickHeight);
             foreach (float v in new[] { 0f, Polar, Ionic, Max })
             {
                 var t = UIFactory.Label(ticks, v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','), UIFactory.FontTiny, Weight.Bold,
@@ -57,7 +58,7 @@ namespace MoleculeAR.View
                 var rt = t.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(v / Max, 0.5f);
                 rt.pivot = new Vector2(v == 0f ? 0f : v == Max ? 1f : 0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(100, 40);
+                rt.sizeDelta = new Vector2(100, tickHeight);
                 rt.anchoredPosition = Vector2.zero;
             }
             _note = UIFactory.Label(root, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.TopLeft, UIFactory.OrangeDark);

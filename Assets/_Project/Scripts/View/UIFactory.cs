@@ -39,6 +39,25 @@ namespace MoleculeAR.View
         // ---------- Cỡ chữ (đơn vị canvas 1080 × 1920) ----------
         public const float FontTitle = 72, FontH2 = 56, FontH3 = 50, FontBody = 44, FontSmall = 38, FontTiny = 32, FontButton = 46;
 
+        const string FontKey = "set.font";
+        static float _fontScale;
+
+        /// <summary>Hệ số cỡ chữ người học chọn ở Cài đặt (Vừa 1, Lớn 1,15), lưu trên máy. Đổi xong phải dựng lại màn hình đang mở.</summary>
+        public static float FontScale
+        {
+            get
+            {
+                if (_fontScale <= 0f) _fontScale = Mathf.Clamp(PlayerPrefs.GetFloat(FontKey, 1f), 1f, 1.15f);
+                return _fontScale;
+            }
+            set
+            {
+                _fontScale = value;
+                PlayerPrefs.SetFloat(FontKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
         // ---------- Canvas ----------
@@ -192,7 +211,7 @@ namespace MoleculeAR.View
             var t = go.GetComponent<TextMeshProUGUI>();
             t.font = FontLibrary.Get(weight);
             t.text = text;
-            t.fontSize = size;
+            t.fontSize = size * FontScale;
             t.alignment = align;
             t.color = color ?? Text;
             t.textWrappingMode = TextWrappingModes.Normal;
