@@ -404,6 +404,24 @@ namespace MoleculeAR.View
             return content;
         }
 
+        // ---------- Nhắc nhanh ----------
+
+        /// <summary>Khung tối ở đầu màn hình, tự tắt; câu dài hiện lâu hơn để kịp đọc.</summary>
+        public static GameObject Toast(Transform parent, string message, float side)
+        {
+            var box = Box(parent, "Toast", Text, 40);
+            var rt = box.rectTransform;
+            Anchor(rt, 0, 1, 1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.offsetMin = new Vector2(side, 0);
+            rt.offsetMax = new Vector2(-side, -40);
+            Vertical(rt, 0, 40);
+            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Label(rt, message, FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
+            UnityEngine.Object.Destroy(box.gameObject, Mathf.Clamp(message.Length * 0.05f, 2.4f, 8f));
+            return box.gameObject;
+        }
+
         // ---------- Nhãn 3D ----------
 
         /// <summary>Nhãn 3D trong không gian thế giới, luôn quay về camera.</summary>

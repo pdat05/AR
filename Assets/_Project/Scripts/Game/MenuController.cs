@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using MoleculeAR.Core;
@@ -128,27 +127,10 @@ namespace MoleculeAR.Game
 
         // ---------------- Nhắc nhanh ----------------
 
-        /// <summary>Khung tối ở đầu màn hình, tự tắt; câu dài hiện lâu hơn để kịp đọc.</summary>
         void Toast(string message)
         {
             if (_toast != null) Destroy(_toast);
-            var box = UIFactory.Box(_safe, "Toast", UIFactory.Text, 40);
-            var rt = box.rectTransform;
-            UIFactory.Anchor(rt, 0, 1, 1, 1);
-            rt.pivot = new Vector2(0.5f, 1);
-            rt.offsetMin = new Vector2(Side, 0);
-            rt.offsetMax = new Vector2(-Side, -40);
-            UIFactory.Vertical(rt, 0, 40);
-            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            UIFactory.Label(rt, message, UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
-            _toast = box.gameObject;
-            StartCoroutine(HideToast(_toast, Mathf.Clamp(message.Length * 0.05f, 2.4f, 8f)));
-        }
-
-        static IEnumerator HideToast(GameObject toast, float seconds)
-        {
-            yield return new WaitForSeconds(seconds);
-            if (toast != null) Destroy(toast);
+            _toast = UIFactory.Toast(_safe, message, Side);
         }
 
         // ---------------- Trang chủ ----------------
