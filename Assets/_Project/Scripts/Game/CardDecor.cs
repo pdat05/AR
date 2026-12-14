@@ -96,6 +96,15 @@ namespace MoleculeAR.Game
             _highlight.SetState(state);
         }
 
+        /// <summary>Khung chấm của chế độ Bài học, dấu ✓ ✕ quay theo chiều chữ trên mặt thẻ ảo.</summary>
+        public void SetJudge(JudgeState state)
+        {
+            if (_highlight == null) _highlight = ViewFactory.Ensure().Highlight(_root.transform);
+            var face = CardFace.For(_cardId);
+            _highlight.transform.localRotation = face != null ? face.Turn : Quaternion.identity;
+            _highlight.SetJudge(state);
+        }
+
         public void SetLocked(LockedFragment fragment)
         {
             if (fragment == null)

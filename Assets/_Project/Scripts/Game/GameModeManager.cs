@@ -12,7 +12,8 @@ namespace MoleculeAR.Game
 {
     /// <summary>
     /// Điều phối scene ARMain (mục 7.3): CardRegistry → ProximityGraph → AssemblyLock → MoleculeValidator
-    /// → ResultStabilizer → hiển thị theo chế độ (Khám phá, Ghép, Nhiệm vụ).
+    /// → ResultStabilizer → hiển thị theo chế độ (Khám phá, Ghép, Nhiệm vụ, Bài học, Hướng dẫn).
+    /// Ở chế độ Bài học, <see cref="LessonStage"/> chấm từng nhóm thẻ và giao diện bài học vẽ phản hồi thay cho FeedbackUI.
     /// </summary>
     public sealed class GameModeManager : MonoBehaviour
     {
@@ -26,6 +27,16 @@ namespace MoleculeAR.Game
         public bool ShowDebugGraph;
 
         public AppSession.Mode Mode { get; private set; }
+
+        /// <summary>Phần AR của bài học: giao diện bài học gọi Begin/End và nghe StatusChanged, Completed.</summary>
+        public ILessonStage Stage => _stage;
+        /// <summary>Gốc giao diện (vùng an toàn) để màn bài học và hướng dẫn gắn vào.</summary>
+        public RectTransform HudRoot => _hudRoot;
+        /// <summary>Cột nút bên phải (tự xoay, đặt lại góc nhìn): màn bài học thêm nút Nhường e, Mở tinh thể vào đây.</summary>
+        public RectTransform SideButtons => _side;
+        public ModelViewControl ViewControl => _view;
+        /// <summary>Nhóm thẻ và kết quả chu kỳ gần nhất (màn hướng dẫn đọc để biết thẻ đã ghép chưa).</summary>
+        public IReadOnlyList<(CardGroup Group, ValidationResult Raw, ValidationResult Stable)> Results => _results;
 
         MoleculeDatabase _db;
         MoleculeValidator _validator;
@@ -58,6 +69,10 @@ namespace MoleculeAR.Game
         static bool _rotateHinted; // nhắc cách xoay một lần mỗi lần mở app
         DebugGraphView _debugView;
         string _lastInfoId;
+        LessonStage _stage;
+        RectTransform _top, _side;
+        readonly List<JudgeInput> _judgeIn = new List<JudgeInput>();
+        readonly Dictionary<string, JudgeState> _judgeByKey = new Dictionary<string, JudgeState>();
 
         // Bộ nhớ dùng lại mỗi khung hình (tránh cấp phát rác trên điện thoại).
         readonly Dictionary<string, string> _loggedErrors = new Dictionary<string, string>();
@@ -87,9 +102,12 @@ namespace MoleculeAR.Game
             if (Simulated) DisableArCamera(); // bàn mô phỏng tự đặt camera nhìn xuống bàn
             else SetupArCamera();
             SetupCardSource();
-            _lock.FragmentLocked += f => _feedback?.Toast(ValidationState.Incomplete, "Đã khóa mảnh",
-                $"{Elements.Symbol(f.Center)} giữ {f.Total} nguyên tử ảo. Nhả thẻ ra để dùng lại cho mảnh sau.", 2.5f);
+            _lock.FragmentLocked += f => { if (!LessonLike) _feedback?.Toast(ValidationState.Incomplete, "Đã khóa mảnh",
+                $"{Elements.Symbol(f.Center)} giữ {f.Total} nguyên tử ảo. Nhả thẻ ra để dùng lại cho mảnh sau.", 2.5f); };
         }
+
+        /// <summary>Bài học và Hướng dẫn: giao diện riêng vẽ phản hồi, không dùng FeedbackUI và InfoPanel cũ.</summary>
+        bool LessonLike => Mode == AppSession.Mode.Lesson || Mode == AppSession.Mode.Tutorial;
 
         /// <summary>
         /// Camera AR phải xóa nền bằng màu đặc: hình webcam của Vuforia không ghi depth, nên nếu để Skybox
@@ -159,6 +177,8 @@ namespace MoleculeAR.Game
             _hbond.Hide();
             _crystal = new GameObject("Crystal").AddComponent<CrystalBuilder>();
             _debugView = new GameObject("DebugGraph").AddComponent<DebugGraphView>();
+            _stage = gameObject.AddComponent<LessonStage>();
+            _stage.Init(this);
             SetMode(AppSession.CurrentMode);
         }
 
@@ -171,7 +191,7 @@ namespace MoleculeAR.Game
             UIFactory.Anchor(_hudRoot, 0, 0, 1, 1);
 
             // Thanh trên: nút đóng · nhãn chế độ (chấm xanh khi thấy thẻ) · Mở khóa · Đồ thị.
-            var top = UIFactory.Empty(_hudRoot, "TopBar");
+            var top = _top = UIFactory.Empty(_hudRoot, "TopBar");
             UIFactory.Anchor(top, 0, 1, 1, 1);
             top.pivot = new Vector2(0.5f, 1);
             top.sizeDelta = new Vector2(-72, 130);
@@ -219,7 +239,7 @@ namespace MoleculeAR.Game
             _view = gameObject.AddComponent<ModelViewControl>(); // vuốt để xoay, chụm để phóng to
 
             // Cột nút bên phải: Tự xoay (sáng màu khi đang bật) và Đặt lại góc nhìn.
-            var side = UIFactory.Empty(_hudRoot, "ViewButtons");
+            var side = _side = UIFactory.Empty(_hudRoot, "ViewButtons");
             UIFactory.Anchor(side, 1, 0.5f, 1, 0.5f);
             side.pivot = new Vector2(1, 0.5f);
             side.sizeDelta = new Vector2(130, 450);
@@ -244,7 +264,14 @@ namespace MoleculeAR.Game
         public void SetMode(AppSession.Mode mode)
         {
             Mode = mode;
-            _modeLabel.text = mode == AppSession.Mode.Explore ? "Khám phá" : mode == AppSession.Mode.Assemble ? "Ghép thẻ" : "Nhiệm vụ";
+            _modeLabel.text = mode == AppSession.Mode.Explore ? "Khám phá" : mode == AppSession.Mode.Assemble ? "Ghép thẻ"
+                : mode == AppSession.Mode.Lesson ? "Bài học" : mode == AppSession.Mode.Tutorial ? "Hướng dẫn" : "Nhiệm vụ";
+            // Bài học và Hướng dẫn có thanh trên, khung phản hồi và bảng thông tin riêng.
+            bool own = mode == AppSession.Mode.Lesson || mode == AppSession.Mode.Tutorial;
+            _top.gameObject.SetActive(!own);
+            _feedback.gameObject.SetActive(!own);
+            _info.gameObject.SetActive(!own);
+            if (mode != AppSession.Mode.Lesson && _stage.Active) _stage.End();
             if (mode == AppSession.Mode.Mission && _quiz == null)
             {
                 _quiz = gameObject.AddComponent<QuizManager>();
@@ -253,6 +280,13 @@ namespace MoleculeAR.Game
             }
             _info.Hide();
             ClearAllViews();
+        }
+
+        /// <summary>Dọn bàn khi bắt đầu hoặc kết thúc một hoạt động bài học.</summary>
+        internal void ResetLessonTable()
+        {
+            ClearAllViews();
+            _judgeByKey.Clear();
         }
 
         void ClearAllViews()
@@ -298,6 +332,44 @@ namespace MoleculeAR.Game
             }
             _stabilizer.Sweep(now);
             ObserveResults();
+            if (Mode == AppSession.Mode.Lesson) JudgeLesson();
+        }
+
+        /// <summary>
+        /// Đổi các nhóm thẻ thành đầu vào chấm: thẻ đứng riêng điền Single; nhóm nhiều thẻ, hoặc thẻ giữ mảnh đã khóa,
+        /// điền kết quả đã ổn định (chưa ổn định thì null). Mỗi thẻ phân tử đang thấy là một nhóm riêng.
+        /// </summary>
+        void JudgeLesson()
+        {
+            _judgeByKey.Clear();
+            if (!_stage.Active) return;
+            _judgeIn.Clear();
+            foreach (var (group, _, stable) in _results)
+            {
+                bool multi = group.Nodes.Count > 1 || _lock.GetLock(group.Nodes[0].CardId) != null;
+                _judgeIn.Add(multi ? new JudgeInput { Key = group.Key, Result = stable }
+                                   : new JudgeInput { Key = group.Key, Single = group.Nodes[0].Element });
+            }
+            foreach (var c in _registry.VisibleMoleculeCards(_molCards))
+                _judgeIn.Add(new JudgeInput { Key = c.CardId, MoleculeCard = c.MoleculeId });
+            var res = _stage.Judge(_judgeIn);
+            for (int i = 0; i < res.Count; i++) _judgeByKey[_judgeIn[i].Key] = res[i].State;
+        }
+
+        JudgeState JudgeOf(string key) => _judgeByKey.TryGetValue(key, out var s) ? s : JudgeState.None;
+
+        /// <summary>Màn hướng dẫn: khung theo kết quả ghép (Na + Mg không thành chất thì đỏ).</summary>
+        static JudgeState ToJudge(ValidationState s)
+        {
+            switch (s)
+            {
+                case ValidationState.Valid: return JudgeState.Ok;
+                case ValidationState.Incomplete: return JudgeState.Partial;
+                case ValidationState.WrongStructure:
+                case ValidationState.OverBonded:
+                case ValidationState.Unsupported: return JudgeState.Wrong;
+                default: return JudgeState.None;
+            }
         }
 
         /// <summary>
@@ -329,6 +401,7 @@ namespace MoleculeAR.Game
             switch (Mode)
             {
                 case AppSession.Mode.Explore: UpdateExplore(); break;
+                case AppSession.Mode.Lesson: UpdateLesson(); break;
                 default: UpdateAssemble(); break;
             }
             UpdateMoleculeCards();
@@ -339,7 +412,7 @@ namespace MoleculeAR.Game
             _autoIcon.color = _view.AutoRotate ? UIFactory.Primary : UIFactory.Text2;
             _axesIcon.color = ArucoCardTracker.ShowAxes ? UIFactory.Primary : UIFactory.Text2;
             // Lần đầu có mô hình nổi trên thẻ: nhắc cách xoay (một lần mỗi lần mở app).
-            if (!_rotateHinted && (_decor.Count > 0 || _presenters.Count > 0))
+            if (!_rotateHinted && !LessonLike && (_decor.Count > 0 || _presenters.Count > 0))
             {
                 _rotateHinted = true;
                 _feedback.Toast(ValidationState.Idle, "Xoay mô hình",
@@ -386,6 +459,44 @@ namespace MoleculeAR.Game
             }
         }
 
+        // ---------------- Bài học ----------------
+
+        void UpdateLesson()
+        {
+            if (!_stage.Active)
+            {
+                // Màn đọc hoặc câu hỏi: không vẽ gì trên thẻ.
+                if (_decor.Count > 0 || _presenters.Count > 0) ClearAllViews();
+                return;
+            }
+            if (_stage.UsesShells) UpdateLessonShells();
+            else UpdateAssemble();
+        }
+
+        /// <summary>Quét thẻ, nhường, nhận electron: mỗi thẻ nguyên tử hiện mô hình lớp electron và khung chấm.</summary>
+        void UpdateLessonShells()
+        {
+            _decorated.Clear();
+            foreach (var (group, _, _) in _results)
+            {
+                var state = JudgeOf(group.Key);
+                foreach (var n in group.Nodes)
+                {
+                    var e = _registry.Get(n.CardId);
+                    if (e == null) continue;
+                    _decorated.Add(n.CardId);
+                    var d = Decor(n.CardId);
+                    d.ShowShells(n.Element);
+                    d.SetJudge(state);
+                    d.SetLocked(null);
+                    d.Place(e.Position, e.Rotation);
+                }
+            }
+            RemoveDecorExcept(_decorated);
+            foreach (var p in _presenters.Values) p.Destroy();
+            _presenters.Clear();
+        }
+
         // ---------------- Ghép và Nhiệm vụ ----------------
 
         void UpdateAssemble()
@@ -417,7 +528,9 @@ namespace MoleculeAR.Game
                     if (showModel) _mergedCards.Add(n.CardId);
                     var d = Decor(n.CardId);
                     d.ShowAtom(n.Element, !showModel);
-                    d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
+                    if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
+                    else if (Mode == AppSession.Mode.Tutorial) d.SetJudge(group.Nodes.Count > 1 ? ToJudge(shown.State) : JudgeState.None);
+                    else d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
                     d.SetLocked(_lock.GetLock(n.CardId));
                     d.Place(e.Position, e.Rotation);
                 }
@@ -442,6 +555,9 @@ namespace MoleculeAR.Game
             }
             foreach (var key in _activeKeys) _presenters[key].SetAlpha(1f);
 
+            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * MoleculeRenderer.HoverHeight;
+            if (LessonLike) return;
+
             // Phản hồi và bảng thông tin theo nhóm lớn nhất.
             if (anyLost && primary == null) _feedback.ShowLost();
             else if (primary != null && primary.Value.Stable != null) _feedback.Show(primary.Value.Stable, _db);
@@ -458,7 +574,6 @@ namespace MoleculeAR.Game
                 _feedback.SetStatus($"Đang thấy {tracked}/{CardCatalog.MaxSimultaneous} thẻ" +
                     (_lock.Locks.Count > 0 ? " · Mảnh đã khóa: " + string.Join(", ", _lock.Locks.Values) : ""));
             }
-            if (_crystal.IsShown && primary != null) _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() + Vector3.up * MoleculeRenderer.HoverHeight;
         }
 
         void UpdateInfo(ValidationResult r)
@@ -488,9 +603,11 @@ namespace MoleculeAR.Game
         void UpdateMoleculeCards()
         {
             if (Mode == AppSession.Mode.Explore) { _hbond.Hide(); return; }
+            if (Mode == AppSession.Mode.Lesson && !_stage.Active) { _hbond.Hide(); return; }
             var cards = _registry.VisibleMoleculeCards(_molCards);
             CardRegistry.Entry a = null, b = null;
-            float best = MoleculeCardThreshold;
+            // Bài học và Hướng dẫn không ghép liên kết hydrogen: mỗi thẻ phân tử là một nhóm riêng.
+            float best = LessonLike ? 0f : MoleculeCardThreshold;
             for (int i = 0; i < cards.Count; i++)
             for (int j = i + 1; j < cards.Count; j++)
             {
@@ -517,6 +634,7 @@ namespace MoleculeAR.Game
                 if (_paired.Contains(c.CardId)) { if (_decor.TryGetValue(c.CardId, out var dd)) dd.HideModel(); continue; }
                 var d = Decor(c.CardId);
                 d.ShowMolecule(_db.Molecule(c.MoleculeId));
+                if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(c.CardId));
                 d.Place(c.Position, c.Rotation);
             }
         }
