@@ -12,12 +12,14 @@ namespace MoleculeAR.Game
     public sealed class CardDecor
     {
         /// <summary>
-        /// Nguyên tử / phân tử của thẻ nổi lệch về phía mép trên thẻ, như video mẫu: nhìn từ phía người cầm máy
-        /// (mép dưới thẻ) mô hình nằm phía trên thẻ, không che ký hiệu trên mặt thẻ ảo.
+        /// Nguyên tử nổi ngay giữa thẻ, sát mặt thẻ. Nhìn nghiêng thì vật ở trên cao trông lệch về phía sau,
+        /// nên nâng vừa đủ và dịch về phía người nhìn một nửa độ lệch đó: nhìn nghiêng hay nhìn từ trên đều ở giữa.
         /// </summary>
-        static readonly Vector3 AtomSpot = new Vector3(0f, 0.045f, 0.03f);
-        /// <summary>Mô hình lớp electron (Khám phá) lớn hơn nhiều: nổi cao hơn để vòng electron không che ký hiệu trên thẻ.</summary>
-        static readonly Vector3 ShellSpot = new Vector3(0f, 0.065f, 0.03f);
+        static readonly Vector3 AtomSpot = new Vector3(0f, 0.022f, -0.01f);
+        /// <summary>Mô hình lớp electron: vòng ngoài nghiêng 20° nên cần cao hơn một chút để không cắt mặt thẻ.</summary>
+        static readonly Vector3 ShellSpot = new Vector3(0f, 0.024f, -0.011f);
+        /// <summary>Phân tử của thẻ phân tử có nguyên tử nằm dưới tâm nên nâng cao hơn nguyên tử đơn.</summary>
+        static readonly Vector3 MoleculeSpot = new Vector3(0f, MoleculeRenderer.HoverHeight, MoleculeRenderer.CenterShift);
 
         readonly string _cardId;
         readonly GameObject _root;
@@ -84,7 +86,7 @@ namespace MoleculeAR.Game
         public void Place(Vector3 position, Quaternion rotation)
         {
             MoleculeRenderer.Follow(_root.transform, position, rotation, ref _placed);
-            // Mô hình nổi ở phía mép trên của chữ trên thẻ (thẻ tự xoay chữ về phía người nhìn nên mô hình đi theo),
+            // Mô hình nổi ngay giữa thẻ,
             // lơ lửng nhè nhẹ (biên độ 2,5 mm, chu kỳ 3 giây) và đổ bóng xuống mặt thẻ ảo ngay bên dưới.
             var face = CardFace.For(_cardId);
             var target = (face != null ? face.Turn : Quaternion.identity) * _spotBase;
@@ -120,7 +122,7 @@ namespace MoleculeAR.Game
             if (m == null) return;
             _model.gameObject.SetActive(true);
             _bob = true;
-            _spotBase = AtomSpot;
+            _spotBase = MoleculeSpot;
             _footprint = 0.075f;
             _model.ShowMolecule(m);
         }

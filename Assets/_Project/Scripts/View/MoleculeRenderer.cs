@@ -18,8 +18,10 @@ namespace MoleculeAR.View
         public const float IonDisplayFactor = 0.6f;
         /// <summary>Cỡ riêng cho mô hình lớp electron (Bohr) để cả vòng ngoài cùng vẫn nằm trong thẻ.</summary>
         public const float ShellScale = 0.016f;
-        /// <summary>Mô hình nổi ngay trên mặt thẻ 5 cm: sát thẻ, dễ nhìn cùng lúc cả thẻ lẫn mô hình (mục 4.2).</summary>
-        public const float HoverHeight = 0.05f;
+        /// <summary>Mô hình phân tử nổi 3,5 cm trên mặt thẻ: thấp để trông nằm giữa thẻ mà nguyên tử phía dưới không chạm thẻ.</summary>
+        public const float HoverHeight = 0.035f;
+        /// <summary>Dịch về phía người nhìn để bù cảm giác mô hình nằm lệch ra sau khi nhìn nghiêng.</summary>
+        public const float CenterShift = -0.016f;
 
         /// <summary>Tốc độ bám mượt của mô hình theo thẻ: cao = bám sát, thấp = mượt hơn nhưng trễ hơn.</summary>
         public const float TrackLambda = 16f;

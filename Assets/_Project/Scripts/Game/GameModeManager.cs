@@ -687,7 +687,7 @@ namespace MoleculeAR.Game
 
             if (_crystal.IsShown && primary != null)
                 _crystal.transform.position = primary.Value.Group.Centroid.ToUnity() +
-                    Vector3.up * (Mode == AppSession.Mode.Lesson ? LessonCrystalHeight : MoleculeRenderer.HoverHeight);
+                    Vector3.up * (Mode == AppSession.Mode.Lesson ? LessonCrystalHeight : 0.05f);
             if (LessonLike) return;
 
             // Phản hồi và bảng thông tin theo nhóm lớn nhất.
