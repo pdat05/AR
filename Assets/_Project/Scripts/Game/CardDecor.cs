@@ -154,10 +154,22 @@ namespace MoleculeAR.Game
             CardFace.For(_cardId)?.SetModelShadow(0f, Vector2.zero);
         }
 
-        public void SetHighlight(ValidationState state)
+        CardHighlight Highlight()
         {
-            if (_highlight == null) _highlight = ViewFactory.Ensure().Highlight(_root.transform);
-            _highlight.SetState(state);
+            if (_highlight != null) return _highlight;
+            _highlight = ViewFactory.Ensure().Highlight(_root.transform);
+            _highlight.Outset = -0.0035f; // khung nằm trong mép thẻ in: thẻ đặt sát nhau vẫn là các khung riêng
+            return _highlight;
+        }
+
+        public void SetHighlight(ValidationState state) => Highlight().SetState(state);
+
+        /// <summary>Khung kín một màu quanh riêng thẻ này.</summary>
+        public void SetBox(Color c)
+        {
+            var face = CardFace.For(_cardId);
+            Highlight().transform.localRotation = face != null ? face.Turn : Quaternion.identity;
+            _highlight.SetBox(c);
         }
 
         /// <summary>Bỏ khung quanh thẻ (thẻ thuộc chất đã ghép: viền màu chỉ bao thẻ ghép).</summary>
@@ -166,7 +178,7 @@ namespace MoleculeAR.Game
         /// <summary>Khung chấm của chế độ Bài học, dấu ✓ ✕ quay theo chiều chữ trên mặt thẻ ảo.</summary>
         public void SetJudge(JudgeState state)
         {
-            if (_highlight == null) _highlight = ViewFactory.Ensure().Highlight(_root.transform);
+            Highlight();
             var face = CardFace.For(_cardId);
             _highlight.transform.localRotation = face != null ? face.Turn : Quaternion.identity;
             _highlight.SetJudge(state);

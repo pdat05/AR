@@ -657,7 +657,10 @@ namespace MoleculeAR.Game
                     if (showModel) d.ClearHighlight(); // thẻ thành phần không có khung riêng, tránh hai lớp viền
                     else if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
                     else if (Mode == AppSession.Mode.Tutorial) d.SetJudge(group.Nodes.Count > 1 ? ToJudge(shown.State) : JudgeState.None);
-                    else d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
+                    // Nhóm thẻ chưa đủ / sai: mỗi thẻ một khung kín riêng (vàng, đỏ ✕), ngoài phạm vi khung xám.
+                    else if (group.Nodes.Count > 1 && shown.State == ValidationState.Unsupported) d.SetBox(CardHighlight.ColorFor(shown.State));
+                    else if (group.Nodes.Count > 1 && ToJudge(shown.State) != JudgeState.None) d.SetJudge(ToJudge(shown.State));
+                    else d.SetHighlight(ValidationState.Idle);
                     d.SetLocked(_lock.GetLock(n.CardId));
                     d.Place(e.Position, e.Rotation);
                 }
