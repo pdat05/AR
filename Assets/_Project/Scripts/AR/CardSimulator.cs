@@ -10,10 +10,10 @@ using UnityEngine.InputSystem;
 namespace MoleculeAR.AR
 {
     /// <summary>
-    /// Bàn thẻ mô phỏng để thử app trong Editor (bộ dò ArUco chỉ chạy trên iPhone). Chỉ có trong Editor, build không chứa lớp này.
+    /// Bàn thẻ mô phỏng để thử app trong Editor, khi không có camera (bộ dò ArUco chỉ chạy trên điện thoại). Chỉ có trong Editor, build không chứa lớp này.
     /// Kéo thẻ bằng chuột từ khay (hàng dưới) vào vùng làm việc. Q/E hoặc cuộn chuột: xoay thẻ.
     /// H: che/mở thẻ (giả lập tay che). Như bản thật, chỉ 5 thẻ vào vùng làm việc trước được theo dõi.
-    /// Thẻ được theo dõi hiện mặt thẻ ảo giống khi camera thấy marker.
+    /// Ảnh thẻ trên bàn là marker ArUco mới (Resources/Cards, chép từ cards/aruco/cards). Thẻ được theo dõi hiện mặt thẻ ảo giống khi camera thấy marker.
     /// </summary>
     public sealed class CardSimulator : MonoBehaviour
     {
