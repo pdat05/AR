@@ -33,12 +33,17 @@ namespace MoleculeAR.AR
         /// </summary>
         const float FaceHold = 0.6f;
 
-#if UNITY_IOS && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels,
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+#if UNITY_IOS
+        const string Lib = "__Internal";
+#else
+        const string Lib = "aruco";   // Assets/Plugins/Android/libs/arm64-v8a/libaruco.so
+#endif
+        [DllImport(Lib)] static extern int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels,
                                                                  float fx, float fy, float cx, float cy, float markerSize, int tag);
-        [DllImport("__Internal")] static extern int Aruco_Get(float[] output, int maxMarkers, out int tag, out float ms);
-        [DllImport("__Internal")] static extern int Aruco_IsBusy();
-        [DllImport("__Internal")] static extern void Aruco_Stats(out int quads, out int decoded);
+        [DllImport(Lib)] static extern int Aruco_Get(float[] output, int maxMarkers, out int tag, out float ms);
+        [DllImport(Lib)] static extern int Aruco_IsBusy();
+        [DllImport(Lib)] static extern void Aruco_Stats(out int quads, out int decoded);
         const bool Native = true;
 #else
         static int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels, float fx, float fy, float cx, float cy, float markerSize, int tag) => 0;
