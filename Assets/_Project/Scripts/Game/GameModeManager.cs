@@ -225,7 +225,7 @@ namespace MoleculeAR.Game
             debug.gameObject.SetActive(false); // màn hình debug chỉ bật bằng cờ build (A-403)
 #endif
 
-            // Cột dưới đáy: phản hồi + bảng thông tin.
+            // Cột dưới đáy: một thẻ chung, phản hồi ở trên, bảng thông tin chất ở dưới.
             var bottom = UIFactory.Empty(_hudRoot, "Bottom");
             UIFactory.Anchor(bottom, 0, 0, 1, 0);
             bottom.pivot = new Vector2(0.5f, 0);
@@ -233,8 +233,7 @@ namespace MoleculeAR.Game
             bottom.offsetMax = new Vector2(-36, 50);
             var bv = UIFactory.Vertical(bottom, 26, 0, false, TextAnchor.LowerCenter);
             bottom.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            _feedback = FeedbackUI.Create(bottom);
-            _info = InfoPanel.Create(bottom);
+            _feedback = FeedbackUI.CreateWithInfo(bottom, false, out _info);
 
             _debugText = UIFactory.Label(_hudRoot, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
             _debugText.outlineWidth = 0.2f;
@@ -274,8 +273,7 @@ namespace MoleculeAR.Game
             // Bài học và Hướng dẫn có thanh trên, khung phản hồi và bảng thông tin riêng.
             bool own = mode == AppSession.Mode.Lesson || mode == AppSession.Mode.Tutorial;
             _top.gameObject.SetActive(!own);
-            _feedback.gameObject.SetActive(!own);
-            _info.gameObject.SetActive(!own);
+            _feedback.Frame.SetActive(!own);
             if (mode != AppSession.Mode.Lesson && _stage.Active) _stage.End();
             if (mode == AppSession.Mode.Mission && _quiz == null)
             {

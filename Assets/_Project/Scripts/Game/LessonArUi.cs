@@ -89,11 +89,10 @@ namespace MoleculeAR.Game
             _bottom.offsetMax = new Vector2(-Margin, 36);
             UIFactory.Vertical(_bottom, 26);
             _bottom.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            _info = InfoPanel.Create(_bottom, true);
-            _info.GetComponent<Image>().raycastTarget = true;
+            // Phản hồi và bảng thông tin chất chung một thẻ, viền theo kết quả chấm.
+            _feedback = FeedbackUI.CreateWithInfo(_bottom, true, out _info);
+            _feedback.Frame.GetComponent<Image>().raycastTarget = true; // chạm vào thẻ không xoay mô hình phía sau
             _info.Resized += FitMiddle;
-            _feedback = FeedbackUI.Create(_bottom, true);
-            _feedback.GetComponent<Image>().raycastTarget = true;
             _feedback.SetStatus(null);
             _main = UIFactory.Button(_bottom, "", () => _onFinished?.Invoke(_stage.Status.Errors), ButtonStyle.Green, UIFactory.FontButton, 140);
             _main.name = "ArMain";
