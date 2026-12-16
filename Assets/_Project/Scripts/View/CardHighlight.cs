@@ -68,6 +68,14 @@ namespace MoleculeAR.View
             foreach (var r in _bars) MaterialLibrary.SetColor(r, c);
         }
 
+        /// <summary>Ẩn cả 4 góc lẫn khung chấm: thẻ đã ghép thành chất, viền màu nằm trên thẻ ghép.</summary>
+        public void Hide()
+        {
+            ShowCorners(false);
+            if (_judgeRoot != null) _judgeRoot.SetActive(false);
+            _judge = JudgeState.None;
+        }
+
         /// <summary>Khung chấm của chế độ Bài học. None thì ẩn hẳn khung.</summary>
         public void SetJudge(JudgeState state)
         {

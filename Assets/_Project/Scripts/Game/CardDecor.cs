@@ -160,6 +160,9 @@ namespace MoleculeAR.Game
             _highlight.SetState(state);
         }
 
+        /// <summary>Bỏ khung quanh thẻ (thẻ thuộc chất đã ghép: viền màu chỉ bao thẻ ghép).</summary>
+        public void ClearHighlight() => _highlight?.Hide();
+
         /// <summary>Khung chấm của chế độ Bài học, dấu ✓ ✕ quay theo chiều chữ trên mặt thẻ ảo.</summary>
         public void SetJudge(JudgeState state)
         {

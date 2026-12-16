@@ -642,6 +642,10 @@ namespace MoleculeAR.Game
                     }
                     p.Update(group, stable, _db, _registry);
                     if (Mode == AppSession.Mode.Lesson) p.SetOrbital(OrbitalFor(group.Key, stable.MoleculeId));
+                    // Viền màu chỉ bao thẻ ghép (công thức chất): xanh đúng, vàng chưa đủ, đỏ sai theo bài.
+                    var judge = Mode == AppSession.Mode.Lesson ? JudgeOf(group.Key) : JudgeState.Ok;
+                    p.SetBorder(judge == JudgeState.None || judge == JudgeState.Ok
+                        ? CardHighlight.ColorFor(ValidationState.Valid) : CardHighlight.JudgeColor(judge));
                 }
                 // Thẻ không thuộc mô hình hoàn chỉnh: nguyên tử nổi trên thẻ và khung màu theo trạng thái.
                 foreach (var n in group.Nodes)
@@ -654,7 +658,8 @@ namespace MoleculeAR.Game
                     // Thẻ NH₃ trong nhóm NH₄⁺: chưa thành ion thì vẫn hiện phân tử NH₃ của thẻ.
                     if (e.IsMoleculeCard) { if (showModel) d.HideModel(); else d.ShowMolecule(_db.Molecule(e.MoleculeId)); }
                     else d.ShowAtom(n.Element, !showModel);
-                    if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
+                    if (showModel) d.ClearHighlight(); // thẻ thành phần không có khung riêng, tránh hai lớp viền
+                    else if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
                     else if (Mode == AppSession.Mode.Tutorial) d.SetJudge(group.Nodes.Count > 1 ? ToJudge(shown.State) : JudgeState.None);
                     else d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
                     d.SetLocked(_lock.GetLock(n.CardId));

@@ -145,6 +145,9 @@ namespace MoleculeAR.Game
         }
 
         /// <summary>Hoạt động xen phủ orbital: hiện orbital của chất thay cho mô hình bi–que; null thì trở lại bi–que.</summary>
+        /// <summary>Màu viền thẻ ghép (theo kết quả chấm trong bài học).</summary>
+        public void SetBorder(Color c) => _face.SetGlowColor(c);
+
         public void SetOrbital(MoleculeData m)
         {
             if (m == null) { if (_orbital != null) _orbital.Clear(); }
