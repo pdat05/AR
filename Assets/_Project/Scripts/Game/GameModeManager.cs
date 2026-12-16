@@ -643,9 +643,7 @@ namespace MoleculeAR.Game
                     p.Update(group, stable, _db, _registry);
                     if (Mode == AppSession.Mode.Lesson) p.SetOrbital(OrbitalFor(group.Key, stable.MoleculeId));
                     // Viền màu chỉ bao thẻ ghép (công thức chất): xanh đúng, vàng chưa đủ, đỏ sai theo bài.
-                    var judge = Mode == AppSession.Mode.Lesson ? JudgeOf(group.Key) : JudgeState.Ok;
-                    p.SetBorder(judge == JudgeState.None || judge == JudgeState.Ok
-                        ? CardHighlight.ColorFor(ValidationState.Valid) : CardHighlight.JudgeColor(judge));
+                    p.SetBorder(Mode == AppSession.Mode.Lesson ? JudgeOf(group.Key) : JudgeState.Ok);
                 }
                 // Thẻ không thuộc mô hình hoàn chỉnh: nguyên tử nổi trên thẻ và khung màu theo trạng thái.
                 foreach (var n in group.Nodes)

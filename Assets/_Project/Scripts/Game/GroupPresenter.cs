@@ -18,6 +18,9 @@ namespace MoleculeAR.Game
         readonly YawTracker _yaw = new YawTracker();
         /// <summary>Thẻ ghép (công thức chất) nằm trên mặt bàn giữa các thẻ thành phần, như video mẫu.</summary>
         readonly CardFace _face;
+        /// <summary>Khung kín quanh thẻ ghép, con của thẻ ghép nên lật, ẩn cùng thẻ.</summary>
+        readonly CardHighlight _frame;
+        JudgeState _border = JudgeState.Ok;
         bool _faceReady;
         float _footprint = 0.08f;
         /// <summary>Mô hình nổi lệch về phía mép trên thẻ (như mô hình trên từng thẻ) để không che công thức trên thẻ ghép.</summary>
@@ -36,6 +39,8 @@ namespace MoleculeAR.Game
             _renderer = _root.AddComponent<MoleculeRenderer>();
             _animator = _root.AddComponent<BondAnimator>();
             _face = CardFace.CreateMerged(_root.transform);
+            _frame = CardHighlight.Create(_face.transform);
+            _frame.SetJudge(_border);
             _face.SetVisible(false);
         }
 
@@ -97,6 +102,7 @@ namespace MoleculeAR.Game
             }
             Place(group, up, forward);
             PlaceFace(group, up);
+            _frame.transform.localRotation = _face.Turn; // dấu ✓ ✕ ở góc trên phải theo chiều chữ
             _face.SetModelShadow(_renderer.AtHome ? _footprint * _renderer.ViewScale : 0f, new Vector2(0f, ModelBack));
         }
 
@@ -144,10 +150,18 @@ namespace MoleculeAR.Game
             ApplyHidden();
         }
 
-        /// <summary>Hoạt động xen phủ orbital: hiện orbital của chất thay cho mô hình bi–que; null thì trở lại bi–que.</summary>
-        /// <summary>Màu viền thẻ ghép (theo kết quả chấm trong bài học).</summary>
-        public void SetBorder(Color c) => _face.SetGlowColor(c);
+        /// <summary>
+        /// Viền thẻ ghép theo kết quả: khung kín đậm và viền sáng cùng màu (xanh đúng, vàng chưa đủ, đỏ sai),
+        /// dấu ✓ ✕ ở góc trên phải để vẫn nhận ra khi không phân biệt được màu.
+        /// </summary>
+        public void SetBorder(JudgeState state)
+        {
+            _border = state == JudgeState.None ? JudgeState.Ok : state;
+            _frame.SetJudge(_border);
+            _face.SetGlowColor(CardHighlight.JudgeColor(_border));
+        }
 
+        /// <summary>Hoạt động xen phủ orbital: hiện orbital của chất thay cho mô hình bi–que; null thì trở lại bi–que.</summary>
         public void SetOrbital(MoleculeData m)
         {
             if (m == null) { if (_orbital != null) _orbital.Clear(); }
