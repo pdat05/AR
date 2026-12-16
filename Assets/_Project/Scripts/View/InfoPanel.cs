@@ -37,10 +37,23 @@ namespace MoleculeAR.View
         /// <summary>Bảng vừa đổi chiều cao do người học bấm Chi tiết / Thu gọn.</summary>
         public event Action Resized;
 
-        public static InfoPanel Create(Transform parent, bool compact = false)
+        /// <param name="embedded">Nằm trong thẻ chung với khung phản hồi (<see cref="FeedbackUI.CreateWithInfo"/>):
+        /// không nền, không bóng, vạch mảnh ngăn với phần phản hồi phía trên.</param>
+        public static InfoPanel Create(Transform parent, bool compact = false, bool embedded = false)
         {
-            var card = UIFactory.CardBox(parent, "InfoPanel", compact ? 30 : 44, compact ? 18 : 24, null, false);
-            UIFactory.Float(card.GetComponent<Image>());
+            int pad = compact ? 30 : 44;
+            var card = UIFactory.CardBox(parent, "InfoPanel", pad, compact ? 18 : 24, embedded ? Color.clear : (Color?)null, false);
+            if (embedded)
+            {
+                // Lề trái, phải theo hàng phản hồi; phía trên là vạch ngăn nên không cần lề.
+                int side = compact ? 34 : 44;
+                card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(side, side, 0, compact ? 28 : 40);
+                var line = UIFactory.Box(card, "Divider", UIFactory.Line, 0);
+                line.sprite = null;
+                var le = line.gameObject.AddComponent<LayoutElement>();
+                le.minHeight = le.preferredHeight = 3;
+            }
+            else UIFactory.Float(card.GetComponent<Image>());
             var p = card.gameObject.AddComponent<InfoPanel>();
             p.Build(card, compact);
             p.Hide();

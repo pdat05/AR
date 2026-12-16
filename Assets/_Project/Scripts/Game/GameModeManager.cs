@@ -225,7 +225,7 @@ namespace MoleculeAR.Game
             debug.gameObject.SetActive(false); // màn hình debug chỉ bật bằng cờ build (A-403)
 #endif
 
-            // Cột dưới đáy: phản hồi + bảng thông tin.
+            // Cột dưới đáy: một thẻ chung, phản hồi ở trên, bảng thông tin chất ở dưới.
             var bottom = UIFactory.Empty(_hudRoot, "Bottom");
             UIFactory.Anchor(bottom, 0, 0, 1, 0);
             bottom.pivot = new Vector2(0.5f, 0);
@@ -233,8 +233,7 @@ namespace MoleculeAR.Game
             bottom.offsetMax = new Vector2(-36, 50);
             var bv = UIFactory.Vertical(bottom, 26, 0, false, TextAnchor.LowerCenter);
             bottom.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            _feedback = FeedbackUI.Create(bottom);
-            _info = InfoPanel.Create(bottom);
+            _feedback = FeedbackUI.CreateWithInfo(bottom, false, out _info);
 
             _debugText = UIFactory.Label(_hudRoot, "", UIFactory.FontTiny, Weight.Bold, TextAlignmentOptions.TopLeft, Color.white);
             _debugText.outlineWidth = 0.2f;
@@ -274,8 +273,7 @@ namespace MoleculeAR.Game
             // Bài học và Hướng dẫn có thanh trên, khung phản hồi và bảng thông tin riêng.
             bool own = mode == AppSession.Mode.Lesson || mode == AppSession.Mode.Tutorial;
             _top.gameObject.SetActive(!own);
-            _feedback.gameObject.SetActive(!own);
-            _info.gameObject.SetActive(!own);
+            _feedback.Frame.SetActive(!own);
             if (mode != AppSession.Mode.Lesson && _stage.Active) _stage.End();
             if (mode == AppSession.Mode.Mission && _quiz == null)
             {
@@ -642,6 +640,8 @@ namespace MoleculeAR.Game
                     }
                     p.Update(group, stable, _db, _registry);
                     if (Mode == AppSession.Mode.Lesson) p.SetOrbital(OrbitalFor(group.Key, stable.MoleculeId));
+                    // Viền màu chỉ bao thẻ ghép (công thức chất): xanh đúng, vàng chưa đủ, đỏ sai theo bài.
+                    p.SetBorder(Mode == AppSession.Mode.Lesson ? JudgeOf(group.Key) : JudgeState.Ok);
                 }
                 // Thẻ không thuộc mô hình hoàn chỉnh: nguyên tử nổi trên thẻ và khung màu theo trạng thái.
                 foreach (var n in group.Nodes)
@@ -654,9 +654,13 @@ namespace MoleculeAR.Game
                     // Thẻ NH₃ trong nhóm NH₄⁺: chưa thành ion thì vẫn hiện phân tử NH₃ của thẻ.
                     if (e.IsMoleculeCard) { if (showModel) d.HideModel(); else d.ShowMolecule(_db.Molecule(e.MoleculeId)); }
                     else d.ShowAtom(n.Element, !showModel);
-                    if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
+                    if (showModel) d.ClearHighlight(); // thẻ thành phần không có khung riêng, tránh hai lớp viền
+                    else if (Mode == AppSession.Mode.Lesson) d.SetJudge(JudgeOf(group.Key));
                     else if (Mode == AppSession.Mode.Tutorial) d.SetJudge(group.Nodes.Count > 1 ? ToJudge(shown.State) : JudgeState.None);
-                    else d.SetHighlight(group.Nodes.Count > 1 ? shown.State : ValidationState.Idle);
+                    // Nhóm thẻ chưa đủ / sai: mỗi thẻ một khung kín riêng (vàng, đỏ ✕), ngoài phạm vi khung xám.
+                    else if (group.Nodes.Count > 1 && shown.State == ValidationState.Unsupported) d.SetBox(CardHighlight.ColorFor(shown.State));
+                    else if (group.Nodes.Count > 1 && ToJudge(shown.State) != JudgeState.None) d.SetJudge(ToJudge(shown.State));
+                    else d.SetHighlight(ValidationState.Idle);
                     d.SetLocked(_lock.GetLock(n.CardId));
                     d.Place(e.Position, e.Rotation);
                 }

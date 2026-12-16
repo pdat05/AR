@@ -28,6 +28,12 @@ namespace MoleculeAR.View
         JudgeState _judge = JudgeState.None;
         bool _cornersOn = true;
 
+        /// <summary>
+        /// Khung kín nằm cách mép mặt thẻ ảo bao nhiêu mét (dương: ra ngoài). Khung của từng thẻ in đặt âm để nằm gọn trong thẻ:
+        /// hai thẻ đặt sát nhau vẫn là hai khung riêng, không dính thành một. Đặt trước lần dựng khung đầu tiên.
+        /// </summary>
+        public float Outset = 0.004f;
+
         public static CardHighlight Create(Transform parent = null)
         {
             var go = new GameObject("CardHighlight");
@@ -68,7 +74,27 @@ namespace MoleculeAR.View
             foreach (var r in _bars) MaterialLibrary.SetColor(r, c);
         }
 
-        /// <summary>Khung chấm của chế độ Bài học. None thì ẩn hẳn khung.</summary>
+        /// <summary>Ẩn cả 4 góc lẫn khung chấm: thẻ đã ghép thành chất, viền màu nằm trên thẻ ghép.</summary>
+        public void Hide()
+        {
+            ShowCorners(false);
+            if (_judgeRoot != null) _judgeRoot.SetActive(false);
+            _judge = JudgeState.None;
+        }
+
+        /// <summary>Khung kín một màu, không dấu (Ghép thẻ: tổ hợp ngoài phạm vi, màu xám).</summary>
+        public void SetBox(Color c)
+        {
+            ShowCorners(false);
+            EnsureJudge();
+            _judgeRoot.SetActive(true);
+            _judge = (JudgeState)(-1); // lần SetJudge sau tô lại màu
+            foreach (var r in _frame) MaterialLibrary.SetColor(r, c);
+            _badge.gameObject.SetActive(false);
+            _mark.gameObject.SetActive(false);
+        }
+
+        /// <summary>Khung chấm (Bài học, và nhóm thẻ chưa đủ / sai ở chế độ Ghép thẻ). None thì ẩn hẳn khung.</summary>
         public void SetJudge(JudgeState state)
         {
             ShowCorners(false);
@@ -115,7 +141,7 @@ namespace MoleculeAR.View
             }
             _judgeRoot = new GameObject("Judge");
             _judgeRoot.transform.SetParent(transform, false);
-            float half = CardCatalog.FaceSizeMeters * 0.5f + 0.004f;
+            float half = CardCatalog.FaceSizeMeters * 0.5f + Outset;
             float len = 2f * half + FrameThick;
             // Nằm cao hơn mặt thẻ ảo một chút để không bị mặt thẻ che.
             _frame.Add(Bar(_judgeRoot.transform, new Vector3(0f, 0.0016f, half), new Vector3(len, 0.001f, FrameThick)));

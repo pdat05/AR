@@ -8,10 +8,11 @@ namespace MoleculeAR.View
     /// <summary>
     /// Thẻ phản hồi ở đáy màn hình AR (mục 8.3, 8.6): thẻ trắng, icon tròn theo trạng thái
     /// (✓ xanh: Đúng · … vàng: Chưa đủ · ! đỏ: Sai · ? xám: Ngoài phạm vi), tiêu đề tô màu, gợi ý màu cam.
+    /// Bản <see cref="CreateWithInfo"/> gộp bảng thông tin chất (công thức, nút Chi tiết) vào phần dưới cùng thẻ.
     /// </summary>
     public sealed class FeedbackUI : MonoBehaviour
     {
-        RectTransform _root;
+        RectTransform _root, _frame;
         Image _card, _icoBg, _icoImg;
         Outline _ring;
         TextMeshProUGUI _icoText, _title, _message, _hint, _status;
@@ -25,16 +26,35 @@ namespace MoleculeAR.View
         {
             var card = UIFactory.Box(parent, "FeedbackUI", UIFactory.Surface, 56).rectTransform;
             var ui = card.gameObject.AddComponent<FeedbackUI>();
-            ui.Build(card, compact);
+            ui.Build(card, compact, null);
             return ui;
         }
 
-        void Build(RectTransform card, bool compact)
+        /// <summary>
+        /// Một thẻ chung ở đáy màn hình: phản hồi ở trên, bảng thông tin chất (<paramref name="info"/>) ở dưới, ngăn bằng một vạch mảnh.
+        /// Viền màu theo kết quả bao cả thẻ.
+        /// </summary>
+        public static FeedbackUI CreateWithInfo(Transform parent, bool compact, out InfoPanel info)
+        {
+            var frame = UIFactory.Box(parent, "ResultCard", UIFactory.Surface, 56);
+            UIFactory.Vertical(frame.rectTransform, 0);
+            var row = UIFactory.Box(frame.transform, "FeedbackUI", Color.clear, 56).rectTransform;
+            var ui = row.gameObject.AddComponent<FeedbackUI>();
+            ui.Build(row, compact, frame);
+            info = InfoPanel.Create(frame.transform, compact, true);
+            return ui;
+        }
+
+        /// <summary>Thẻ ngoài cùng (thẻ chung khi gộp với bảng thông tin): ẩn, hiện cả khối.</summary>
+        public GameObject Frame => _frame.gameObject;
+
+        void Build(RectTransform card, bool compact, Image frame)
         {
             _root = card;
-            _card = card.GetComponent<Image>();
+            _card = frame ?? card.GetComponent<Image>();
+            _frame = _card.rectTransform;
             UIFactory.Float(_card);
-            _ring = card.gameObject.AddComponent<Outline>();
+            _ring = _card.gameObject.AddComponent<Outline>();
             _ring.effectDistance = new Vector2(8, -8);
             _ring.enabled = false;
 
@@ -150,12 +170,12 @@ namespace MoleculeAR.View
             _toastUntil = 0;
             Show(state, title, message);
             _toastUntil = Time.time + seconds;
-            _root.localScale = Vector3.one * 1.03f;
+            _frame.localScale = Vector3.one * 1.03f;
         }
 
         void Update()
         {
-            if (_root.localScale.x > 1.0001f) _root.localScale = Vector3.Lerp(_root.localScale, Vector3.one, Time.deltaTime * 10f);
+            if (_frame.localScale.x > 1.0001f) _frame.localScale = Vector3.Lerp(_frame.localScale, Vector3.one, Time.deltaTime * 10f);
         }
 
         public void SetHint(string hint)

@@ -35,6 +35,7 @@ namespace MoleculeAR.View
         TextMeshPro _num, _mass, _big, _name, _foot;
         Color _band;
         bool _dimmed, _visible = true, _pulse, _baseSet, _animating;
+        Color _glowColor = CardHighlight.ColorFor(ValidationState.Valid);
         float _shownAt = -10f, _hiddenAt = -10f;
         Vector3 _basePos;
         Transform _turnT;
@@ -80,6 +81,9 @@ namespace MoleculeAR.View
             face._glow.enabled = true;
             return face;
         }
+
+        /// <summary>Màu viền sáng nhấp nháy của thẻ ghép: xanh khi đúng, vàng khi chưa đủ, đỏ khi sai.</summary>
+        public void SetGlowColor(Color c) => _glowColor = c;
 
         /// <summary>Chỉ những thẻ trong ids bị làm xám (thuộc một chất đã ghép xong), còn lại trở về bình thường.</summary>
         public static void DimOnly(HashSet<string> ids)
@@ -212,7 +216,7 @@ namespace MoleculeAR.View
             if (_pulse && _glow.enabled)
             {
                 float a = 0.42f + 0.28f * Mathf.Sin(Time.time * 4.2f);
-                var c = CardHighlight.ColorFor(ValidationState.Valid);
+                var c = _glowColor;
                 c.a = a;
                 MaterialLibrary.SetColor(_glow, c);
             }
