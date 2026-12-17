@@ -16,12 +16,30 @@ namespace MoleculeAR.View
         public const float IonicScale = 0.02f;
         public const float CrystalScale = 0.015f;
         public const float IonDisplayFactor = 0.6f;
+        /// <summary>Sơ đồ ion rộng nhất chừng này (mét): MgCl₂, Na₂O có ba ion, để cỡ gốc thì rộng gấp đôi thẻ.</summary>
+        public const float IonicMaxWidth = 0.10f;
+
+        /// <summary>Cỡ vẽ của sơ đồ ion: như IonicScale, thu nhỏ khi sơ đồ rộng quá IonicMaxWidth.</summary>
+        public static float IonicScaleFor(IonicCompoundData c, MoleculeDatabase db)
+        {
+            float half = 0f;
+            foreach (var p in c.Ions) half = Mathf.Max(half, Mathf.Abs(p.X) + db.Ions[p.IonId].Radius * IonDisplayFactor);
+            return half > 0f ? Mathf.Min(IonicScale, IonicMaxWidth / (2f * half)) : IonicScale;
+        }
+
+        /// <summary>Bán kính vẽ lớn nhất của các ion, mét: phần sơ đồ thò xuống dưới tâm.</summary>
+        public static float IonicDepth(IonicCompoundData c, MoleculeDatabase db)
+        {
+            float r = 0f;
+            foreach (var p in c.Ions) r = Mathf.Max(r, db.Ions[p.IonId].Radius * IonDisplayFactor);
+            return r * IonicScaleFor(c, db);
+        }
         /// <summary>Cỡ riêng cho mô hình lớp electron (Bohr) để cả vòng ngoài cùng vẫn nằm trong thẻ.</summary>
         public const float ShellScale = 0.016f;
-        /// <summary>Mô hình phân tử nổi 3,5 cm trên mặt thẻ: thấp để trông nằm giữa thẻ mà nguyên tử phía dưới không chạm thẻ.</summary>
-        public const float HoverHeight = 0.035f;
-        /// <summary>Dịch về phía người nhìn để bù cảm giác mô hình nằm lệch ra sau khi nhìn nghiêng.</summary>
-        public const float CenterShift = -0.016f;
+        /// <summary>Mô hình phân tử nổi 4 cm trên mặt thẻ: sát thẻ mà nguyên tử phía dưới không chạm thẻ.</summary>
+        public const float HoverHeight = 0.04f;
+        /// <summary>Mô hình lùi về phía mép trên chữ của thẻ chừng này (mét), để không che ký hiệu, công thức giữa thẻ.</summary>
+        public const float ModelBack = 0.03f;
 
         /// <summary>Tốc độ bám mượt của mô hình theo thẻ: cao = bám sát, thấp = mượt hơn nhưng trễ hơn.</summary>
         public const float TrackLambda = 16f;
@@ -344,7 +362,7 @@ namespace MoleculeAR.View
             if (CurrentId == c.Id) return;
             Clear();
             CurrentId = c.Id;
-            SetScale(IonicScale);
+            SetScale(IonicScaleFor(c, db));
             foreach (var p in c.Ions)
             {
                 var ion = db.Ions[p.IonId];

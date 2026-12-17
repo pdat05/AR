@@ -23,8 +23,15 @@ namespace MoleculeAR.Game
         JudgeState _border = JudgeState.Ok;
         bool _faceReady;
         float _footprint = 0.08f;
-        /// <summary>Mô hình nằm giữa thẻ ghép, cùng độ bù với mô hình trên từng thẻ.</summary>
-        const float ModelBack = MoleculeRenderer.CenterShift;
+        /// <summary>
+        /// Mô hình lùi về phía mép trên chữ của thẻ ghép để không che công thức (chỗ số chỉ số như 2 trong MgCl₂).
+        /// Mô hình trên từng thẻ đơn thì nằm giữa thẻ, vì thẻ đơn chỉ có một ký hiệu nguyên tố.
+        /// </summary>
+        const float ModelBack = MoleculeRenderer.ModelBack;
+        /// <summary>Khoảng hở tối thiểu giữa điểm thấp nhất của mô hình và mặt thẻ, mét.</summary>
+        const float ModelGap = 0.012f;
+        /// <summary>Độ cao tâm mô hình trên mặt thẻ: đủ để phần dưới mô hình không chạm thẻ.</summary>
+        float _lift = MoleculeRenderer.HoverHeight;
         readonly List<string> _cardIds = new List<string>();
         string _moleculeId;
         string _anchorId;
@@ -64,6 +71,7 @@ namespace MoleculeAR.Game
                     var e = registry.Get(n.CardId);
                     if (e != null) cards.Add((n.Element, e.Position + up * MoleculeRenderer.HoverHeight));
                 }
+                _lift = LiftFor(_moleculeId, db);
                 Place(group, up, forward);
                 PlaceFace(group, up);
                 var m = db.Molecule(_moleculeId);
@@ -106,6 +114,17 @@ namespace MoleculeAR.Game
             _face.SetModelShadow(_renderer.AtHome ? _footprint * _renderer.ViewScale : 0f, new Vector2(0f, ModelBack));
         }
 
+        /// <summary>Độ cao tâm mô hình để phần thấp nhất của mô hình vẫn cách mặt thẻ ModelGap.</summary>
+        static float LiftFor(string id, MoleculeDatabase db)
+        {
+            float depth = 0f;
+            var m = db.Molecule(id);
+            if (m != null)
+                foreach (var a in m.Atoms) depth = Mathf.Max(depth, (a.Pos.ToUnity().magnitude + Elements.Info(a.El).DisplayRadius) * MoleculeRenderer.MoleculeScale);
+            else if (db.Ionic(id) is IonicCompoundData c) depth = MoleculeRenderer.IonicDepth(c, db);
+            return Mathf.Max(MoleculeRenderer.HoverHeight, depth + ModelGap);
+        }
+
         void Place(CardGroup group, Vector3 up, Vector3 forward)
         {
             var baseFwd = Vector3.ProjectOnPlane(_baseForward, up);
@@ -114,8 +133,8 @@ namespace MoleculeAR.Game
             float applied = _yaw.Update(delta);
             var look = baseFwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(baseFwd.normalized, up) : Quaternion.identity;
             var targetRot = Quaternion.AngleAxis(applied, up) * look;
-            // Giữa thẻ ghép, bù nhẹ theo hướng chữ (thẻ ghép tự xoay chữ về phía người nhìn).
-            _lastPosition = group.Centroid.ToUnity() + up * MoleculeRenderer.HoverHeight + targetRot * (_face.Turn * new Vector3(0f, 0f, ModelBack));
+            // Lùi về phía mép trên chữ của thẻ ghép (thẻ ghép tự xoay chữ về phía người nhìn).
+            _lastPosition = group.Centroid.ToUnity() + up * _lift + targetRot * (_face.Turn * new Vector3(0f, 0f, ModelBack));
             MoleculeRenderer.Follow(_root.transform, _lastPosition, targetRot, ref _placed);
         }
 

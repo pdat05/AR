@@ -59,7 +59,7 @@ public static class CardFacePreview
         var db = GameData.Db;
         var water = db.Molecule(db.MoleculeIdForCard("M-H2O-A"));
         var root = new GameObject("Group H2O").transform;
-        const float back = MoleculeRenderer.CenterShift;
+        const float back = MoleculeRenderer.ModelBack;
         root.position = new Vector3(0f, MoleculeRenderer.HoverHeight, -0.02f + back);
         var renderer = root.gameObject.AddComponent<MoleculeRenderer>();
         renderer.ShowMolecule(water);
@@ -111,7 +111,7 @@ public static class CardFacePreview
         var face = CardFace.CreateForCard(card, id);
         var model = new GameObject("Model").transform;
         model.SetParent(card, false);
-        var spot = new Vector3(0f, 0.022f, -0.01f);
+        var spot = new Vector3(0f, 0.03f, MoleculeRenderer.ModelBack);
         model.localPosition = spot;
         var mr = model.gameObject.AddComponent<MoleculeRenderer>();
         float footprint;
@@ -154,7 +154,7 @@ public static class CardFacePreview
         {
             turn.Invoke(f, new object[] { true });
             var model = f.transform.parent.Find("Model");
-            if (model != null) model.localPosition = f.Turn * new Vector3(0f, 0.022f, -0.01f);
+            if (model != null) model.localPosition = f.Turn * new Vector3(0f, 0.03f, MoleculeRenderer.ModelBack);
         }
         // Nhãn nguyên tử luôn quay về camera (Billboard chỉ chạy khi Play).
         foreach (var b in Object.FindObjectsByType<Billboard>(FindObjectsSortMode.None))

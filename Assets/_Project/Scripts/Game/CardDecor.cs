@@ -12,14 +12,14 @@ namespace MoleculeAR.Game
     public sealed class CardDecor
     {
         /// <summary>
-        /// Nguyên tử nổi ngay giữa thẻ, sát mặt thẻ. Nhìn nghiêng thì vật ở trên cao trông lệch về phía sau,
-        /// nên nâng vừa đủ và dịch về phía người nhìn một nửa độ lệch đó: nhìn nghiêng hay nhìn từ trên đều ở giữa.
+        /// Mô hình nổi sát thẻ nhưng lùi về phía mép trên (ModelBack), để không che ký hiệu và công thức in giữa thẻ.
+        /// Nhìn nghiêng thì vật càng cao càng trông lùi ra sau, nên chỉ nâng vừa đủ để phần dưới mô hình không chạm thẻ.
         /// </summary>
-        static readonly Vector3 AtomSpot = new Vector3(0f, 0.022f, -0.01f);
+        static readonly Vector3 AtomSpot = new Vector3(0f, 0.03f, MoleculeRenderer.ModelBack);
         /// <summary>Mô hình lớp electron: vòng ngoài nghiêng 20° nên cần cao hơn một chút để không cắt mặt thẻ.</summary>
-        static readonly Vector3 ShellSpot = new Vector3(0f, 0.024f, -0.011f);
+        static readonly Vector3 ShellSpot = new Vector3(0f, 0.04f, MoleculeRenderer.ModelBack);
         /// <summary>Phân tử của thẻ phân tử có nguyên tử nằm dưới tâm nên nâng cao hơn nguyên tử đơn.</summary>
-        static readonly Vector3 MoleculeSpot = new Vector3(0f, MoleculeRenderer.HoverHeight, MoleculeRenderer.CenterShift);
+        static readonly Vector3 MoleculeSpot = new Vector3(0f, MoleculeRenderer.HoverHeight, MoleculeRenderer.ModelBack);
 
         readonly string _cardId;
         readonly GameObject _root;
