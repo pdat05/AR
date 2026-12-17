@@ -15,6 +15,8 @@ namespace MoleculeAR.Core
         public readonly Dictionary<Element, int> Counts = new Dictionary<Element, int>();
         /// <summary>Thẻ thật đã góp vào mảnh; nếu chúng quay lại thẻ trung tâm thì không đếm hai lần.</summary>
         public readonly HashSet<string> CardIds = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>Nguyên tố của từng thẻ đã góp, để biết thẻ vắng mặt nào cần thay bằng nguyên tử ảo.</summary>
+        public readonly Dictionary<string, Element> Members = new Dictionary<string, Element>(StringComparer.Ordinal);
         public float LastSeen;
 
         public int Total => Counts.Values.Sum();
@@ -75,42 +77,31 @@ namespace MoleculeAR.Core
         }
 
         /// <summary>
-        /// Tạo đồ thị đầy đủ: thẻ thật (trừ thẻ đã góp vào mảnh của chính thẻ trung tâm) cộng nguyên tử ảo.
+        /// Tạo đồ thị đầy đủ: mọi thẻ thật trong nhóm, cộng nguyên tử ảo thay cho những thẻ đã góp vào mảnh mà không còn trong nhóm.
+        /// Thẻ đã góp vẫn nằm trong nhóm thì chỉ đếm một lần như thẻ thật, dù nó nằm cạnh thẻ trung tâm nào
+        /// (trước đây thẻ chuyển sang cạnh thẻ C kia bị đếm hai lần: C₂H₄ nhận 3 H, báo sai khi đủ 4 H).
         /// </summary>
         public MoleculeGraph Augment(CardGroup group)
         {
             var g = new MoleculeGraph();
             var map = new int[group.Nodes.Count];
-            var excluded = new bool[group.Nodes.Count];
-
-            // Thẻ đầu mút đã nằm trong mảnh khóa của thẻ trung tâm kề nó thì bỏ qua.
-            foreach (var e in group.Edges)
-            {
-                MarkExcluded(group, e.A, e.B, excluded);
-                MarkExcluded(group, e.B, e.A, excluded);
-            }
-
+            var present = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < group.Nodes.Count; i++)
-                map[i] = excluded[i] ? -1 : g.AddAtom(group.Nodes[i].Element, group.Nodes[i].CardId);
-            foreach (var e in group.Edges)
-                if (map[e.A] >= 0 && map[e.B] >= 0) g.AddEdge(map[e.A], map[e.B]);
+            {
+                map[i] = g.AddAtom(group.Nodes[i].Element, group.Nodes[i].CardId);
+                present.Add(group.Nodes[i].CardId);
+            }
+            foreach (var e in group.Edges) g.AddEdge(map[e.A], map[e.B]);
 
             if (!Enabled) return g;
             for (int i = 0; i < group.Nodes.Count; i++)
             {
-                if (map[i] < 0 || !_locks.TryGetValue(group.Nodes[i].CardId, out var frag)) continue;
-                foreach (var kv in frag.Counts)
-                    for (int k = 0; k < kv.Value; k++)
-                        g.AddEdge(map[i], g.AddAtom(kv.Key));
+                if (!_locks.TryGetValue(group.Nodes[i].CardId, out var frag)) continue;
+                foreach (var m in frag.Members)
+                    if (!present.Contains(m.Key))
+                        g.AddEdge(map[i], g.AddAtom(m.Value));
             }
             return g;
-        }
-
-        void MarkExcluded(CardGroup group, int center, int other, bool[] excluded)
-        {
-            if (!Enabled) return;
-            if (_locks.TryGetValue(group.Nodes[center].CardId, out var frag) && frag.CardIds.Contains(group.Nodes[other].CardId))
-                excluded[other] = true;
         }
 
         /// <summary>
@@ -167,6 +158,7 @@ namespace MoleculeAR.Core
                 {
                     frag.Counts[t.Element] = frag.Counts.TryGetValue(t.Element, out var n) ? n + 1 : 1;
                     frag.CardIds.Add(t.CardId);
+                    frag.Members[t.CardId] = t.Element;
                 }
                 frag.LastSeen = now;
                 _locks[center.CardId] = frag;

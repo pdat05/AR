@@ -69,6 +69,35 @@ namespace MoleculeAR.Tests
             Assert.AreEqual("C2H4", r[0].MoleculeId);
         }
 
+        /// <summary>Lỗi bài 12: C-A đã khóa 2 H, một thẻ H trong mảnh dời sang cạnh C-B thì bị đếm hai lần.</summary>
+        [Test]
+        public void C2H4_LockedCardMovedToOtherCarbon_NeedsAllFourH()
+        {
+            var rig = new Rig();
+            var cA = Card("C-A", 0, 0);
+            var hA = Card("H-A", -7, 0);
+            var hB = Card("H-B", 0, 7);
+            rig.Run(new List<CardNode> { cA, hA, hB });
+            Assert.AreEqual(LockState.Locked, rig.Lock.StateOf("C-A"));
+
+            // Thêm C-B bên phải; H-B dời sang cạnh C-B, thêm H-C: mới 3 thẻ H thật.
+            var cB = Card("C-B", 7, 0);
+            var hC = Card("H-C", 14, 0);
+            hB.Position = new Vector3(0.07f, 0, 0.07f);
+            var cards = new List<CardNode> { cA, cB, hA, hB, hC };
+            var r = rig.Run(cards);
+            Assert.AreEqual(1, r.Count);
+            Assert.AreEqual(ValidationState.Incomplete, r[0].State, "3 thẻ H chưa đủ cho C₂H₄");
+
+            // Thêm H-D cạnh C-B: đủ 4 H.
+            var hD = Card("H-D", 7, -7);
+            cards.Add(hD);
+            r = rig.Run(cards);
+            Assert.AreEqual(1, r.Count);
+            Assert.AreEqual(ValidationState.Valid, r[0].State, r[0].CompositionLabel);
+            Assert.AreEqual("C2H4", r[0].MoleculeId);
+        }
+
         [Test]
         public void LockedCardsReturningAreNotDoubleCounted()
         {
