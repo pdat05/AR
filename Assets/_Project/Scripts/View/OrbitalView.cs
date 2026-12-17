@@ -11,6 +11,8 @@ namespace MoleculeAR.View
     public sealed class OrbitalView : MonoBehaviour
     {
         public const float Scale = 0.014f;
+        /// <summary>Thứ tự vẽ của orbital, lớn hơn mọi phần của mặt thẻ.</summary>
+        const int LobeOrder = 50;
         const float StartGap = 1.3f;
         public float SlideSeconds = 1.4f;
 
@@ -102,6 +104,8 @@ namespace MoleculeAR.View
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = MaterialLibrary.Fade;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Orbital trong suốt, không ghi độ sâu: vẽ sau mặt thẻ (thẻ đơn 0, thẻ ghép 10 trở lên) để mặt thẻ không đè lên vùng xen phủ.
+            r.sortingOrder = LobeOrder;
             MaterialLibrary.SetColor(r, color);
         }
 
