@@ -25,7 +25,7 @@ namespace MoleculeAR.Game
         /// <summary>Mất dấu lâu hơn mức này mới coi là đã cất thẻ; tay che thoáng qua thì không tính.</summary>
         const float PutAwaySeconds = 1.5f;
 
-        enum Goal { PlaceNa, OpenDetails, WrongPair, RemoveMg, RightPair, Confirm, Separate, PutAway }
+        enum Goal { PlaceNa, OpenDetails, RightPair, Confirm, Separate, PutAway, WrongPair, RemoveMg }
 
         sealed class Step
         {
@@ -34,16 +34,17 @@ namespace MoleculeAR.Game
             public JudgeState State = JudgeState.None;
         }
 
+        /// <summary>Làm đúng trước (ghép NaCl), rồi mới thử sai (Na với Mg) để thấy khung đỏ.</summary>
         static readonly Step[] Steps =
         {
             new Step { Goal = Goal.PlaceNa, Title = "Đặt thẻ Na vào khung mờ", Message = "Để thẻ trên bàn rồi đưa máy sao cho thẻ nằm gọn trong khung giữa màn hình." },
             new Step { Goal = Goal.OpenDetails, Title = "App đã nhận thẻ", Message = "Mặt thẻ ảo phủ lên thẻ, mô hình nổi phía trên. Bấm “Chi tiết” để xem thông tin." },
-            new Step { Goal = Goal.WrongPair, Title = "Thử ghép sai", Message = "Đặt thẻ Mg vào khung mờ cạnh thẻ Na để xem app báo sai thế nào." },
-            new Step { Goal = Goal.RemoveMg, Title = "Khung đỏ là sai", Message = "Na và Mg không tạo được chất trong bài. Nhấc thẻ Mg ra khỏi khung hình để cất.", State = JudgeState.Wrong },
             new Step { Goal = Goal.RightPair, Title = "Đặt thẻ Cl sát thẻ Na", Message = "Đặt thẻ Cl vào khung mờ. Hai thẻ đủ gần nhau thì app sẽ ghép." },
             new Step { Goal = Goal.Confirm, Title = "Khung xanh lá là đúng", Message = "Na và Cl ghép thành NaCl. Nếu thấy khung vàng thì còn thiếu thẻ.", State = JudgeState.Ok },
             new Step { Goal = Goal.Separate, Title = "Tách hai thẻ", Message = "Kéo thẻ Cl ra xa thẻ Na để tách chất vừa ghép." },
-            new Step { Goal = Goal.PutAway, Title = "Cất thẻ", Message = "Nhấc một thẻ ra khỏi khung hình. App thôi không hiện thẻ đó nữa." },
+            new Step { Goal = Goal.PutAway, Title = "Cất thẻ Cl", Message = "Nhấc thẻ Cl ra khỏi khung hình, giữ thẻ Na trên bàn. App thôi không hiện thẻ Cl nữa." },
+            new Step { Goal = Goal.WrongPair, Title = "Thử ghép sai", Message = "Đặt thẻ Mg vào khung mờ cạnh thẻ Na để xem app báo sai thế nào." },
+            new Step { Goal = Goal.RemoveMg, Title = "Khung đỏ là sai", Message = "Na và Mg không tạo được chất trong bài. Nhấc thẻ Mg ra khỏi khung hình để cất.", State = JudgeState.Wrong },
         };
 
         GameModeManager _gm;
@@ -265,7 +266,7 @@ namespace MoleculeAR.Game
                     GuideSeparate(cam, na);
                     break;
                 case Goal.PutAway:
-                    if (PutAway(na)) Go(_step + 1); else GuideRemove(cam, Newest(Element.Cl));
+                    if (PutAway(na)) AskNaBack(cam); else GuideRemove(cam, Newest(Element.Cl));
                     break;
             }
         }
