@@ -49,8 +49,8 @@ namespace MoleculeAR.View
         const float FlipAfterGone = 1.2f;
 
         /// <summary>
-        /// Góc xoay (bội số 90°) của nội dung thẻ quanh pháp tuyến để chữ luôn đọc xuôi từ phía người cầm máy
-        /// (thẻ đặt ngược hay xoay ngang vẫn đọc được). Mô hình trên thẻ dùng cùng góc này để luôn nổi ở phía xa người nhìn.
+        /// Góc xoay (bội số 90°) của nội dung thẻ quanh pháp tuyến. Mặt thẻ in luôn cùng chiều thẻ giấy (góc 0), để mặt ảo
+        /// trùng khít marker. Chỉ thẻ ghép, không có thẻ giấy bên dưới, mới tự xoay chữ cho đọc xuôi từ phía người cầm máy.
         /// </summary>
         public Quaternion Turn => Quaternion.Euler(0f, _quarter * 90f, 0f);
 
@@ -166,12 +166,12 @@ namespace MoleculeAR.View
             Animate(Time.time - _shownAt);
         }
 
-        /// <summary>Chọn góc 0/90/180/270° để mép trên của chữ quay ra xa camera; có vùng trễ để không lật qua lật lại ở góc 45°.</summary>
+        /// <summary>Thẻ ghép: chọn góc 0/90/180/270° để mép trên của chữ quay ra xa camera; có vùng trễ để không lật qua lật lại ở góc 45°.</summary>
         void UpdateTurn(bool snap)
         {
             var cam = Camera.main;
             var parent = transform.parent;
-            if (cam != null && parent != null)
+            if (_cardId == null && cam != null && parent != null)
             {
                 var v = parent.InverseTransformPoint(cam.transform.position) - (_baseSet ? _basePos : transform.localPosition);
                 var d = new Vector2(v.x, v.z);
