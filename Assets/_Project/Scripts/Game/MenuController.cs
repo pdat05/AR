@@ -436,9 +436,6 @@ namespace MoleculeAR.Game
 
         // ---------------- Cài đặt ----------------
 
-        /// <summary>Cỡ mô hình AR người học chọn. Ở đây chỉ lưu; phần vẽ mô hình tự đọc và áp dụng.</summary>
-        const string ModelKey = "set.model";
-
         void BuildSettings()
         {
             UIFactory.Label(_page, "Cài đặt", UIFactory.FontTitle, Weight.Black);
@@ -450,13 +447,6 @@ namespace MoleculeAR.Game
                 Destroy(_bar.gameObject); // chữ trên thanh dưới cũng đổi cỡ
                 BuildNav();
                 Show("settings");
-            });
-            Separator(view);
-            Choice(view, "Cỡ mô hình", PlayerPrefs.GetFloat(ModelKey, 1f), new[] { ("Nhỏ", 0.8f), ("Vừa", 1f), ("Lớn", 1.25f) }, v =>
-            {
-                PlayerPrefs.SetFloat(ModelKey, v);
-                PlayerPrefs.Save();
-                Render("settings");
             });
 
             Link(SettingGroup("Hỗ trợ"), "book", UIFactory.Primary, UIFactory.PrimarySoft, "Hướng dẫn sử dụng", "Làm thử từng bước với thẻ trên bàn",
@@ -524,11 +514,11 @@ namespace MoleculeAR.Game
             Chevron(hit.transform, 90, UIFactory.Text3);
         }
 
-        /// <summary>Hỏi lại trước khi xoá. Chỉ xoá tiến độ và kết quả cũ, giữ cỡ chữ và cỡ mô hình.</summary>
+        /// <summary>Hỏi lại trước khi xoá. Chỉ xoá tiến độ và kết quả cũ, giữ cỡ chữ.</summary>
         void ConfirmReset()
         {
             UIFactory.Dialog(_canvas.transform, "Xoá tiến độ học tập?",
-                body => Paragraph(body, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Cỡ chữ và cỡ mô hình vẫn giữ nguyên."),
+                body => Paragraph(body, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Cỡ chữ vẫn giữ nguyên."),
                 ("XOÁ", ButtonStyle.Red, () =>
                 {
                     ResultLogger.Clear();
