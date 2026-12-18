@@ -325,7 +325,15 @@ namespace MoleculeAR.View
                 for (int k = 0; k < pairs; k++) result.Add(Quaternion.AngleAxis(k * 360f / pairs, Vector3.up) * Vector3.right);
                 return result;
             }
-            // Hai cặp (O trong H₂O): tách đều quanh hướng "away" trong mặt phẳng vuông góc mặt phân tử.
+            // Hai cặp (O trong H₂O): tách đều quanh hướng "away" trong mặt phẳng vuông góc mặt phân tử, như hình tứ diện.
+            // Phải xoay quanh trục nằm TRONG mặt phân tử (vuông góc với "away"): xoay quanh pháp tuyến thì hai cặp vẫn nằm
+            // cùng mặt phẳng với hai liên kết, phân tử dẹt như chữ X.
+            var normal = Vector3.Cross(bondDirs[0], bondDirs[1]);
+            if (normal.sqrMagnitude > 1e-4f)
+            {
+                var inPlane = Vector3.Cross(normal, away);
+                if (inPlane.sqrMagnitude > 1e-4f) axis = inPlane.normalized;
+            }
             for (int k = 0; k < pairs; k++)
             {
                 float angle = (k - (pairs - 1) / 2f) * 109.5f / Mathf.Max(1, pairs - 1);
