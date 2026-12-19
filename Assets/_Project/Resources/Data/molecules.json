@@ -179,26 +179,6 @@
       "lewisSprite": "lewis_h3o", "charge": 1, "needsAssemblyLock": false
     },
     {
-      "id": "C2H4", "code": "MO-14", "formula": "C₂H₄", "nameVi": "Ethene", "kind": "covalent", "chapterLesson": "covalent",
-      "atoms": [
-        { "el": "C", "pos": [-0.670, 0, 0], "lonePairs": 0 },
-        { "el": "C", "pos": [0.670, 0, 0], "lonePairs": 0 },
-        { "el": "H", "pos": [-1.240, 0.929, 0], "lonePairs": 0 },
-        { "el": "H", "pos": [-1.240, -0.929, 0], "lonePairs": 0 },
-        { "el": "H", "pos": [1.240, 0.929, 0], "lonePairs": 0 },
-        { "el": "H", "pos": [1.240, -0.929, 0], "lonePairs": 0 }
-      ],
-      "bonds": [
-        { "a": 0, "b": 1, "order": 2, "dative": false },
-        { "a": 0, "b": 2, "order": 1, "dative": false },
-        { "a": 0, "b": 3, "order": 1, "dative": false },
-        { "a": 1, "b": 4, "order": 1, "dative": false },
-        { "a": 1, "b": 5, "order": 1, "dative": false }
-      ],
-      "sigma": 5, "pi": 1, "lonePairs": 0, "bondPolarity": "nonpolar", "shapeVi": "Phẳng, H–C–H 117°",
-      "lewisSprite": "lewis_c2h4", "charge": 0, "needsAssemblyLock": true
-    },
-    {
       "id": "HF", "code": "MO-15", "formula": "HF", "nameVi": "Hydrogen fluoride", "kind": "moleculeCard", "chapterLesson": "hbond",
       "atoms": [
         { "el": "H", "pos": [-0.460, 0, 0], "lonePairs": 0 },

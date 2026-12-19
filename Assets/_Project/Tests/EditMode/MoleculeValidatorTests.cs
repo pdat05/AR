@@ -33,9 +33,9 @@ namespace MoleculeAR.Tests
             yield return Case("T18", Line(7, "O", "H"), "H+O: Chưa đủ: H₂O, H₃O⁺");
             yield return Case("T19", Line(7, "N", "H"), "H+N: Chưa đủ: NH₃, NH₄⁺");
             yield return Case("T20", Line(7, "H", "N", "H"), "H+H+N: Chưa đủ: NH₃, NH₄⁺");
-            yield return Case("T21", Line(7, "C", "H"), "C+H: Chưa đủ: C₂H₂, C₂H₄, CH₄");
-            yield return Case("T22", Around("C", 7, ("H", 90), ("H", 210), ("H", 330)), "C+H+H+H: Chưa đủ: C₂H₄, CH₄");
-            yield return Case("T23", Line(7, "C", "C"), "C+C: Chưa đủ: C₂H₂, C₂H₄");
+            yield return Case("T21", Line(7, "C", "H"), "C+H: Chưa đủ: C₂H₂, CH₄");
+            yield return Case("T22", Around("C", 7, ("H", 90), ("H", 210), ("H", 330)), "C+H+H+H: Chưa đủ: CH₄");
+            yield return Case("T23", Line(7, "C", "C"), "C+C: Chưa đủ: C₂H₂");
             yield return Case("T24", Line(7, "Na", "O"), "Na+O: Chưa đủ: Na₂O");
             yield return Case("T25", Line(7, "Mg", "Cl"), "Cl+Mg: Chưa đủ: MgCl₂");
             // ----- Sai -----
@@ -43,7 +43,7 @@ namespace MoleculeAR.Tests
             yield return Case("T27", Around("N", 7, ("H", 0), ("H", 90), ("H", 180), ("H", 270)), "H+H+H+H+N: Vượt liên kết (N)");
             yield return Case("T28", Around("O", 7, ("H", 90), ("H", 210), ("H", 330)), "H+H+H+O: Vượt liên kết (O)");
             // ----- Tách nhóm / ngoài phạm vi -----
-            yield return Case("T29", Line(7, "C", "H", "C"), "C+H: Chưa đủ: C₂H₂, C₂H₄, CH₄; C: Chờ thẻ");
+            yield return Case("T29", Line(7, "C", "H", "C"), "C+H: Chưa đủ: C₂H₂, CH₄; C: Chờ thẻ");
             yield return Case("T30", Line(7, "Cl", "O"), "Cl+O: Ngoài phạm vi");
             yield return Case("T31", Line(7, "H", "C", "N"), "C+H+N: Ngoài phạm vi");
             yield return Case("T32", Line(7, "Na", "Mg"), "Mg+Na: Ngoài phạm vi");
@@ -77,7 +77,7 @@ namespace MoleculeAR.Tests
         {
             // HF chỉ dùng trên thẻ phân tử, không có thẻ F.
             Assert.IsNull(Db.Template("HF"));
-            Assert.AreEqual(18, Db.Templates.Count, "14 phân tử ghép được + 4 hợp chất ion = 18 chất");
+            Assert.AreEqual(17, Db.Templates.Count, "13 phân tử ghép được + 4 hợp chất ion = 17 chất");
         }
 
         [Test]

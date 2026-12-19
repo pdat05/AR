@@ -7,7 +7,7 @@ using static MoleculeAR.Tests.TestData;
 
 namespace MoleculeAR.Tests
 {
-    /// <summary>Ghép dần C₂H₄ (mục 8.4), chống nhấp nháy, xoay thẻ, chấm nhiệm vụ.</summary>
+    /// <summary>Ghép dần (mục 8.4), chống nhấp nháy, xoay thẻ, chấm nhiệm vụ.</summary>
     public class AssemblyAndQuizTests
     {
         sealed class Rig
@@ -16,7 +16,7 @@ namespace MoleculeAR.Tests
             public readonly MoleculeValidator Validator = new MoleculeValidator(Db);
             public readonly AssemblyLock Lock;
             public float Now;
-            public Rig() { Lock = new AssemblyLock(Validator); }
+            public Rig(int maxCards = 4) { Lock = new AssemblyLock(Validator) { MaxSimultaneousCards = maxCards }; }
 
             /// <summary>Chạy n chu kỳ 0,1 giây, trả về kết quả của các nhóm ở chu kỳ cuối.</summary>
             public List<ValidationResult> Run(List<CardNode> cards, int ticks = 12)
@@ -39,64 +39,38 @@ namespace MoleculeAR.Tests
             return new CardNode(id, el, new Vector3(xCm / 100f, 0, yCm / 100f));
         }
 
+        /// <summary>Mọi chất trong bài đều ghép được bằng 5 thẻ nên app không khoá mảnh: thẻ đã cất đi không được tính nữa.</summary>
         [Test]
-        public void C2H4_AssembledInFragments_WithAtMostFiveCards()
+        public void NoMoleculeNeedsLock()
         {
-            var rig = new Rig();
-            var cA = Card("C-A", 0, 0);
-            var cB = Card("C-B", 40, 0);
-            var hA = Card("H-A", -5, 5);
-            var hB = Card("H-B", -5, -5);
-
-            // Mảnh 1: C-A + 2 H, giữ 1 giây → khóa.
-            var r = rig.Run(new List<CardNode> { cA, hA, hB, cB });
-            Assert.AreEqual(LockState.Locked, rig.Lock.StateOf("C-A"));
-            Assert.AreEqual(2, rig.Lock.GetLock("C-A").Counts[Element.H]);
-
-            // Nhả H, đặt sang C-B → mảnh 2.
-            hA.Position = new Vector3(0.45f, 0, 0.05f);
-            hB.Position = new Vector3(0.45f, 0, -0.05f);
-            rig.Run(new List<CardNode> { cA, hA, hB, cB });
-            Assert.AreEqual(LockState.Locked, rig.Lock.StateOf("C-B"));
-            Assert.AreEqual(2, rig.Lock.GetLock("C-A").Total, "C-A vẫn giữ mảnh của nó");
-
-            // Nhả H, đưa hai thẻ C lại gần nhau.
-            hA.IsVisible = false; hB.IsVisible = false;
-            cB.Position = new Vector3(0.07f, 0, 0);
-            r = rig.Run(new List<CardNode> { cA, hA, hB, cB });
-            Assert.AreEqual(1, r.Count);
-            Assert.AreEqual(ValidationState.Valid, r[0].State);
-            Assert.AreEqual("C2H4", r[0].MoleculeId);
+            foreach (var t in Db.Templates) Assert.LessOrEqual(t.AtomCount, CardCatalog.MaxSimultaneous, t.Id);
         }
 
-        /// <summary>Lỗi bài 12: C-A đã khóa 2 H, một thẻ H trong mảnh dời sang cạnh C-B thì bị đếm hai lần.</summary>
         [Test]
-        public void C2H4_LockedCardMovedToOtherCarbon_NeedsAllFourH()
+        public void RemovedCardsAreNotCounted()
         {
-            var rig = new Rig();
-            var cA = Card("C-A", 0, 0);
-            var hA = Card("H-A", -7, 0);
-            var hB = Card("H-B", 0, 7);
-            rig.Run(new List<CardNode> { cA, hA, hB });
-            Assert.AreEqual(LockState.Locked, rig.Lock.StateOf("C-A"));
-
-            // Thêm C-B bên phải; H-B dời sang cạnh C-B, thêm H-C: mới 3 thẻ H thật.
-            var cB = Card("C-B", 7, 0);
-            var hC = Card("H-C", 14, 0);
-            hB.Position = new Vector3(0.07f, 0, 0.07f);
-            var cards = new List<CardNode> { cA, cB, hA, hB, hC };
-            var r = rig.Run(cards);
-            Assert.AreEqual(1, r.Count);
-            Assert.AreEqual(ValidationState.Incomplete, r[0].State, "3 thẻ H chưa đủ cho C₂H₄");
-
-            // Thêm H-D cạnh C-B: đủ 4 H.
-            var hD = Card("H-D", 7, -7);
-            cards.Add(hD);
-            r = rig.Run(cards);
-            Assert.AreEqual(1, r.Count);
-            Assert.AreEqual(ValidationState.Valid, r[0].State, r[0].CompositionLabel);
-            Assert.AreEqual("C2H4", r[0].MoleculeId);
+            var rig = new Rig(CardCatalog.MaxSimultaneous);
+            var c = Card("C-A", 0, 0);
+            rig.Run(new List<CardNode> { c, Card("H-A", 7, 0), Card("H-B", -7, 0) });
+            Assert.AreEqual(LockState.Idle, rig.Lock.StateOf("C-A"));
+            // Cất hai thẻ H cũ, đặt hai thẻ H khác: bàn chỉ có 2 H nên chưa phải CH₄.
+            var r = rig.Run(new List<CardNode> { c, Card("H-C", 7, 0), Card("H-D", -7, 0) });
+            Assert.AreEqual((ValidationState.Incomplete, "C+H+H"), (r[0].State, r[0].CompositionLabel));
         }
+
+        [Test]
+        public void C2H2_RightAfterCH4()
+        {
+            var rig = new Rig(CardCatalog.MaxSimultaneous);
+            var c = Card("C-A", 0, 0);
+            rig.Run(new List<CardNode> { c, Card("H-A", -7, 0), Card("H-B", 0, 7) });
+            var r = rig.Run(new List<CardNode> { c, Card("H-A", -7, 0), Card("H-B", 0, 7), Card("H-C", 0, -7), Card("H-D", 7, 0) });
+            Assert.AreEqual("CH4", r[0].MoleculeId);
+            r = rig.Run(new List<CardNode> { c, Card("C-B", 7, 0), Card("H-C", -7, 0), Card("H-D", 14, 0) });
+            Assert.AreEqual("C2H2", r[0].MoleculeId);
+        }
+
+        // Cơ chế khóa mảnh vẫn giữ trong code: thử bằng giới hạn giả 4 thẻ (CH₄ cần 5).
 
         [Test]
         public void LockedCardsReturningAreNotDoubleCounted()

@@ -93,7 +93,6 @@ namespace MoleculeAR.Tests
                 ["NH3"] = Table(Around("N", 7f, ("H", 90), ("H", 210), ("H", 330)).ToArray()),
                 ["CH4"] = Table(Around("C", 7f, ("H", 0), ("H", 90), ("H", 180), ("H", 270)).ToArray()),
                 ["NH4"] = Table(Around("N", 7f, ("H", 0), ("H", 90), ("H", 180), ("H+", 270)).ToArray()),
-                ["C2H4"] = new List<JudgeInput> { new JudgeInput { Key = "C2H4", Result = new ValidationResult { State = ValidationState.Valid, MoleculeId = "C2H4" } } },
             };
             foreach (var item in Lessons.Items.Where(i => i.Targets.Count > 0))
             {
@@ -183,7 +182,7 @@ namespace MoleculeAR.Tests
         [Test]
         public void LockedFragmentCountsAsGroup()
         {
-            // C giữ mảnh đã khóa (2 H ảo) đứng một mình khi ghép C₂H₄.
+            // C giữ mảnh đã khóa (2 H ảo) đứng một mình khi ghép CH₄.
             var g = MoleculeGraph.Of(Element.C, Element.H, Element.H).Link(0, 1).Link(0, 2);
             var r = One(Build("h12-1"), new JudgeInput { Key = "C-A", Single = Element.C, Result = Validator.Validate(g) });
             Assert.AreEqual(JudgeState.Partial, r.State);

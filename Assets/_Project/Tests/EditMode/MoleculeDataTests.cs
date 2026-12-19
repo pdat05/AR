@@ -18,12 +18,12 @@ namespace MoleculeAR.Tests
         [Test]
         public void Counts()
         {
-            Assert.AreEqual(15, Db.Molecules.Count, "15 mô hình MO");
+            Assert.AreEqual(14, Db.Molecules.Count, "14 mô hình MO");
             Assert.AreEqual(4, Db.IonicCompounds.Count, "4 sơ đồ IF");
             Assert.AreEqual(4, Db.Ions.Count, "4 ion IO");
             Assert.AreEqual(4, Db.HBondPairs.Count, "4 cặp HB");
             Assert.AreEqual(5, Db.MoleculeCards.Count, "5 thẻ phân tử");
-            Assert.AreEqual(12, Db.Tasks.Count, "12 nhiệm vụ");
+            Assert.AreEqual(11, Db.Tasks.Count, "11 nhiệm vụ");
             Assert.AreEqual(10, Db.Questions.Count, "10 câu trắc nghiệm");
             Assert.AreEqual(4, Db.Lessons.Count, "4 bài");
         }
@@ -41,7 +41,6 @@ namespace MoleculeAR.Tests
         [TestCase("CO", 1, 2, 2, "polar")]
         [TestCase("NH4", 4, 0, 0, "polar")]
         [TestCase("H3O", 3, 0, 1, "polar")]
-        [TestCase("C2H4", 5, 1, 0, "nonpolar")]
         [TestCase("HF", 1, 0, 3, "polar")]
         public void Table51(string id, int sigma, int pi, int lone, string polarity)
         {

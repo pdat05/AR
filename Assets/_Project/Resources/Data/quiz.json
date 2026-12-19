@@ -30,7 +30,7 @@
     },
     {
       "taskId": "T02", "lesson": "covalent", "promptVi": "Ghép phân tử có liên kết đôi.",
-      "acceptedIds": ["O2", "CO2", "C2H4"],
+      "acceptedIds": ["O2", "CO2"],
       "hintsVi": ["Liên kết đôi gồm 2 cặp electron dùng chung.", "Phân tử đơn giản nhất chỉ cần 2 nguyên tử cùng loại.", "Dùng 2 thẻ O, hoặc C ở giữa 2 thẻ O."]
     },
     {
@@ -72,11 +72,6 @@
       "taskId": "T10", "lesson": "covalent", "promptVi": "Ghép ion có 4 liên kết σ, trong đó có 1 liên kết cho–nhận.",
       "acceptedIds": ["NH4"],
       "hintsVi": ["Nguyên tử trung tâm dùng cặp electron riêng để nhận thêm H⁺.", "Cần 1 N, 3 H và 1 H⁺.", "Dùng thẻ N ở giữa 3 thẻ H và thẻ H⁺."]
-    },
-    {
-      "taskId": "T11", "lesson": "covalent", "promptVi": "Ghép phân tử có 1 liên kết đôi C=C bằng cách ghép dần.", "requiresAssemblyLock": true,
-      "acceptedIds": ["C2H4"],
-      "hintsVi": ["Mỗi C tạo 4 liên kết: 2 với H và 2 với C còn lại.", "Cần 2 C và 4 H. Ghép từng mảnh CH₂, giữ yên 1 giây để khóa.", "Đặt C-A với 2 thẻ H, chờ khóa, nhả H; làm tương tự với C-B rồi đặt hai thẻ C cạnh nhau."]
     },
     {
       "taskId": "T12", "lesson": "hbond", "promptVi": "Đặt hai thẻ phân tử để tạo liên kết hydrogen.", "usesMoleculeCards": true,

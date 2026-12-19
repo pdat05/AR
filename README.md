@@ -49,7 +49,7 @@ Vuforia ImageTarget / CardSimulator
 ## Kiểm thử
 
 - `Tests/EditMode`: 38 ca luật phụ lục C, đồ thị khoảng cách, dữ liệu Hóa (octet, σ, π, cặp riêng, Δχ, góc liên kết),
-  ghép dần C₂H₄, chống nhấp nháy, xoay thẻ, chấm nhiệm vụ.
+  ghép dần, chống nhấp nháy, xoay thẻ, chấm nhiệm vụ.
 - **MoleculeAR ▸ Kiểm tra dữ liệu molecules.json** chạy `DataChecker` trên dữ liệu thật.
 
 ## Thẻ in

@@ -605,10 +605,9 @@
        "t": "build",
        "id": "h12-1",
        "sgk": "Hoạt động: lắp ráp mô hình",
-       "text": "Lắp ráp mô hình các phân tử CH₄, C₂H₄, C₂H₂ (Hình 12.8). Quan sát số liên kết đơn, đôi, ba trong mỗi phân tử.",
+       "text": "Lắp ráp mô hình các phân tử CH₄, C₂H₂ (Hình 12.8). Quan sát số liên kết đơn, liên kết ba trong mỗi phân tử.",
        "targets": [
         "CH4",
-        "C2H4",
         "C2H2"
        ],
        "show": "formula"
@@ -617,14 +616,14 @@
        "t": "q",
        "id": "h12-1q",
        "sgk": "Hoạt động: lắp ráp mô hình",
-       "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₄ lần lượt là",
+       "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₂ lần lượt là",
        "opts": [
         "4 đơn, 1 đôi, 0 ba",
         "5 đơn, 0 đôi, 0 ba",
         "2 đơn, 0 đôi, 1 ba"
        ],
-       "a": 0,
-       "ex": "C₂H₄ có 4 liên kết đơn C–H và 1 liên kết đôi C=C."
+       "a": 2,
+       "ex": "C₂H₂ có 2 liên kết đơn C–H và 1 liên kết ba C≡C."
       },
       {
        "t": "q",

@@ -7,7 +7,7 @@ namespace MoleculeAR.Tests
 {
     public class InSituAndHintTests
     {
-        static readonly string[] Covalent = { "H2", "Cl2", "HCl", "H2O", "NH3", "CH4", "O2", "CO2", "N2", "C2H2", "CO", "NH4", "H3O", "C2H4" };
+        static readonly string[] Covalent = { "H2", "Cl2", "HCl", "H2O", "NH3", "CH4", "O2", "CO2", "N2", "C2H2", "CO", "NH4", "H3O" };
 
         [Test]
         public void EveryCovalentMoleculeGetsAnswerableQuestion([Values(0, 1, 2, 3)] int seed)
