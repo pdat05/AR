@@ -100,10 +100,27 @@ namespace MoleculeAR.Tests
             var p = new Vector3(0f, 0f, 0.3f);
             float t = Rest(f, p, 0f, 1f, rng);
             var before = f.Position;
-            // Máy xoay nhanh 150 độ/s: phép đo lệch 1,8 cm do ảnh nhòe và tư thế máy trễ.
-            for (int i = 0; i < 10; i++, t += Dt) f.Add(M(p + new Vector3(0.018f, 0f, 0f), t, 150f));
+            // Máy xoay nhanh 150 độ/s: phép đo lệch 1,1 cm do ảnh nhòe và tư thế máy trễ (máy đứng yên thì đã mở khoá).
+            for (int i = 0; i < 10; i++, t += Dt) f.Add(M(p + new Vector3(0.011f, 0f, 0f), t, 150f));
             Assert.IsTrue(f.Locked);
             Assert.AreEqual(before, f.Position, "khi máy xoay nhanh, thẻ khoá không trôi theo phép đo lệch");
+        }
+
+        [Test]
+        public void SlidingLockedCardStartsMovingQuickly()
+        {
+            var f = new CardPoseFilter();
+            var rng = new Random(9);
+            var p = new Vector3(0f, 0f, 0.3f);
+            float t = Rest(f, p, 0f, 1f, rng);
+            Assert.IsTrue(f.Locked);
+            // Kéo thẻ 10 cm/s trên bàn.
+            var v = new Vector3(0.1f, 0f, 0f);
+            float t0 = t;
+            for (; t < t0 + 0.4f; t += Dt) f.Add(M(p + v * (t - t0) + Noise(rng, 0.001f), t));
+            var truth = p + v * (t - Dt - t0);
+            Assert.IsFalse(f.Locked);
+            Assert.Less(Vector3.Distance(f.Position, truth), 0.01f, "kéo 0,4 s thì thẻ ảo cách thẻ thật dưới 1 cm");
         }
 
         [Test]

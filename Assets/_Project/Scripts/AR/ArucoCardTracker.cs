@@ -31,6 +31,12 @@ namespace MoleculeAR.AR
         /// để thẻ không chớp tắt. Chỉ là hiển thị: trạng thái thấy thẻ cho phần ghép vẫn theo LostAfter.
         /// </summary>
         const float FaceHold = 0.6f;
+        /// <summary>
+        /// Thẻ đã nằm yên (bộ lọc đang khoá) mà mất marker thì thường là do tay che một phần: giữ thẻ ở chỗ cũ
+        /// chừng này giây, cả cho phần ghép lẫn mặt thẻ ảo, thay vì báo mất sau 0,25 s. Thẻ bị nhấc đi thường
+        /// đã chạy (mở khoá) trước khi mất nên không bị giữ lại.
+        /// </summary>
+        const float LockedHold = 2f;
 
 #if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
 #if UNITY_IOS
@@ -155,7 +161,8 @@ namespace MoleculeAR.AR
                 {
                     ThermalState = th;
                     SubmitEvery = th >= 3 ? 3 : th == 2 ? 2 : 1;
-                    Debug.Log($"[Aruco] Mức nóng {th}: dò 1/{SubmitEvery} khung hình");
+                    Application.targetFrameRate = th >= 2 ? 30 : 60;
+                    Debug.Log($"[Aruco] Mức nóng {th}: dò 1/{SubmitEvery} khung hình, vẽ {Application.targetFrameRate} khung/s");
                 }
             }
             int n = Aruco_Get(_buf, MaxMarkers, out int tag, out float ms);
@@ -175,11 +182,12 @@ namespace MoleculeAR.AR
             float latency = LastMs * 0.001f + 0.033f;
             foreach (var c in _cards)
             {
-                bool tracked = now - c.LastSeen < LostAfter;
+                bool held = c.Filter.Locked;
+                bool tracked = now - c.LastSeen < (held ? LockedHold : LostAfter);
                 c.Comp.ExternalTracked = tracked;
                 if (c.Gizmo.activeSelf != (tracked && axes)) c.Gizmo.SetActive(tracked && axes);
                 // Thấy marker thì thẻ "biến" thành thẻ hóa học ảo. Khi bật trục kiểm tra pose thì để lộ marker để so khung.
-                c.Face.SetVisible(now - c.LastSeen < FaceHold && !axes);
+                c.Face.SetVisible(now - c.LastSeen < (held ? LockedHold : FaceHold) && !axes);
                 if (tracked)
                 {
                     visible++;

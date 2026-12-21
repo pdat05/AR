@@ -23,8 +23,11 @@ namespace MoleculeAR.Core
             /// và RestAngle (độ). So với điểm mốc chứ không so với lần trước, nên thẻ trượt chậm vẫn không bị khoá.
             /// </summary>
             public float RestPos = 0.008f, RestAngle = 4f, RestTime = 0.35f;
-            /// <summary>Đang khoá: lệch quá ngưỡng này UnlockFrames lần liên tiếp mới mở khoá.</summary>
-            public float UnlockPos = 0.012f, UnlockAngle = 10f;
+            /// <summary>
+            /// Đang khoá: lệch quá ngưỡng này UnlockFrames lần liên tiếp mới mở khoá. Ngưỡng nhỏ để lúc bắt đầu
+            /// kéo thẻ không bị "dính rồi nhảy" (thử trên iPhone ngày 21/12: 1,2 cm là quá lớn).
+            /// </summary>
+            public float UnlockPos = 0.007f, UnlockAngle = 6f;
             public int UnlockFrames = 2;
             /// <summary>Đang khoá: tần số cắt rất thấp để sửa dần sai lệch nhỏ (Hz).</summary>
             public float DriftCutoff = 0.15f;
@@ -35,7 +38,7 @@ namespace MoleculeAR.Core
             /// <summary>Máy xoay nhanh hơn thế này (độ/s) thì ảnh dễ nhòe, tư thế máy dễ lệch: giảm tin vào lần đo.</summary>
             public float FastCamera = 90f;
             /// <summary>Dự đoán theo vận tốc tối đa chừng này giây, chỉ khi thẻ chạy nhanh hơn PredictMinSpeed (m/s).</summary>
-            public float MaxPredict = 0.08f, PredictMinSpeed = 0.03f;
+            public float MaxPredict = 0.05f, PredictMinSpeed = 0.05f;
         }
 
         public struct Measurement
@@ -59,7 +62,7 @@ namespace MoleculeAR.Core
         public int Rejected { get; private set; }
 
         float _lastUpdate, _restSince = -1f;
-        Vector3 _restPos;
+        Vector3 _restPos, _lastRaw;
         Quaternion _restRot = Quaternion.Identity;
         int _unlockCount, _pendingCount;
         Vector3 _pendingPos;
@@ -110,7 +113,8 @@ namespace MoleculeAR.Core
                     Locked = false;
                     _unlockCount = 0;
                     _restSince = -1f;
-                    Velocity = Vector3.Zero;
+                    // Thẻ vừa bị kéo: lấy sẵn vận tốc theo độ lệch để bộ lọc bắt kịp ngay, không trôi chậm.
+                    Velocity = (m.Position - Position) / Math.Max(dt, S.UnlockFrames / 30f) * 0.5f;
                     // rơi xuống lọc thường bên dưới
                 }
                 else
@@ -123,12 +127,14 @@ namespace MoleculeAR.Core
                         Rotation = Quaternion.Slerp(Rotation, m.Rotation, a);
                     }
                     LastSeen = _lastUpdate = m.Time;
+                    _lastRaw = m.Position;
                     return true;
                 }
             }
 
             float q = Math.Max(0.2f, Clamp01(m.Quality)) * (fastCam ? 0.5f : 1f);
-            Velocity = Vector3.Lerp(Velocity, (m.Position - Position) / dt, Alpha(1f, dt));
+            // Vận tốc lấy từ hai lần đo liên tiếp (không từ vị trí đã lọc, vốn trễ hơn) để dự đoán không vượt quá.
+            Velocity = Vector3.Lerp(Velocity, (m.Position - _lastRaw) / dt, Alpha(1f, dt));
             Position = Vector3.Lerp(Position, m.Position, Alpha((S.MinCutoff + S.Beta * Velocity.Length()) * q, dt));
             Rotation = Quaternion.Slerp(Rotation, m.Rotation, Alpha((S.MinCutoff + S.RotBeta * dAng / dt) * q, dt));
 
@@ -144,6 +150,7 @@ namespace MoleculeAR.Core
             }
 
             LastSeen = _lastUpdate = m.Time;
+            _lastRaw = m.Position;
             return true;
         }
 
@@ -160,6 +167,7 @@ namespace MoleculeAR.Core
             Position = m.Position;
             Rotation = Quaternion.Normalize(m.Rotation);
             Velocity = Vector3.Zero;
+            _lastRaw = m.Position;
             Initialized = true;
             Locked = false;
             _restSince = -1f;
