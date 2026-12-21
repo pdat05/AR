@@ -54,11 +54,11 @@
        "sgk": "Câu hỏi 1",
        "text": "Khi nguyên tử fluorine nhận thêm 1 electron, ion tạo thành có cấu hình electron của nguyên tử nguyên tố nào?",
        "opts": [
-        "Neon (Ne)",
         "Argon (Ar)",
+        "Neon (Ne)",
         "Oxygen (O)"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "F (2, 7) nhận 1 electron thành F⁻ (2, 8), giống khí hiếm Ne."
       },
       {
@@ -67,11 +67,11 @@
        "sgk": "Câu hỏi 2",
        "text": "Để giảm năng lượng, các nguyên tử kết hợp lại thành phân tử theo xu hướng nào?",
        "opts": [
-        "Đạt cấu hình electron bền vững của khí hiếm",
         "Tăng số lớp electron",
-        "Giảm số proton trong hạt nhân"
+        "Giảm số proton trong hạt nhân",
+        "Đạt cấu hình electron bền vững của khí hiếm"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "Khi tạo liên kết, nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm."
       }
      ]
@@ -140,11 +140,11 @@
        "sgk": "Câu hỏi 3 · CCl₄",
        "text": "Trong phân tử CCl₄, nguyên tử C đạt octet bằng cách nào?",
        "opts": [
-        "Góp chung 4 electron với 4 nguyên tử Cl",
         "Nhường 4 electron cho 4 nguyên tử Cl",
-        "Nhận 4 electron từ 4 nguyên tử Cl"
+        "Nhận 4 electron từ 4 nguyên tử Cl",
+        "Góp chung 4 electron với 4 nguyên tử Cl"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "C có 4 electron hoá trị, thiếu 4. C góp chung với mỗi Cl một cặp electron; mỗi Cl cũng đủ 8."
       },
       {
@@ -153,11 +153,11 @@
        "sgk": "Câu hỏi 3 · NF₃",
        "text": "Trong phân tử NF₃, nguyên tử N đạt octet bằng cách nào?",
        "opts": [
-        "Góp chung 3 electron với 3 nguyên tử F",
         "Nhường 5 electron cho các nguyên tử F",
+        "Góp chung 3 electron với 3 nguyên tử F",
         "Góp chung 5 electron với 5 nguyên tử F"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "N có 5 electron hoá trị, thiếu 3, nên góp chung với 3 nguyên tử F."
       },
       {
@@ -251,11 +251,11 @@
        "sgk": "Câu hỏi 1a",
        "text": "Hoàn thành sơ đồ: Li → Li⁺ + ?",
        "opts": [
-        "1e",
         "2e",
+        "1e",
         "Li⁻"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "Li nhường 1 electron: Li → Li⁺ + 1e."
       },
       {
@@ -277,11 +277,11 @@
        "sgk": "Câu hỏi 1c",
        "text": "Hoàn thành sơ đồ: Br + ? → Br⁻",
        "opts": [
-        "1e",
         "2e",
-        "Br⁺"
+        "Br⁺",
+        "1e"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "Br nhận 1 electron: Br + 1e → Br⁻."
       },
       {
@@ -290,11 +290,11 @@
        "sgk": "Câu hỏi 1d",
        "text": "Hoàn thành sơ đồ: O + 2e → ?",
        "opts": [
-        "O²⁻",
         "O⁻",
+        "O²⁻",
         "O²⁺"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "Nhận 2 electron tạo ion mang điện tích 2−: O + 2e → O²⁻."
       },
       {
@@ -303,11 +303,11 @@
        "sgk": "Câu hỏi 2 · K⁺",
        "text": "Cấu hình electron của ion K⁺ là gì, giống nguyên tử khí hiếm nào?",
        "opts": [
-        "1s²2s²2p⁶3s²3p⁶, giống Ar",
         "1s²2s²2p⁶3s²3p⁶4s¹, giống Ar",
-        "1s²2s²2p⁶, giống Ne"
+        "1s²2s²2p⁶, giống Ne",
+        "1s²2s²2p⁶3s²3p⁶, giống Ar"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "K (Z = 19) nhường electron 4s¹, còn 1s²2s²2p⁶3s²3p⁶ như Ar."
       },
       {
@@ -329,11 +329,11 @@
        "sgk": "Câu hỏi 2 · F⁻",
        "text": "Cấu hình electron của ion F⁻ là gì, giống nguyên tử khí hiếm nào?",
        "opts": [
-        "1s²2s²2p⁶, giống Ne",
         "1s²2s²2p⁵, giống Ne",
+        "1s²2s²2p⁶, giống Ne",
         "1s²2s²2p⁶3s¹, giống Ar"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "F (Z = 9) nhận 1 electron: 1s²2s²2p⁶ như Ne."
       },
       {
@@ -342,11 +342,11 @@
        "sgk": "Câu hỏi 2 · S²⁻",
        "text": "Cấu hình electron của ion S²⁻ là gì, giống nguyên tử khí hiếm nào?",
        "opts": [
-        "1s²2s²2p⁶3s²3p⁶, giống Ar",
         "1s²2s²2p⁶3s²3p⁴, giống Ar",
-        "1s²2s²2p⁶, giống Ne"
+        "1s²2s²2p⁶, giống Ne",
+        "1s²2s²2p⁶3s²3p⁶, giống Ar"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "S (Z = 16) nhận 2 electron: 1s²2s²2p⁶3s²3p⁶ như Ar."
       },
       {
@@ -411,11 +411,11 @@
        "sgk": "Câu hỏi 5a",
        "text": "Mô tả sự tạo thành liên kết ion trong calcium oxide.",
        "opts": [
-        "Ca nhường 2 electron cho O, tạo Ca²⁺ và O²⁻; hai ion hút nhau",
         "Ca và O góp chung 2 cặp electron",
+        "Ca nhường 2 electron cho O, tạo Ca²⁺ và O²⁻; hai ion hút nhau",
         "O nhường 2 electron cho Ca"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "Ca → Ca²⁺ + 2e; O + 2e → O²⁻; Ca²⁺ và O²⁻ hút nhau bằng lực hút tĩnh điện tạo CaO."
       },
       {
@@ -465,11 +465,11 @@
        "sgk": "Câu hỏi 6a",
        "text": "Vì sao muối ăn có nhiệt độ nóng chảy cao (801 °C)?",
        "opts": [
-        "Vì lực hút tĩnh điện giữa các ion trong tinh thể rất mạnh",
         "Vì muối ăn chứa nhiều nước",
-        "Vì giữa Na và Cl có cặp electron dùng chung"
+        "Vì giữa Na và Cl có cặp electron dùng chung",
+        "Vì lực hút tĩnh điện giữa các ion trong tinh thể rất mạnh"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "Cần nhiều năng lượng để thắng lực hút tĩnh điện mạnh giữa Na⁺ và Cl⁻."
       },
       {
@@ -478,11 +478,11 @@
        "sgk": "Câu hỏi 6b",
        "text": "Hợp chất ion dẫn điện trong trường hợp nào? Vì sao?",
        "opts": [
-        "Khi nóng chảy hoặc tan trong nước, vì ion chuyển động tự do",
         "Ở thể rắn, vì các ion đứng sát nhau",
+        "Khi nóng chảy hoặc tan trong nước, vì ion chuyển động tự do",
         "Không trường hợp nào, vì ion không mang điện"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "Ở thể rắn ion không di chuyển tự do; khi nóng chảy hoặc tan trong nước ion chuyển động tự do nên dẫn điện."
       }
      ]
@@ -614,28 +614,15 @@
       },
       {
        "t": "q",
-       "id": "h12-1q",
-       "sgk": "Hoạt động: lắp ráp mô hình",
-       "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₂ lần lượt là",
-       "opts": [
-        "4 đơn, 1 đôi, 0 ba",
-        "5 đơn, 0 đôi, 0 ba",
-        "2 đơn, 0 đôi, 1 ba"
-       ],
-       "a": 2,
-       "ex": "C₂H₂ có 2 liên kết đơn C–H và 1 liên kết ba C≡C."
-      },
-      {
-       "t": "q",
        "id": "h12-2q",
        "sgk": "Hoạt động: lắp ráp mô hình",
        "text": "Số liên kết đơn, đôi, ba trong phân tử C₂H₂ lần lượt là",
        "opts": [
-        "2 đơn, 0 đôi, 1 ba",
         "3 đơn, 1 đôi, 0 ba",
+        "2 đơn, 0 đôi, 1 ba",
         "4 đơn, 0 đôi, 0 ba"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "C₂H₂ có 2 liên kết đơn C–H và 1 liên kết ba C≡C."
       },
       {
@@ -668,11 +655,11 @@
        "sgk": "Câu hỏi 1b · H₂S",
        "text": "Công thức cấu tạo của phân tử hydrogen sulfide (H₂S) là",
        "opts": [
-        "H – S – H",
         "H = S = H",
-        "H – H – S"
+        "H – H – S",
+        "H – S – H"
        ],
-       "a": 0,
+       "a": 2,
        "ex": "S có 6 electron hoá trị, thiếu 2, góp chung với 2 nguyên tử H (giống H₂O)."
       }
      ]
@@ -800,11 +787,11 @@
        "sgk": "Câu hỏi 3",
        "text": "Sự hình thành liên kết σ và liên kết π khác nhau như thế nào?",
        "opts": [
-        "σ: xen phủ trục, dọc đường nối hai hạt nhân; π: xen phủ bên, trục các orbital song song nhau",
         "σ: xen phủ bên; π: xen phủ trục",
+        "σ: xen phủ trục, dọc đường nối hai hạt nhân; π: xen phủ bên, trục các orbital song song nhau",
         "σ chỉ có trong liên kết ion, π chỉ có trong liên kết cộng hoá trị"
        ],
-       "a": 0,
+       "a": 1,
        "ex": "Liên kết σ tạo bởi xen phủ trục; liên kết π tạo bởi xen phủ bên."
       },
       {

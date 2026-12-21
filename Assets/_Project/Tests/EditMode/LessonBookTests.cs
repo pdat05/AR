@@ -24,7 +24,7 @@ namespace MoleculeAR.Tests
         }
 
         [TestCase(ItemKind.Read, 20)]
-        [TestCase(ItemKind.Question, 26)]
+        [TestCase(ItemKind.Question, 25)]
         [TestCase(ItemKind.Classify, 1)]
         [TestCase(ItemKind.Activity, 18)]
         [TestCase(ItemKind.Build, 4)]
