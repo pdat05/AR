@@ -52,10 +52,10 @@ namespace MoleculeAR.Game
         LessonArUi _ar;
         Button _main;
         LessonPlayer _player;
-        GameObject _toast;
         /// <summary>Phần Mở đầu có hai trang: 0 là mục tiêu, 1 là câu hỏi mở đầu.</summary>
         int _introPage;
-        bool _retryNoted;
+        /// <summary>Đã chọn làm lại câu sai ở cuối bài.</summary>
+        bool _retryChosen;
 
         // ---------------- Khung màn hình ----------------
 
@@ -78,11 +78,11 @@ namespace MoleculeAR.Game
             _top.sizeDelta = new Vector2(-72, 110);
             _top.anchoredPosition = new Vector2(0, -60);
             UIFactory.Horizontal(_top, 30, 0, false).childForceExpandHeight = false;
-            var close = UIFactory.RoundButton(_top, "close", BackToMenu, 110);
-            close.name = "Close";
-            close.GetComponent<Image>().color = new Color(1, 1, 1, 0);
-            if (close.TryGetComponent<Shadow>(out var shadow)) shadow.enabled = false;
-            close.transform.GetChild(0).GetComponent<Image>().color = UIFactory.Text3;
+            var back = UIFactory.RoundButton(_top, "back", BackToMenu, 110);
+            back.name = "BackArrow";
+            back.GetComponent<Image>().color = new Color(1, 1, 1, 0);
+            if (back.TryGetComponent<Shadow>(out var shadow)) shadow.enabled = false;
+            back.transform.GetChild(0).GetComponent<Image>().color = UIFactory.Text3;
             _segments = UIFactory.Empty(_top, "Segments");
             UIFactory.Horizontal(_segments, 10, 0);
             UIFactory.Width(_segments, 0, 1);
@@ -128,7 +128,7 @@ namespace MoleculeAR.Game
             _player = nodeId == AppSession.ReviewLesson ? LessonPlayer.ForReview(GameData.Lessons, ProgressStore.Lessons)
                 : LessonPlayer.ForNode(GameData.Lessons, ProgressStore.Lessons, nodeId);
             _introPage = 0;
-            _retryNoted = false;
+            _retryChosen = false;
             if (_player.IsReview && _player.Current == null) BackToMenu();
             else Render();
         }
@@ -136,6 +136,7 @@ namespace MoleculeAR.Game
         /// <summary>Vẽ mục hiện tại. Mở đầu và Em đã học không có mục nên vẽ theo loại phần.</summary>
         void Render()
         {
+            if (_player.IsRetry && !_retryChosen) { RenderRetryChoice(); return; }
             var item = _player.Current;
             if (item != null && item.UsesAr)
             {
@@ -164,11 +165,6 @@ namespace MoleculeAR.Game
             RenderSegments();
             FitBody();
             _body.anchoredPosition = Vector2.zero;
-            if (_player.IsRetry && !_retryNoted)
-            {
-                _retryNoted = true;
-                Toast("Làm lại các câu vừa sai");
-            }
         }
 
         /// <summary>Rời hoạt động AR (nếu đang làm) và hiện lại nền đặc che camera.</summary>
@@ -181,7 +177,8 @@ namespace MoleculeAR.Game
 
         void Next()
         {
-            if (_player.Next()) Render();
+            // Làm lại xong các câu sai của bài thì mới tới màn Em đã học.
+            if (_player.Next() || (!_player.IsReview && _player.Node.Kind == NodeKind.Summary)) Render();
             else FinishNode();
         }
 
@@ -229,6 +226,25 @@ namespace MoleculeAR.Game
             UIFactory.Label(_body, "Hãy suy nghĩ về câu hỏi này. Em sẽ tìm ra câu trả lời qua các mục của bài.", UIFactory.FontSmall, Weight.Bold,
                 TextAlignmentOptions.TopLeft, UIFactory.Text2);
             MainButton("BẮT ĐẦU HỌC", FinishNode);
+        }
+
+        /// <summary>Học hết bài mà còn câu sai: cho chọn làm lại ngay hoặc sang màn Em đã học.</summary>
+        void RenderRetryChoice()
+        {
+            ShowPanel();
+            Clear(_body);
+            ResetFoot(UIFactory.Surface);
+            ShowTop(false);
+            UIFactory.Size(UIFactory.Empty(_body, "Spacer"), 160, 160);
+            UIFactory.Label(_body, $"Em đã học hết bài {_player.Unit.No}!", UIFactory.FontTitle, Weight.Black, TextAlignmentOptions.Center);
+            UIFactory.Label(_body, $"Còn {_player.Count} câu trả lời sai. Em muốn làm lại ngay không?", UIFactory.FontBody, Weight.Bold,
+                TextAlignmentOptions.Center, UIFactory.Text2);
+            UIFactory.Label(_body, "Các câu này vẫn nằm trong Ôn tập, em có thể làm lại sau. Số sao không đổi.", UIFactory.FontSmall, Weight.Bold,
+                TextAlignmentOptions.Center, UIFactory.Text3);
+            MainButton("LÀM LẠI CÂU SAI", () => { _retryChosen = true; Render(); });
+            UIFactory.Button(_foot, "Tiếp tục", () => { _player.SkipRetry(); Render(); }, ButtonStyle.White, UIFactory.FontButton, ButtonHeight).name = "SkipRetry";
+            FitBody();
+            _body.anchoredPosition = Vector2.zero;
         }
 
         void RenderSummary()
@@ -539,11 +555,11 @@ namespace MoleculeAR.Game
             _viewport.offsetMax = new Vector2(0, on ? -TopHeight : 0);
         }
 
-        /// <summary>Thanh tiến độ chia đoạn: đã qua màu xanh, đang làm xanh nhạt. Câu hỏi lại ở cuối phần làm thanh dài thêm đoạn.</summary>
+        /// <summary>Thanh tiến độ chia đoạn: đã qua màu xanh, đang làm xanh nhạt. Lượt làm lại câu sai ở cuối bài cũng chia đoạn theo số câu.</summary>
         void RenderSegments()
         {
             Clear(_segments);
-            var kind = _player.IsReview ? NodeKind.Section : _player.Node.Kind;
+            var kind = _player.IsReview || _player.IsRetry ? NodeKind.Section : _player.Node.Kind;
             int count = kind == NodeKind.Section ? _player.Count : kind == NodeKind.Intro ? 2 : 1;
             int index = kind == NodeKind.Section ? _player.Index : _introPage;
             for (int i = 0; i < count; i++)
@@ -552,7 +568,6 @@ namespace MoleculeAR.Game
 
         void ResetFoot(Color color)
         {
-            if (_toast != null) Destroy(_toast); // lời nhắc không theo sang mục khác
             Clear(_foot);
             _footBack.color = color;
         }
@@ -572,12 +587,6 @@ namespace MoleculeAR.Game
                 c.gameObject.SetActive(false);
                 Destroy(c.gameObject);
             }
-        }
-
-        void Toast(string message)
-        {
-            if (_toast != null) Destroy(_toast);
-            _toast = UIFactory.Toast(_root, message, Side);
         }
     }
 }

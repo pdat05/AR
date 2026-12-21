@@ -18,18 +18,16 @@ namespace MoleculeAR.Core
     }
 
     /// <summary>
-    /// Phát lần lượt các mục của một phần. Câu trả lời sai lần đầu vào Ôn tập và được hỏi lại một lần ở cuối phần;
-    /// bài ghép thẻ có lỗi chỉ vào Ôn tập. Lượt ôn: đúng thì rời danh sách, sai thì ở lại.
-    /// Phần Mở đầu và Em đã học không có mục: giao diện vẽ theo Node.Kind rồi gọi thẳng Finish.
+    /// Phát lần lượt các mục của một phần. Câu trả lời sai lần đầu vào Ôn tập và chỉ được làm lại khi đã học hết các phần của bài:
+    /// phần Em đã học cho làm lại một lượt các câu của bài còn trong Ôn tập, hoặc bỏ qua (SkipRetry). Bài ghép thẻ có lỗi chỉ vào Ôn tập. Lượt ôn: đúng thì rời danh sách, sai thì ở lại.
+    /// Phần Mở đầu không có mục, phần Em đã học không còn câu sai cũng vậy: giao diện vẽ theo Node.Kind rồi gọi thẳng Finish.
     /// </summary>
     public sealed class LessonPlayer
     {
         readonly LessonBook _book;
         readonly LessonProgress _progress;
         readonly List<LessonItem> _items;
-        readonly List<LessonItem> _wrong = new List<LessonItem>();
         readonly NodeResult _result = new NodeResult();
-        readonly int _baseCount;
         bool _graded, _finished;
 
         public LessonUnit Unit { get; private set; }
@@ -39,8 +37,8 @@ namespace MoleculeAR.Core
         public int Index { get; private set; }
         public int Count => _items.Count;
         public LessonItem Current => Index < _items.Count ? _items[Index] : null;
-        /// <summary>Đang hỏi lại câu sai ở cuối phần: không đổi sao và Ôn tập.</summary>
-        public bool IsRetry => Index >= _baseCount && Current != null;
+        /// <summary>Đang hỏi lại câu sai ở cuối bài: không đổi sao và Ôn tập.</summary>
+        public bool IsRetry => Node != null && Node.Kind == NodeKind.Summary && Current != null;
 
         LessonPlayer(LessonBook book, LessonProgress progress, LessonNode node, IEnumerable<LessonItem> items)
         {
@@ -49,7 +47,6 @@ namespace MoleculeAR.Core
             Node = node;
             IsReview = node == null;
             _items = items.ToList();
-            _baseCount = _items.Count;
             Unit = node != null ? book.UnitOfNode(node.Id) : book.UnitOf(Current?.Id);
         }
 
@@ -57,8 +54,13 @@ namespace MoleculeAR.Core
         {
             var node = book.Node(nodeId);
             if (node == null) throw new ArgumentException("Không có phần học " + nodeId, nameof(nodeId));
-            return new LessonPlayer(book, progress, node, node.Items);
+            return new LessonPlayer(book, progress, node, node.Kind == NodeKind.Summary ? WrongItems(book.UnitOfNode(nodeId), progress) : node.Items);
         }
+
+        /// <summary>Các câu hỏi của bài còn trong Ôn tập, theo thứ tự trong sách. Không gồm bài ghép thẻ.</summary>
+        static IEnumerable<LessonItem> WrongItems(LessonUnit unit, LessonProgress progress) =>
+            unit.Nodes.SelectMany(n => n.Items).Where(i => i.Id != null && progress.Review.ContainsKey(i.Id)
+                && (i.Kind == ItemKind.Question || i.Kind == ItemKind.Classify));
 
         /// <summary>Các câu trong Ôn tập, theo thứ tự trong sách. Câu không còn trong nội dung thì bỏ qua.</summary>
         public static LessonPlayer ForReview(LessonBook book, LessonProgress progress) =>
@@ -101,17 +103,20 @@ namespace MoleculeAR.Core
             _graded = true;
         }
 
+        /// <summary>Không làm lại các câu sai: sang thẳng màn Em đã học. Các câu này vẫn nằm trong Ôn tập.</summary>
+        public void SkipRetry()
+        {
+            if (!IsRetry) throw new InvalidOperationException("Không ở lượt làm lại câu sai");
+            Index = _items.Count;
+            _graded = false;
+        }
+
         /// <summary>Sang mục kế; false khi đã hết.</summary>
         public bool Next()
         {
             if (Current == null) return false;
             Index++;
             _graded = false;
-            if (Index == _baseCount && _wrong.Count > 0)
-            {
-                _items.AddRange(_wrong);
-                _wrong.Clear();
-            }
             if (IsReview && Current != null) Unit = _book.UnitOf(Current.Id);
             return Current != null;
         }
@@ -152,7 +157,6 @@ namespace MoleculeAR.Core
             if (ok) return;
             _result.AddedToReview++;
             _progress.AddReview(id);
-            if (Current.Kind != ItemKind.Build) _wrong.Add(Current);
         }
     }
 }

@@ -65,7 +65,7 @@ namespace MoleculeAR.Game
 
             var bar = UIFactory.Empty(_top, "Bar");
             UIFactory.Horizontal(bar, 20, 0, false).childForceExpandHeight = false;
-            UIFactory.RoundButton(bar, "close", onClose, RowHeight).name = "ArClose";
+            UIFactory.RoundButton(bar, "back", onClose, RowHeight).name = "ArBack";
             var holder = UIFactory.Empty(bar, "PlaceHolder");
             UIFactory.Horizontal(holder, 0, 0, false).childForceExpandHeight = false;
             UIFactory.Width(holder, 0, 1);
@@ -73,7 +73,7 @@ namespace MoleculeAR.Game
             UIFactory.Pad(UIFactory.Vertical(pill.rectTransform, 0), 40, 40, 22, 22);
             _place = UIFactory.Label(pill.transform, "", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Center);
             _place.textWrappingMode = TextWrappingModes.NoWrap;
-            _skip = UIFactory.RoundButton(bar, null, () => _onSkipped?.Invoke(), RowHeight, "Bỏ qua");
+            _skip = UIFactory.RoundButton(bar, "close", () => _onSkipped?.Invoke(), RowHeight); // X: bỏ qua hoạt động
             _skip.name = "Skip";
 
             _card = UIFactory.CardBox(_top, "Task", 32, 16);

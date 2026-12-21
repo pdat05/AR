@@ -57,25 +57,58 @@ namespace MoleculeAR.Tests
         }
 
         [Test]
-        public void WrongAnswerIsAskedAgainOnceAtTheEnd()
+        public void WrongAnswersAreAskedAgainOnceAtTheEndOfTheUnit()
         {
-            var pl = LessonPlayer.ForNode(Lessons, _p, "b10-1");
-            int baseCount = pl.Count;
-            while (!pl.IsRetry) { Do(pl, pl.Current.Id != "q10-1"); pl.Next(); }
+            var nodes = Lessons.Units.First(u => u.No == 10).Nodes;
+            foreach (var n in nodes.Where(n => n.Kind != NodeKind.Summary))
+            {
+                var section = LessonPlayer.ForNode(Lessons, _p, n.Id);
+                int count = section.Count;
+                while (section.Current != null)
+                {
+                    Assert.IsFalse(section.IsRetry, "chưa học hết bài thì chưa hỏi lại");
+                    Do(section, section.Current.Id != "q10-1" && section.Current.Id != "q10-4");
+                    section.Next();
+                }
+                Assert.AreEqual(count, section.Count);
+                var r = section.Finish();
+                if (n.Id == "b10-1") Assert.AreEqual((1, 2, 1), (r.Right, r.Total, r.AddedToReview));
+            }
+
+            var pl = LessonPlayer.ForNode(Lessons, _p, nodes.Last().Id);
+            Assert.AreEqual(2, pl.Count);
             Assert.AreEqual("q10-1", pl.Current.Id);
-            Assert.AreEqual(baseCount + 1, pl.Count);
+            Assert.IsTrue(pl.IsRetry);
+            Do(pl, true);
+            Assert.IsTrue(pl.Next());
+            Assert.AreEqual("q10-4", pl.Current.Id);
             Do(pl, false);
             Assert.IsFalse(pl.Next(), "câu hỏi lại vẫn sai thì không hỏi thêm");
-            var r = pl.Finish();
-            Assert.AreEqual((1, 2, 1), (r.Right, r.Total, r.AddedToReview));
-            Assert.AreEqual(1, _p.Review["q10-1"]);
-            Assert.IsFalse(_p.FirstTry["q10-1"]);
+            Assert.IsFalse(pl.IsRetry);
+            pl.Finish();
+            Assert.IsTrue(_p.UnitDone(Lessons.Units.First(u => u.No == 10)));
+            Assert.AreEqual(1, _p.Review["q10-4"], "làm lại không cộng thêm lần sai");
+            Assert.IsFalse(_p.FirstTry["q10-1"], "làm lại đúng không đổi sao");
+        }
+
+        [Test]
+        public void RetryCanBeSkipped()
+        {
+            var unit = Lessons.Units.First(u => u.No == 10);
+            foreach (var n in unit.Nodes.Where(n => n.Kind != NodeKind.Summary)) Play(n.Id, i => i.Id != "q10-1");
+            var pl = LessonPlayer.ForNode(Lessons, _p, unit.Nodes.Last().Id);
+            pl.SkipRetry();
+            Assert.IsNull(pl.Current);
+            Assert.Throws<InvalidOperationException>(() => pl.SkipRetry());
+            pl.Finish();
+            Assert.IsTrue(_p.UnitDone(unit));
+            Assert.AreEqual(1, _p.Review["q10-1"], "bỏ qua thì câu sai vẫn ở Ôn tập");
         }
 
         [Test]
         public void RightOnRetryStaysInReview()
         {
-            Play("b10-1", i => i.Id != "q10-1");
+            PlayUnit(10, i => i.Id != "q10-1");
             CollectionAssert.AreEqual(new[] { "q10-1" }, _p.Review.Keys);
             Assert.IsFalse(_p.FirstTry["q10-1"]);
         }
@@ -88,6 +121,8 @@ namespace MoleculeAR.Tests
             while (pl.Current != null) { Do(pl, pl.Current.Id != "q11-4"); pl.Next(); }
             Assert.AreEqual(baseCount, pl.Count);
             CollectionAssert.AreEqual(new[] { "q11-4" }, _p.Review.Keys);
+            var summary = Lessons.Units.First(u => u.No == 11).Nodes.Last();
+            Assert.IsNull(LessonPlayer.ForNode(Lessons, _p, summary.Id).Current, "bài ghép thẻ không hỏi lại ở cuối bài");
         }
 
         [Test]
