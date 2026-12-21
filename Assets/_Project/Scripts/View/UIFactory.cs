@@ -203,6 +203,12 @@ namespace MoleculeAR.View
 
         // ---------- Chữ ----------
 
+        sealed class LineBreaks : ITextPreprocessor
+        {
+            public static readonly LineBreaks Shared = new LineBreaks();
+            public string PreprocessText(string text) => Core.TextFlow.Tidy(text);
+        }
+
         public static TextMeshProUGUI Label(Transform parent, string text, float size = FontBody, Weight weight = Weight.Regular,
             TextAlignmentOptions align = TextAlignmentOptions.TopLeft, Color? color = null)
         {
@@ -210,6 +216,7 @@ namespace MoleculeAR.View
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<TextMeshProUGUI>();
             t.font = FontLibrary.Get(weight);
+            t.textPreprocessor = LineBreaks.Shared; // áp cho cả chữ gán lại sau này
             t.text = text;
             t.fontSize = size * FontScale;
             t.alignment = align;

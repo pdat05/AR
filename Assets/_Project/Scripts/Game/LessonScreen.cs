@@ -65,7 +65,7 @@ namespace MoleculeAR.Game
             _back = Plain(hudRoot.parent, "LessonBackground", UIFactory.Bg);
             UIFactory.Anchor(_back.rectTransform, 0, 0, 1, 1);
             _back.transform.SetAsFirstSibling();
-            _ar = LessonArUi.Create(GetComponent<GameModeManager>(), BackToMenu);
+            _ar = LessonArUi.Create(GetComponent<GameModeManager>(), Back, BackToMenu);
 
             var panel = Plain(hudRoot, "LessonScreen", UIFactory.Bg);
             panel.raycastTarget = true; // chặn chạm xuống mô hình và nút AR phía sau
@@ -78,15 +78,13 @@ namespace MoleculeAR.Game
             _top.sizeDelta = new Vector2(-72, 110);
             _top.anchoredPosition = new Vector2(0, -60);
             UIFactory.Horizontal(_top, 30, 0, false).childForceExpandHeight = false;
-            var back = UIFactory.RoundButton(_top, "back", BackToMenu, 110);
-            back.name = "BackArrow";
-            back.GetComponent<Image>().color = new Color(1, 1, 1, 0);
-            if (back.TryGetComponent<Shadow>(out var shadow)) shadow.enabled = false;
-            back.transform.GetChild(0).GetComponent<Image>().color = UIFactory.Text3;
+            TopButton("back", "BackArrow", Back);
             _segments = UIFactory.Empty(_top, "Segments");
             UIFactory.Horizontal(_segments, 10, 0);
             UIFactory.Width(_segments, 0, 1);
             UIFactory.Size(_segments, 32, 32, 0); // 0: không giãn theo chiều cao thanh trên
+
+            TopButton("close", "Close", BackToMenu);
 
             _body = UIFactory.ScrollList(_root, "Body", 30);
             _viewport = (RectTransform)_body.parent;
@@ -112,6 +110,26 @@ namespace MoleculeAR.Game
             return img;
         }
 
+        /// <summary>Nút tròn không nền ở thanh trên.</summary>
+        void TopButton(string icon, string name, Action onClick)
+        {
+            var b = UIFactory.RoundButton(_top, icon, onClick, 110);
+            b.name = name;
+            b.GetComponent<Image>().color = new Color(1, 1, 1, 0);
+            if (b.TryGetComponent<Shadow>(out var shadow)) shadow.enabled = false;
+            b.transform.GetChild(0).GetComponent<Image>().color = UIFactory.Text3;
+        }
+
+        /// <summary>Mũi tên: lùi một bước. Đang ở bước đầu của phần thì về lộ trình.</summary>
+        void Back()
+        {
+            if (_player.IsRetry && _retryChosen && _player.Index == 0) _retryChosen = false; // về màn chọn làm lại hay tiếp tục
+            else if (_introPage > 0) _introPage = 0;
+            else if (!_player.Previous()) { BackToMenu(); return; }
+            Render();
+        }
+
+        /// <summary>Dấu X: thoát khỏi phần đang học, về lộ trình (hoặc Ôn tập).</summary>
         void BackToMenu()
         {
             _ar.Leave();
@@ -142,7 +160,7 @@ namespace MoleculeAR.Game
             {
                 _back.gameObject.SetActive(false);
                 _root.gameObject.SetActive(false);
-                _ar.Enter(item, $"{(_player.IsReview ? "Ôn tập" : "Bài " + _player.Unit.No)} · {_player.Index + 1}/{_player.Count}", FinishActivity, SkipActivity);
+                _ar.Enter(item, $"{(_player.IsReview ? "Ôn tập" : "Bài " + _player.Unit.No)} · {_player.Index + 1}/{_player.Count}", _player.IsRevisit, FinishActivity);
                 return;
             }
             ShowPanel();
@@ -234,7 +252,8 @@ namespace MoleculeAR.Game
             ShowPanel();
             Clear(_body);
             ResetFoot(UIFactory.Surface);
-            ShowTop(false);
+            ShowTop(true);
+            Clear(_segments);
             UIFactory.Size(UIFactory.Empty(_body, "Spacer"), 160, 160);
             UIFactory.Label(_body, $"Em đã học hết bài {_player.Unit.No}!", UIFactory.FontTitle, Weight.Black, TextAlignmentOptions.Center);
             UIFactory.Label(_body, $"Còn {_player.Count} câu trả lời sai. Em muốn làm lại ngay không?", UIFactory.FontBody, Weight.Bold,
@@ -413,12 +432,6 @@ namespace MoleculeAR.Game
         {
             _player.FinishActivity(errors);
             ProgressStore.SaveLessons();
-            Next();
-        }
-
-        void SkipActivity()
-        {
-            _player.SkipActivity();
             Next();
         }
 

@@ -27,16 +27,15 @@ namespace MoleculeAR.Game
         /// <summary>Chất hoặc nguyên tử đang hiện ở bảng thông tin, để chỉ dựng lại khi đổi.</summary>
         string _infoKey;
         TextMeshProUGUI _place, _stepText;
-        Button _skip, _main, _transfer, _openCrystal, _solid;
+        Button _main, _transfer, _openCrystal, _solid;
         readonly List<Image> _dots = new List<Image>();
         readonly List<(string Id, Image Box, GameObject Check, TextMeshProUGUI Text)> _targets = new List<(string, Image, GameObject, TextMeshProUGUI)>();
         Action<int> _onFinished;
-        Action _onSkipped;
 
         /// <summary>Đang ở trong một hoạt động (đã Enter, chưa Leave).</summary>
         bool Active => _item != null;
 
-        public static LessonArUi Create(GameModeManager gm, Action onClose)
+        public static LessonArUi Create(GameModeManager gm, Action onBack, Action onClose)
         {
             var root = UIFactory.Empty(gm.HudRoot, "LessonAr");
             UIFactory.Anchor(root, 0, 0, 1, 1);
@@ -44,7 +43,7 @@ namespace MoleculeAR.Game
             ui._gm = gm;
             ui._stage = gm.Stage;
             ui._root = root;
-            ui.BuildTop(onClose);
+            ui.BuildTop(onBack, onClose);
             ui.BuildBottom();
             ui.BuildSide();
             root.gameObject.SetActive(false);
@@ -53,7 +52,7 @@ namespace MoleculeAR.Game
 
         // ---------------- Dựng khung ----------------
 
-        void BuildTop(Action onClose)
+        void BuildTop(Action onBack, Action onClose)
         {
             _top = UIFactory.Empty(_root, "ArTop");
             UIFactory.Anchor(_top, 0, 1, 1, 1);
@@ -65,7 +64,7 @@ namespace MoleculeAR.Game
 
             var bar = UIFactory.Empty(_top, "Bar");
             UIFactory.Horizontal(bar, 20, 0, false).childForceExpandHeight = false;
-            UIFactory.RoundButton(bar, "back", onClose, RowHeight).name = "ArBack";
+            UIFactory.RoundButton(bar, "back", onBack, RowHeight).name = "ArBack";
             var holder = UIFactory.Empty(bar, "PlaceHolder");
             UIFactory.Horizontal(holder, 0, 0, false).childForceExpandHeight = false;
             UIFactory.Width(holder, 0, 1);
@@ -73,8 +72,7 @@ namespace MoleculeAR.Game
             UIFactory.Pad(UIFactory.Vertical(pill.rectTransform, 0), 40, 40, 22, 22);
             _place = UIFactory.Label(pill.transform, "", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Center);
             _place.textWrappingMode = TextWrappingModes.NoWrap;
-            _skip = UIFactory.RoundButton(bar, "close", () => _onSkipped?.Invoke(), RowHeight); // X: bỏ qua hoạt động
-            _skip.name = "Skip";
+            UIFactory.RoundButton(bar, "close", onClose, RowHeight).name = "ArClose";
 
             _card = UIFactory.CardBox(_top, "Task", 32, 16);
             _card.GetComponent<Image>().raycastTarget = true; // chạm vào khung đề không xoay mô hình phía sau
@@ -132,12 +130,12 @@ namespace MoleculeAR.Game
 
         /// <param name="place">Vị trí trong bài, ví dụ "Bài 10 · 3/5".</param>
         /// <param name="onFinished">Bấm Tiếp tục sau khi làm xong; nhận số lần ghép sai.</param>
-        public void Enter(LessonItem item, string place, Action<int> onFinished, Action onSkipped)
+        /// <param name="done">Đã làm xong từ trước (lùi lại xem): cho Tiếp tục ngay, không bắt làm lại.</param>
+        public void Enter(LessonItem item, string place, bool done, Action<int> onFinished)
         {
             Leave();
             _item = item;
             _onFinished = onFinished;
-            _onSkipped = onSkipped;
             _place.text = place;
             _infoKey = null;
             _info.Hide();
@@ -148,7 +146,7 @@ namespace MoleculeAR.Game
             _stage.StatusChanged += Show;
             _stage.Completed += OnCompleted;
             _stage.Begin(item);
-            SetCompleted(false);
+            SetCompleted(done);
             Show(_stage.Status);
         }
 
@@ -277,14 +275,13 @@ namespace MoleculeAR.Game
             if (Active) SetCompleted(true);
         }
 
-        /// <summary>Khoá nút chính tới khi làm xong; xong rồi thì không cho bỏ qua nữa để không mất kết quả.</summary>
+        /// <summary>Khoá nút chính tới khi làm xong.</summary>
         void SetCompleted(bool done)
         {
             _main.interactable = done;
             UIFactory.SetButtonStyle(_main, ButtonStyle.Green);
             if (!done) _main.GetComponent<Image>().color = UIFactory.Hex("#9fe09e");
             UIFactory.SetButtonText(_main, done ? "TIẾP TỤC" : "Làm xong hoạt động để tiếp tục");
-            _skip.gameObject.SetActive(!done);
         }
 
         /// <summary>Làm xong mà bảng thông tin đang mở thì cất khung đề, để vùng giữa vẫn đủ chỗ cho thẻ và mô hình; thu gọn bảng thì khung đề hiện lại.</summary>

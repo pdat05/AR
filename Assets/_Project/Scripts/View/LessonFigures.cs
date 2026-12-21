@@ -86,7 +86,7 @@ namespace MoleculeAR.View
         {
             var card = Card(parent, "charges", 20);
             var table = Table(card);
-            var w = new[] { 1.35f, 1.15f, 1.35f, 1f };
+            var w = new[] { 1.431f, 1.091f, 1.285f, 1.043f };
             var head = Row(table);
             Cell(head, "Cation", w[0] + w[1], true);
             Cell(head, "Anion", w[2] + w[3], true);

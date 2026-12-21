@@ -28,7 +28,9 @@ namespace MoleculeAR.Core
         readonly LessonProgress _progress;
         readonly List<LessonItem> _items;
         readonly NodeResult _result = new NodeResult();
-        bool _graded, _finished;
+        bool _graded, _finished, _retrySkipped;
+        /// <summary>Số mục đã làm xong tính từ đầu; mục có chỉ số nhỏ hơn là mục đang xem lại.</summary>
+        int _reached;
 
         public LessonUnit Unit { get; private set; }
         /// <summary>Null khi là lượt ôn.</summary>
@@ -39,6 +41,9 @@ namespace MoleculeAR.Core
         public LessonItem Current => Index < _items.Count ? _items[Index] : null;
         /// <summary>Đang hỏi lại câu sai ở cuối bài: không đổi sao và Ôn tập.</summary>
         public bool IsRetry => Node != null && Node.Kind == NodeKind.Summary && Current != null;
+
+        /// <summary>Đang xem lại mục đã làm xong (sau khi lùi): làm lại không chấm thêm.</summary>
+        public bool IsRevisit => Index < _reached;
 
         LessonPlayer(LessonBook book, LessonProgress progress, LessonNode node, IEnumerable<LessonItem> items)
         {
@@ -89,7 +94,7 @@ namespace MoleculeAR.Core
         {
             if (Current == null || (!Current.UsesAr && Current.Kind != ItemKind.Conductivity))
                 throw new InvalidOperationException("Mục hiện tại không phải hoạt động");
-            if (_graded) return;
+            if (_graded || IsRevisit) return;
             if (!IsRetry) _result.Activities++;
             if (Current.Kind == ItemKind.Build) Grade(errors == 0);
             else _graded = true;
@@ -109,6 +114,7 @@ namespace MoleculeAR.Core
             if (!IsRetry) throw new InvalidOperationException("Không ở lượt làm lại câu sai");
             Index = _items.Count;
             _graded = false;
+            _retrySkipped = true;
         }
 
         /// <summary>Sang mục kế; false khi đã hết.</summary>
@@ -116,9 +122,22 @@ namespace MoleculeAR.Core
         {
             if (Current == null) return false;
             Index++;
+            _reached = Math.Max(_reached, Index);
             _graded = false;
             if (IsReview && Current != null) Unit = _book.UnitOf(Current.Id);
             return Current != null;
+        }
+
+        /// <summary>Lùi về mục trước; false khi đang ở mục đầu. Đã bỏ qua lượt làm lại câu sai thì lùi về đầu lượt đó.</summary>
+        public bool Previous()
+        {
+            if (Index == 0) return false;
+            if (_graded) _reached = Math.Max(_reached, Index + 1);
+            Index = _retrySkipped ? 0 : Index - 1;
+            _retrySkipped = false;
+            _graded = false;
+            if (IsReview) Unit = _book.UnitOf(Current.Id);
+            return true;
         }
 
         /// <summary>Ghi nhận phần đã xong. Gọi sau khi Next trả về false (hoặc ngay với phần không có mục).</summary>
@@ -144,7 +163,7 @@ namespace MoleculeAR.Core
             if (_graded) return; // bấm Kiểm tra hai lần chỉ tính một
             _graded = true;
             string id = Current.Id;
-            if (IsRetry) return;
+            if (IsRetry || IsRevisit) return;
             _result.Total++;
             if (ok) _result.Right++;
             if (IsReview)

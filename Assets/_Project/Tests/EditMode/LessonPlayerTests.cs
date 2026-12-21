@@ -92,6 +92,32 @@ namespace MoleculeAR.Tests
         }
 
         [Test]
+        public void PreviousGoesBackWithoutGradingAgain()
+        {
+            var pl = LessonPlayer.ForNode(Lessons, _p, "b10-1");
+            Assert.IsFalse(pl.Previous(), "mục đầu thì không lùi được");
+            while (pl.Current.Id != "q10-1") { Do(pl, true); pl.Next(); }
+            Do(pl, false);
+            int at = pl.Index;
+            Assert.IsTrue(pl.Previous());
+            Assert.AreEqual(at - 1, pl.Index);
+            Assert.IsTrue(pl.IsRevisit);
+            Do(pl, true); // hoạt động AR đã làm: không đếm thêm
+            pl.Next();
+            Assert.AreEqual("q10-1", pl.Current.Id);
+            Assert.IsTrue(pl.IsRevisit, "câu đã trả lời rồi mới lùi thì không chấm lại");
+            Do(pl, true);
+            pl.Next();
+            Assert.IsFalse(pl.IsRevisit);
+            Do(pl, true);
+            Assert.IsFalse(pl.Next());
+            var r = pl.Finish();
+            Assert.AreEqual((1, 2, 1, 1), (r.Right, r.Total, r.Activities, r.AddedToReview));
+            Assert.IsFalse(_p.FirstTry["q10-1"]);
+            Assert.AreEqual(1, _p.Review["q10-1"]);
+        }
+
+        [Test]
         public void RetryCanBeSkipped()
         {
             var unit = Lessons.Units.First(u => u.No == 10);
@@ -99,6 +125,9 @@ namespace MoleculeAR.Tests
             var pl = LessonPlayer.ForNode(Lessons, _p, unit.Nodes.Last().Id);
             pl.SkipRetry();
             Assert.IsNull(pl.Current);
+            Assert.IsTrue(pl.Previous(), "lùi từ màn tổng kết về lại lượt làm lại");
+            Assert.AreEqual((0, true), (pl.Index, pl.IsRetry));
+            pl.SkipRetry();
             Assert.Throws<InvalidOperationException>(() => pl.SkipRetry());
             pl.Finish();
             Assert.IsTrue(_p.UnitDone(unit));
