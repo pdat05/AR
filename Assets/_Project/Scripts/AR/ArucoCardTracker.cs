@@ -5,6 +5,7 @@ using MoleculeAR.Core;
 using MoleculeAR.View;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SN = System.Numerics;
 
 namespace MoleculeAR.AR
 {
@@ -25,13 +26,17 @@ namespace MoleculeAR.AR
         const int PerMarker = 36, MaxMarkers = 32;
         /// <summary>Không thấy lâu hơn thế này thì báo mất thẻ.</summary>
         const float LostAfter = 0.25f;
-        /// <summary>Mất lâu hơn thế này thì lần thấy lại đặt thẳng vị trí mới, không làm mượt từ vị trí cũ.</summary>
-        const float SnapAfter = 0.6f;
         /// <summary>
         /// Mặt thẻ ảo còn giữ chừng này giây sau khi mất marker (ngón tay che mép marker, nhòe do rung tay),
         /// để thẻ không chớp tắt. Chỉ là hiển thị: trạng thái thấy thẻ cho phần ghép vẫn theo LostAfter.
         /// </summary>
         const float FaceHold = 0.6f;
+        /// <summary>
+        /// Thẻ đã nằm yên (bộ lọc đang khoá) mà mất marker thì thường là do tay che một phần: giữ thẻ ở chỗ cũ
+        /// chừng này giây, cả cho phần ghép lẫn mặt thẻ ảo, thay vì báo mất sau 0,25 s. Thẻ bị nhấc đi thường
+        /// đã chạy (mở khoá) trước khi mất nên không bị giữ lại.
+        /// </summary>
+        const float LockedHold = 2f;
 
 #if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
 #if UNITY_IOS
@@ -45,11 +50,20 @@ namespace MoleculeAR.AR
         [DllImport(Lib)] static extern int Aruco_IsBusy();
         [DllImport(Lib)] static extern void Aruco_Stats(out int quads, out int decoded);
         const bool Native = true;
+#if UNITY_IOS
+        [DllImport(Lib)] static extern int Aruco_ThermalState();
+        [DllImport(Lib)] static extern void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs);
+#else
+        static int Aruco_ThermalState() => -1;   // libaruco.so chưa có hai hàm này (bản Android quét toàn ảnh mỗi lần)
+        static void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs) { fullCount = roiCount = 0; fullMs = roiMs = 0; }
+#endif
 #else
         static int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels, float fx, float fy, float cx, float cy, float markerSize, int tag) => 0;
         static int Aruco_Get(float[] output, int maxMarkers, out int tag, out float ms) { tag = -1; ms = 0; return 0; }
         static int Aruco_IsBusy() => 0;
         static void Aruco_Stats(out int quads, out int decoded) { quads = 0; decoded = 0; }
+        static int Aruco_ThermalState() => -1;
+        static void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs) { fullCount = roiCount = 0; fullMs = roiMs = 0; }
         const bool Native = false;
 #endif
 
@@ -67,8 +81,18 @@ namespace MoleculeAR.AR
         }
 
         public int VisibleCount { get; private set; }
+        public int LockedCount { get; private set; }
         public int FramesPerSecond { get; private set; }
         public float LastMs { get; private set; }
+        /// <summary>Mức nóng của máy theo iOS: 0 bình thường, 1 hơi ấm, 2 nóng (serious), 3 rất nóng; -1 không đọc được.</summary>
+        public int ThermalState { get; private set; } = -1;
+        /// <summary>
+        /// Gửi 1 trong N khung hình cho bộ dò: 1 bình thường và khi nóng (mức 2), 2 khi rất nóng (mức 3).
+        /// Từ khi dò quanh chỗ cũ, mỗi lần dò chỉ còn vài ms nên giảm khung hình vẽ hiệu quả hơn bỏ khung dò.
+        /// </summary>
+        public int SubmitEvery { get; private set; } = 1;
+        /// <summary>Tốc độ xoay của máy, độ/s (đã làm mượt).</summary>
+        public float CameraAngularSpeed { get; private set; }
 
         sealed class Card
         {
@@ -77,16 +101,16 @@ namespace MoleculeAR.AR
             public Transform T;
             public GameObject Gizmo;
             public CardFace Face;
-            public float LastSeen = -10f, LastFilter;
-            public bool Init;
-            public Vector3 Pos, Vel, Normal;
-            public Quaternion Rot = Quaternion.identity;
+            public readonly CardPoseFilter Filter = new CardPoseFilter();
+            public float LastSeen => Filter.LastSeen;
         }
 
         Card[] _cards;
         readonly float[] _buf = new float[MaxMarkers * PerMarker];
         int _lastTag = -1, _fpsCount, _rejected;
-        float _fpsStart, _nextLog;
+        float _fpsStart, _nextLog, _nextThermal;
+        Quaternion _lastCamRot;
+        bool _haveCamRot;
         CameraFrameHub _hub;
 
         void Awake()
@@ -107,6 +131,7 @@ namespace MoleculeAR.AR
             }
             Debug.Log($"[Aruco] {ids.Length} thẻ, marker {MarkerMeters * 100:0} cm, native {Native}: " +
                       string.Join(", ", ids.Select((id, i) => $"{i}={id}")));
+            if (Native && GetComponent<PerfMonitor>() == null) gameObject.AddComponent<PerfMonitor>();
         }
 
         void OnEnable()
@@ -125,12 +150,27 @@ namespace MoleculeAR.AR
         void Submit(CameraFrameHub.Frame f)
         {
             if (!Native || !f.HasIntrinsics || Aruco_IsBusy() != 0) return;
+            // Máy rất nóng thì dò thưa khung hình hơn để giảm tải CPU; thẻ nằm yên đã được khoá nên không thấy khác.
+            if (SubmitEvery > 1 && f.Id % SubmitEvery != 0) return;
             Aruco_Submit(f.Pixels, f.Width, f.Height, f.Stride, f.Channels, f.Fx, f.Fy, f.Cx, f.Cy, MarkerMeters, f.Id);
         }
 
         void Update()
         {
             float now = Time.time;
+            TrackCameraMotion();
+            if (now >= _nextThermal)
+            {
+                _nextThermal = now + 1f;
+                int th = Aruco_ThermalState();
+                if (th != ThermalState)
+                {
+                    ThermalState = th;
+                    SubmitEvery = th >= 3 ? 2 : 1;
+                    Application.targetFrameRate = th >= 2 ? 30 : 60;
+                    Debug.Log($"[Aruco] Mức nóng {th}: dò 1/{SubmitEvery} khung hình, vẽ {Application.targetFrameRate} khung/s");
+                }
+            }
             int n = Aruco_Get(_buf, MaxMarkers, out int tag, out float ms);
             if (tag >= 0 && tag != _lastTag)
             {
@@ -143,27 +183,77 @@ namespace MoleculeAR.AR
             }
 
             bool axes = ShowAxes;
-            int visible = 0;
+            int visible = 0, locked = 0;
+            // Độ trễ từ lúc chụp tới lúc hiển thị: thời gian dò cộng chừng một khung hình.
+            float latency = LastMs * 0.001f + 0.033f;
             foreach (var c in _cards)
             {
-                bool tracked = now - c.LastSeen < LostAfter;
+                bool held = c.Filter.Locked;
+                bool tracked = now - c.LastSeen < (held ? LockedHold : LostAfter);
                 c.Comp.ExternalTracked = tracked;
                 if (c.Gizmo.activeSelf != (tracked && axes)) c.Gizmo.SetActive(tracked && axes);
                 // Thấy marker thì thẻ "biến" thành thẻ hóa học ảo. Khi bật trục kiểm tra pose thì để lộ marker để so khung.
-                c.Face.SetVisible(now - c.LastSeen < FaceHold && !axes);
-                if (tracked) visible++;
+                c.Face.SetVisible(now - c.LastSeen < (held ? LockedHold : FaceHold) && !axes);
+                if (tracked)
+                {
+                    visible++;
+                    if (c.Filter.Locked) locked++;
+                    c.T.SetPositionAndRotation(ToUnity(c.Filter.PredictPosition(now, latency)), ToUnity(c.Filter.Rotation));
+                }
             }
             VisibleCount = visible;
+            LockedCount = locked;
 
             if (now >= _nextLog)
             {
                 _nextLog = now + 2f;
                 Aruco_Stats(out int quads, out int decoded);
+                Aruco_ScanInfo(out int fullN, out int roiN, out float fullMs, out float roiMs);
                 var cam = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
-                Debug.Log($"[Aruco] {FramesPerSecond} lần dò/s · {LastMs:0.0} ms · tứ giác {quads} · đọc mã {decoded} · pose {n} · bỏ {_rejected} · thấy " +
+                Debug.Log($"[Aruco] {FramesPerSecond} lần dò/s · {LastMs:0.0} ms · tứ giác {quads} · đọc mã {decoded} · pose {n} · bỏ {_rejected}" +
+                          $" · lọc bỏ {_cards.Sum(c => c.Filter.Rejected)} · khoá {locked} · máy xoay {CameraAngularSpeed:0}°/s" +
+                          $" · quét toàn ảnh {fullN} lần {fullMs:0.0} ms, quét vùng {roiN} lần {roiMs:0.0} ms · thấy " +
                           (visible == 0 ? "0" : string.Join(", ", _cards.Where(c => now - c.LastSeen < LostAfter)
-                              .Select(c => $"{c.Id} cách {Vector3.Distance(c.Pos, cam):0.00} m"))));
+                              .Select(c => $"{c.Id} cách {Vector3.Distance(ToUnity(c.Filter.Position), cam):0.00} m"))));
             }
+        }
+
+        void TrackCameraMotion()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            var r = cam.transform.rotation;
+            if (_haveCamRot && Time.deltaTime > 1e-4f)
+            {
+                float speed = Quaternion.Angle(_lastCamRot, r) / Time.deltaTime;
+                CameraAngularSpeed = Mathf.Lerp(CameraAngularSpeed, speed, 0.5f);
+            }
+            _lastCamRot = r;
+            _haveCamRot = true;
+        }
+
+        static Vector3 ToUnity(SN.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+        static Quaternion ToUnity(SN.Quaternion q) => new Quaternion(q.X, q.Y, q.Z, q.W);
+        static SN.Vector3 ToNum(Vector3 v) => new SN.Vector3(v.x, v.y, v.z);
+        static SN.Quaternion ToNum(Quaternion q) => new SN.Quaternion(q.x, q.y, q.z, q.w);
+
+        /// <summary>
+        /// Độ tin của một lần đo, 0..1: marker càng nhỏ trên ảnh, càng phải sửa bit, sai số chiếu lại càng lớn
+        /// thì tư thế càng rung, nên bộ lọc tin ít hơn.
+        /// </summary>
+        float Quality(int o, float err)
+        {
+            var R = _buf;
+            float side = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                int a = o + 2 + 2 * k, b = o + 2 + 2 * ((k + 1) % 4);
+                side += Mathf.Sqrt((R[a] - R[b]) * (R[a] - R[b]) + (R[a + 1] - R[b + 1]) * (R[a + 1] - R[b + 1]));
+            }
+            side *= 0.25f;
+            float q = Mathf.Clamp(side / 100f, 0.3f, 1f);
+            if (R[o + 1] > 0.5f) q *= 0.6f;
+            return q / (1f + 0.5f * Mathf.Max(0f, err));
         }
 
         /// <summary>Hệ camera OpenCV (ảnh cảm biến nằm ngang, x phải y xuống) → hệ camera Unity khi máy dựng đứng.</summary>
@@ -197,6 +287,7 @@ namespace MoleculeAR.AR
             int id = Mathf.RoundToInt(_buf[o]);
             if (id < 0 || id >= _cards.Length) return;
             var card = _cards[id];
+            var f = card.Filter;
             var a = Read(o + 10, camPos, camRot);
             var b = Read(o + 23, camPos, camRot);
             bool aOk = a.FacesCamera, bOk = b.FacesCamera && b.Err < 3f;
@@ -207,37 +298,24 @@ namespace MoleculeAR.AR
             bool useB;
             if (!aOk) useB = true;
             else if (!bOk || b.Err > a.Err * 3f + 0.6f) useB = false;
-            else if (card.Init && now - card.LastSeen < SnapAfter)
-                useB = Vector3.Angle(b.Normal, card.Normal) < Vector3.Angle(a.Normal, card.Normal);
+            else if (f.RecentlySeen(now))
+            {
+                var normal = ToUnity(f.Normal);
+                useB = Vector3.Angle(b.Normal, normal) < Vector3.Angle(a.Normal, normal);
+            }
             else useB = false;
             var p = useB ? b : a;
 
-            if (!card.Init || now - card.LastSeen > SnapAfter)
+            // Bộ lọc khoá thẻ nằm yên, bỏ lần đo nhảy bất thường, lọc One Euro khi thẻ di chuyển (CardPoseFilter).
+            f.Add(new CardPoseFilter.Measurement
             {
-                card.Pos = p.Pos;
-                card.Rot = p.Rot;
-                card.Vel = Vector3.zero;
-                card.Init = true;
-            }
-            else
-            {
-                // Lọc One Euro: đứng yên thì cắt rung mạnh, di chuyển nhanh thì bám sát.
-                float dt = Mathf.Max(1e-3f, now - card.LastFilter);
-                card.Vel = Vector3.Lerp(card.Vel, (p.Pos - card.Pos) / dt, Alpha(1f, dt));
-                card.Pos = Vector3.Lerp(card.Pos, p.Pos, Alpha(1.5f + 25f * card.Vel.magnitude, dt));
-                float angSpeed = Quaternion.Angle(card.Rot, p.Rot) / dt;
-                card.Rot = Quaternion.Slerp(card.Rot, p.Rot, Alpha(1.5f + 0.06f * angSpeed, dt));
-            }
-            card.Normal = card.Rot * Vector3.up;
-            card.LastSeen = now;
-            card.LastFilter = now;
-            card.T.SetPositionAndRotation(card.Pos, card.Rot);
-        }
-
-        static float Alpha(float cutoff, float dt)
-        {
-            float tau = 1f / (2f * Mathf.PI * cutoff);
-            return 1f / (1f + tau / dt);
+                Position = ToNum(p.Pos),
+                Rotation = ToNum(p.Rot),
+                Time = now,
+                Quality = Quality(o, p.Err),
+                CameraAngularSpeed = CameraAngularSpeed,
+            });
+            card.T.SetPositionAndRotation(ToUnity(f.Position), ToUnity(f.Rotation));
         }
 
         // ---------------- Trục tọa độ trên thẻ ----------------

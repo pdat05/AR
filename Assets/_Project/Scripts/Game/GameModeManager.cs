@@ -94,7 +94,9 @@ namespace MoleculeAR.Game
 
         void Awake()
         {
-            Application.targetFrameRate = 30;
+            // 60 khung hình/giây để thẻ đang kéo trông mượt (vị trí được dự đoán giữa hai lần dò);
+            // ArucoCardTracker hạ về 30 khi máy nóng.
+            Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             _db = GameData.Db;
             _validator = GameData.Validator;
