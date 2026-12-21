@@ -44,11 +44,17 @@ namespace MoleculeAR.AR
         [DllImport(Lib)] static extern int Aruco_IsBusy();
         [DllImport(Lib)] static extern void Aruco_Stats(out int quads, out int decoded);
         const bool Native = true;
+#if UNITY_IOS
+        [DllImport(Lib)] static extern int Aruco_ThermalState();
+#else
+        static int Aruco_ThermalState() => -1;   // libaruco.so chưa có hàm này
+#endif
 #else
         static int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels, float fx, float fy, float cx, float cy, float markerSize, int tag) => 0;
         static int Aruco_Get(float[] output, int maxMarkers, out int tag, out float ms) { tag = -1; ms = 0; return 0; }
         static int Aruco_IsBusy() => 0;
         static void Aruco_Stats(out int quads, out int decoded) { quads = 0; decoded = 0; }
+        static int Aruco_ThermalState() => -1;
         const bool Native = false;
 #endif
 
@@ -69,6 +75,10 @@ namespace MoleculeAR.AR
         public int LockedCount { get; private set; }
         public int FramesPerSecond { get; private set; }
         public float LastMs { get; private set; }
+        /// <summary>Mức nóng của máy theo iOS: 0 bình thường, 1 hơi ấm, 2 nóng (serious), 3 rất nóng; -1 không đọc được.</summary>
+        public int ThermalState { get; private set; } = -1;
+        /// <summary>Gửi 1 trong N khung hình cho bộ dò: 1 bình thường, 2 khi máy nóng, 3 khi rất nóng.</summary>
+        public int SubmitEvery { get; private set; } = 1;
         /// <summary>Tốc độ xoay của máy, độ/s (đã làm mượt).</summary>
         public float CameraAngularSpeed { get; private set; }
 
@@ -86,7 +96,7 @@ namespace MoleculeAR.AR
         Card[] _cards;
         readonly float[] _buf = new float[MaxMarkers * PerMarker];
         int _lastTag = -1, _fpsCount, _rejected;
-        float _fpsStart, _nextLog;
+        float _fpsStart, _nextLog, _nextThermal;
         Quaternion _lastCamRot;
         bool _haveCamRot;
         CameraFrameHub _hub;
@@ -109,6 +119,7 @@ namespace MoleculeAR.AR
             }
             Debug.Log($"[Aruco] {ids.Length} thẻ, marker {MarkerMeters * 100:0} cm, native {Native}: " +
                       string.Join(", ", ids.Select((id, i) => $"{i}={id}")));
+            if (Native && GetComponent<PerfMonitor>() == null) gameObject.AddComponent<PerfMonitor>();
         }
 
         void OnEnable()
@@ -127,6 +138,8 @@ namespace MoleculeAR.AR
         void Submit(CameraFrameHub.Frame f)
         {
             if (!Native || !f.HasIntrinsics || Aruco_IsBusy() != 0) return;
+            // Máy nóng thì dò thưa khung hình hơn để giảm tải CPU; thẻ nằm yên đã được khoá nên không thấy khác.
+            if (SubmitEvery > 1 && f.Id % SubmitEvery != 0) return;
             Aruco_Submit(f.Pixels, f.Width, f.Height, f.Stride, f.Channels, f.Fx, f.Fy, f.Cx, f.Cy, MarkerMeters, f.Id);
         }
 
@@ -134,6 +147,17 @@ namespace MoleculeAR.AR
         {
             float now = Time.time;
             TrackCameraMotion();
+            if (now >= _nextThermal)
+            {
+                _nextThermal = now + 1f;
+                int th = Aruco_ThermalState();
+                if (th != ThermalState)
+                {
+                    ThermalState = th;
+                    SubmitEvery = th >= 3 ? 3 : th == 2 ? 2 : 1;
+                    Debug.Log($"[Aruco] Mức nóng {th}: dò 1/{SubmitEvery} khung hình");
+                }
+            }
             int n = Aruco_Get(_buf, MaxMarkers, out int tag, out float ms);
             if (tag >= 0 && tag != _lastTag)
             {

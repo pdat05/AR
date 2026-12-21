@@ -8,6 +8,7 @@
 //   [23..31] R nghiệm B, [32..34] t nghiệm B, [35] sai số B.
 // Hệ trục camera theo OpenCV (x phải, y xuống, z ra trước, trên ảnh cảm biến chưa xoay);
 // hệ marker: X phải, Y lên (về phía mép trên thẻ), Z hướng ra khỏi mặt thẻ.
+#import <Foundation/Foundation.h>
 #include <dispatch/dispatch.h>
 #include <mach/mach_time.h>
 #include <mutex>
@@ -135,4 +136,10 @@ extern "C" void Aruco_RequestDump(const char* path)
 {
     std::lock_guard<std::mutex> lk(sMutex);
     sDumpPath = path ? path : "";
+}
+
+// Mức nóng của máy (NSProcessInfoThermalState): 0 bình thường, 1 hơi ấm, 2 nóng, 3 rất nóng.
+extern "C" int Aruco_ThermalState()
+{
+    return (int)[[NSProcessInfo processInfo] thermalState];
 }
