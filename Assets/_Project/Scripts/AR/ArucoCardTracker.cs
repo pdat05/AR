@@ -52,8 +52,10 @@ namespace MoleculeAR.AR
         const bool Native = true;
 #if UNITY_IOS
         [DllImport(Lib)] static extern int Aruco_ThermalState();
+        [DllImport(Lib)] static extern void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs);
 #else
-        static int Aruco_ThermalState() => -1;   // libaruco.so chưa có hàm này
+        static int Aruco_ThermalState() => -1;   // libaruco.so chưa có hai hàm này (bản Android quét toàn ảnh mỗi lần)
+        static void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs) { fullCount = roiCount = 0; fullMs = roiMs = 0; }
 #endif
 #else
         static int Aruco_Submit(IntPtr pixels, int width, int height, int stride, int channels, float fx, float fy, float cx, float cy, float markerSize, int tag) => 0;
@@ -61,6 +63,7 @@ namespace MoleculeAR.AR
         static int Aruco_IsBusy() => 0;
         static void Aruco_Stats(out int quads, out int decoded) { quads = 0; decoded = 0; }
         static int Aruco_ThermalState() => -1;
+        static void Aruco_ScanInfo(out int fullCount, out int roiCount, out float fullMs, out float roiMs) { fullCount = roiCount = 0; fullMs = roiMs = 0; }
         const bool Native = false;
 #endif
 
@@ -83,7 +86,10 @@ namespace MoleculeAR.AR
         public float LastMs { get; private set; }
         /// <summary>Mức nóng của máy theo iOS: 0 bình thường, 1 hơi ấm, 2 nóng (serious), 3 rất nóng; -1 không đọc được.</summary>
         public int ThermalState { get; private set; } = -1;
-        /// <summary>Gửi 1 trong N khung hình cho bộ dò: 1 bình thường, 2 khi máy nóng, 3 khi rất nóng.</summary>
+        /// <summary>
+        /// Gửi 1 trong N khung hình cho bộ dò: 1 bình thường và khi nóng (mức 2), 2 khi rất nóng (mức 3).
+        /// Từ khi dò quanh chỗ cũ, mỗi lần dò chỉ còn vài ms nên giảm khung hình vẽ hiệu quả hơn bỏ khung dò.
+        /// </summary>
         public int SubmitEvery { get; private set; } = 1;
         /// <summary>Tốc độ xoay của máy, độ/s (đã làm mượt).</summary>
         public float CameraAngularSpeed { get; private set; }
@@ -144,7 +150,7 @@ namespace MoleculeAR.AR
         void Submit(CameraFrameHub.Frame f)
         {
             if (!Native || !f.HasIntrinsics || Aruco_IsBusy() != 0) return;
-            // Máy nóng thì dò thưa khung hình hơn để giảm tải CPU; thẻ nằm yên đã được khoá nên không thấy khác.
+            // Máy rất nóng thì dò thưa khung hình hơn để giảm tải CPU; thẻ nằm yên đã được khoá nên không thấy khác.
             if (SubmitEvery > 1 && f.Id % SubmitEvery != 0) return;
             Aruco_Submit(f.Pixels, f.Width, f.Height, f.Stride, f.Channels, f.Fx, f.Fy, f.Cx, f.Cy, MarkerMeters, f.Id);
         }
@@ -160,7 +166,7 @@ namespace MoleculeAR.AR
                 if (th != ThermalState)
                 {
                     ThermalState = th;
-                    SubmitEvery = th >= 3 ? 3 : th == 2 ? 2 : 1;
+                    SubmitEvery = th >= 3 ? 2 : 1;
                     Application.targetFrameRate = th >= 2 ? 30 : 60;
                     Debug.Log($"[Aruco] Mức nóng {th}: dò 1/{SubmitEvery} khung hình, vẽ {Application.targetFrameRate} khung/s");
                 }
@@ -202,9 +208,11 @@ namespace MoleculeAR.AR
             {
                 _nextLog = now + 2f;
                 Aruco_Stats(out int quads, out int decoded);
+                Aruco_ScanInfo(out int fullN, out int roiN, out float fullMs, out float roiMs);
                 var cam = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
                 Debug.Log($"[Aruco] {FramesPerSecond} lần dò/s · {LastMs:0.0} ms · tứ giác {quads} · đọc mã {decoded} · pose {n} · bỏ {_rejected}" +
-                          $" · lọc bỏ {_cards.Sum(c => c.Filter.Rejected)} · khoá {locked} · máy xoay {CameraAngularSpeed:0}°/s · thấy " +
+                          $" · lọc bỏ {_cards.Sum(c => c.Filter.Rejected)} · khoá {locked} · máy xoay {CameraAngularSpeed:0}°/s" +
+                          $" · quét toàn ảnh {fullN} lần {fullMs:0.0} ms, quét vùng {roiN} lần {roiMs:0.0} ms · thấy " +
                           (visible == 0 ? "0" : string.Join(", ", _cards.Where(c => now - c.LastSeen < LostAfter)
                               .Select(c => $"{c.Id} cách {Vector3.Distance(ToUnity(c.Filter.Position), cam):0.00} m"))));
             }

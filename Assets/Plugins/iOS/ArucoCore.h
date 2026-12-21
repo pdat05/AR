@@ -541,20 +541,21 @@ struct PnP
 
 } // namespace detail
 
-// Nhận diện marker trên ảnh xám. Trả số marker ghi vào out.
-inline int detect(const uint8_t* gray, int w, int h, int stride, const Intrinsics& K, double markerSize,
-                  Marker* out, int maxOut, const Params& prm = Params())
+namespace detail {
+
+// Bước 1–2 trên vùng [x0, x1) × [y0, y1) của ảnh gốc: thu nhỏ 1/sc, ngưỡng thích nghi, tìm tứ giác, đọc mã ở ảnh gốc.
+// Marker tìm được (tọa độ ảnh gốc) thêm vào found; trùng id thì giữ marker có chu vi lớn hơn.
+inline void scanRegion(const uint8_t* gray, int w, int h, int stride, int x0, int y0, int x1, int y1, int sc,
+                       const Params& prm, std::vector<Marker>& found, std::vector<double>& perims, Stats& st)
 {
-    using namespace detail;
-    // 1. Ảnh nhỏ 1/2 (ảnh lớn) để dò nhanh.
-    int sc = (w > 1000) ? 2 : 1;
-    int sw = w / sc, sh = h / sc;
+    int sw = (x1 - x0) / sc, sh = (y1 - y0) / sc;
+    if (sw < 16 || sh < 16) return;
     std::vector<uint8_t> small((size_t)sw * sh);
     for (int y = 0; y < sh; y++)
         for (int x = 0; x < sw; x++)
         {
-            if (sc == 1) { small[(size_t)y * sw + x] = gray[(size_t)y * stride + x]; continue; }
-            const uint8_t* p = gray + (size_t)(2 * y) * stride + 2 * x;
+            const uint8_t* p = gray + (size_t)(y0 + sc * y) * stride + x0 + sc * x;
+            if (sc == 1) { small[(size_t)y * sw + x] = p[0]; continue; }
             small[(size_t)y * sw + x] = (uint8_t)((p[0] + p[1] + p[stride] + p[stride + 1] + 2) >> 2);
         }
     std::vector<uint32_t> integ((size_t)(sw + 1) * (sh + 1), 0);
@@ -576,17 +577,11 @@ inline int detect(const uint8_t* gray, int w, int h, int stride, const Intrinsic
         adaptiveThreshold(small.data(), sw, sh, integ, wins[wi], 7, bin);
         findQuads(bin, sw, sh, minSide, quads);
     }
-
-    Stats& st = lastStats();
-    st = Stats();
-    st.quads = (int)quads.size();
-    // 2. Đọc mã ở ảnh gốc, giữ marker lớn nhất cho mỗi id.
-    std::vector<Marker> found;
-    std::vector<double> perims;
+    st.quads += (int)quads.size();
     for (auto& qv : quads)
     {
         P2 q[4];
-        for (int i = 0; i < 4; i++) q[i] = { qv[i].x * sc + (sc - 1) * 0.5, qv[i].y * sc + (sc - 1) * 0.5 };
+        for (int i = 0; i < 4; i++) q[i] = { x0 + qv[i].x * sc + (sc - 1) * 0.5, y0 + qv[i].y * sc + (sc - 1) * 0.5 };
         int ham = 0;
         int id = decode(gray, w, h, stride, q, prm.maxHamming, ham);
         P2 coarse[4]; for (int i = 0; i < 4; i++) coarse[i] = q[i];
@@ -605,8 +600,12 @@ inline int detect(const uint8_t* gray, int w, int h, int stride, const Intrinsic
         if (dup >= 0) { if (per > perims[dup]) { found[dup] = m; perims[dup] = per; } continue; }
         found.push_back(m); perims.push_back(per);
     }
+}
 
-    // 3. Pose.
+// Bước 3: pose cho các marker đã đọc mã. Trả số marker ghi vào out.
+inline int posePass(std::vector<Marker>& found, const Intrinsics& K, double markerSize, Marker* out, int maxOut,
+                    const Params& prm, Stats& st)
+{
     int n = 0;
     double hs = markerSize * 0.5;
     for (auto& m : found)
@@ -646,6 +645,87 @@ inline int detect(const uint8_t* gray, int w, int h, int stride, const Intrinsic
     }
     st.posed = n;
     return n;
+}
+
+inline int scaleFor(int w) { return (w > 1000) ? 2 : 1; }
+
+} // namespace detail
+
+// Nhận diện marker trên cả ảnh xám. Trả số marker ghi vào out.
+inline int detect(const uint8_t* gray, int w, int h, int stride, const Intrinsics& K, double markerSize,
+                  Marker* out, int maxOut, const Params& prm = Params())
+{
+    using namespace detail;
+    Stats& st = lastStats();
+    st = Stats();
+    std::vector<Marker> found;
+    std::vector<double> perims;
+    int sc = scaleFor(w);
+    scanRegion(gray, w, h, stride, 0, 0, (w / sc) * sc, (h / sc) * sc, sc, prm, found, perims, st);
+    return posePass(found, K, markerSize, out, maxOut, prm, st);
+}
+
+// ---------------- Dò trong vùng quanh marker đã thấy ----------------
+
+/// Hình chữ nhật trên ảnh gốc, [x0, x1) × [y0, y1).
+struct Box { int x0, y0, x1, y1; };
+
+/// Vùng tìm lại một marker vừa thấy ở các góc c (px): khung bao mở rộng thêm max(0,4 cạnh, 48 px) mỗi phía
+/// để marker di chuyển giữa hai lần dò vẫn nằm trọn trong vùng; tọa độ làm tròn về bội của sc.
+inline Box trackBox(const float c[8], int w, int h, int sc)
+{
+    float minx = c[0], maxx = c[0], miny = c[1], maxy = c[1], side = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        minx = std::min(minx, c[2 * i]); maxx = std::max(maxx, c[2 * i]);
+        miny = std::min(miny, c[2 * i + 1]); maxy = std::max(maxy, c[2 * i + 1]);
+        int j = (i + 1) % 4;
+        side = std::max(side, (float)hypot(c[2 * j] - c[2 * i], c[2 * j + 1] - c[2 * i + 1]));
+    }
+    float m = std::max(0.4f * side, 48.f);
+    int W = (w / sc) * sc, H = (h / sc) * sc;
+    Box b;
+    b.x0 = std::max(0, (int)floorf((minx - m) / sc) * sc);
+    b.y0 = std::max(0, (int)floorf((miny - m) / sc) * sc);
+    b.x1 = std::min(W, (int)ceilf((maxx + m) / sc) * sc);
+    b.y1 = std::min(H, (int)ceilf((maxy + m) / sc) * sc);
+    return b;
+}
+
+/// Gộp các vùng chồng lên nhau (để không dò một chỗ hai lần). Trả số vùng còn lại.
+inline int mergeBoxes(Box* b, int n)
+{
+    bool changed = true;
+    while (changed)
+    {
+        changed = false;
+        for (int i = 0; i < n && !changed; i++)
+            for (int j = i + 1; j < n; j++)
+            {
+                if (b[i].x0 >= b[j].x1 || b[j].x0 >= b[i].x1 || b[i].y0 >= b[j].y1 || b[j].y0 >= b[i].y1) continue;
+                b[i] = { std::min(b[i].x0, b[j].x0), std::min(b[i].y0, b[j].y0), std::max(b[i].x1, b[j].x1), std::max(b[i].y1, b[j].y1) };
+                b[j] = b[--n];
+                changed = true;
+                break;
+            }
+    }
+    return n;
+}
+
+/// Như detect() nhưng chỉ dò trong các vùng boxes (đã gộp, tọa độ bội của scaleFor(w)).
+/// Nhanh hơn nhiều khi các thẻ chỉ chiếm một phần nhỏ khung hình; marker mới ngoài vùng sẽ không thấy.
+inline int detectInBoxes(const uint8_t* gray, int w, int h, int stride, const Intrinsics& K, double markerSize,
+                         const Box* boxes, int nb, Marker* out, int maxOut, const Params& prm = Params())
+{
+    using namespace detail;
+    Stats& st = lastStats();
+    st = Stats();
+    std::vector<Marker> found;
+    std::vector<double> perims;
+    int sc = scaleFor(w);
+    for (int i = 0; i < nb; i++)
+        scanRegion(gray, w, h, stride, boxes[i].x0, boxes[i].y0, boxes[i].x1, boxes[i].y1, sc, prm, found, perims, st);
+    return posePass(found, K, markerSize, out, maxOut, prm, st);
 }
 
 } // namespace aruco
