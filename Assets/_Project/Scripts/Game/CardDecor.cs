@@ -32,7 +32,6 @@ namespace MoleculeAR.Game
         Vector3 _spotBase = AtomSpot, _spot;
         CardHighlight _highlight;
         TextMeshPro _lockLabel;
-        bool _placed;
 
         public CardDecor(string cardId, Transform parent)
         {
@@ -85,7 +84,8 @@ namespace MoleculeAR.Game
 
         public void Place(Vector3 position, Quaternion rotation)
         {
-            MoleculeRenderer.Follow(_root.transform, position, rotation, ref _placed);
+            // Vị trí thẻ đã qua CardPoseFilter: làm mượt thêm lần nữa thì khung và mô hình chạy sau mặt thẻ khi kéo nhanh.
+            _root.transform.SetPositionAndRotation(position, rotation);
             // Mô hình nổi ngay giữa thẻ,
             // lơ lửng nhè nhẹ (biên độ 2,5 mm, chu kỳ 3 giây) và đổ bóng xuống mặt thẻ ảo ngay bên dưới.
             var face = CardFace.For(_cardId);

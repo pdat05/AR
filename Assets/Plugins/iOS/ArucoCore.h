@@ -173,6 +173,57 @@ inline bool approxQuad(const std::vector<IPt>& c, P2 q[4])
     return true;
 }
 
+// Dự phòng khi viền đen bị khuyết (góc in xước, lóa, ngón tay che một phần): lấy bao lồi của đường biên rồi bỏ dần
+// cạnh ngắn bằng cách kéo dài hai cạnh kề cho tới khi còn 4 cạnh, nên góc bị khuyết được dựng lại từ hai cạnh của nó.
+inline bool hullQuad(const std::vector<IPt>& c, P2 q[4])
+{
+    std::vector<IPt> p = c;
+    std::sort(p.begin(), p.end(), [](const IPt& a, const IPt& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    int n = (int)p.size(), k = 0;
+    if (n < 16) return false;
+    std::vector<P2> h(2 * n);
+    auto cross = [](const P2& o, double ax, double ay, const IPt& b) { return (ax - o.x) * (b.y - o.y) - (ay - o.y) * (b.x - o.x); };
+    for (int i = 0; i < n; i++)
+    {
+        while (k >= 2 && cross(h[k - 2], h[k - 1].x, h[k - 1].y, p[i]) <= 0) k--;
+        h[k++] = { (double)p[i].x, (double)p[i].y };
+    }
+    for (int i = n - 2, t = k + 1; i >= 0; i--)
+    {
+        while (k >= t && cross(h[k - 2], h[k - 1].x, h[k - 1].y, p[i]) <= 0) k--;
+        h[k++] = { (double)p[i].x, (double)p[i].y };
+    }
+    h.resize(k - 1);
+    if (h.size() < 4) return false;
+    double area = 0;
+    for (size_t i = 0; i < h.size(); i++) { const P2 &a = h[i], &b = h[(i + 1) % h.size()]; area += (a.x * b.y - b.x * a.y) * 0.5; }
+    double added = 0;
+    while (h.size() > 4)
+    {
+        // Bỏ cạnh (i, i+1): hai cạnh kề kéo dài gặp nhau ở x. Chọn cạnh làm diện tích tăng ít nhất.
+        int m = (int)h.size(), bi = -1; double best = 1e18; P2 bx = { 0, 0 };
+        for (int i = 0; i < m; i++)
+        {
+            const P2 &a = h[(i + m - 1) % m], &b = h[i], &d = h[(i + 1) % m], &e = h[(i + 2) % m];
+            double ux = b.x - a.x, uy = b.y - a.y, vx = d.x - e.x, vy = d.y - e.y;
+            double det = ux * vy - uy * vx;
+            if (fabs(det) < 1e-9) continue;
+            double t = ((d.x - b.x) * vy - (d.y - b.y) * vx) / det, s = ((d.x - b.x) * uy - (d.y - b.y) * ux) / det;
+            if (t < 0 || s < 0) continue;            // hai cạnh kề không gặp nhau ở phía ngoài
+            P2 x = { b.x + ux * t, b.y + uy * t };
+            double add = fabs((d.x - b.x) * (x.y - b.y) - (d.y - b.y) * (x.x - b.x)) * 0.5;
+            if (add < best) { best = add; bi = i; bx = x; }
+        }
+        if (bi < 0) return false;
+        added += best;
+        if (added > 0.12 * area) return false;       // phải thêm quá nhiều: không phải hình vuông bị khuyết góc
+        h[bi] = bx;
+        h.erase(h.begin() + (bi + 1) % m);
+    }
+    for (int i = 0; i < 4; i++) q[i] = h[i];
+    return true;
+}
+
 // Ngưỡng thích nghi: 1 = điểm tối (thấp hơn trung bình cửa sổ một khoảng C).
 inline void adaptiveThreshold(const uint8_t* img, int w, int h, const std::vector<uint32_t>& integ, int win, int C, std::vector<uint8_t>& bin)
 {
@@ -192,8 +243,47 @@ inline void adaptiveThreshold(const uint8_t* img, int w, int h, const std::vecto
     }
 }
 
+// Tách giấy trắng: 1 = sáng cỡ chỗ sáng nhất quanh đó (từ frac lần trở lên). Mực in bị đèn hắt sáng làm vùng đen của marker
+// vỡ mảng, nhưng viền giấy trắng quanh marker vẫn liền; ngón tay giữ thẻ tối hơn giấy nên chỉ làm khuyết một góc của viền.
+// Chỗ sáng nhất tính theo ô 8×8 rồi nở ra 2 ô mỗi phía.
+inline void paperThreshold(const uint8_t* img, int w, int h, double frac, std::vector<uint8_t>& bin)
+{
+    const int B = 8, R = 2;
+    int bw = (w + B - 1) / B, bh = (h + B - 1) / B;
+    std::vector<uint8_t> top((size_t)bw * bh, 0), tmp((size_t)bw * bh, 0);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            uint8_t& t = top[(size_t)(y / B) * bw + x / B];
+            t = std::max(t, img[(size_t)y * w + x]);
+        }
+    for (int y = 0; y < bh; y++)
+        for (int x = 0; x < bw; x++)
+        {
+            uint8_t m = 0;
+            for (int k = std::max(0, x - R); k <= std::min(bw - 1, x + R); k++) m = std::max(m, top[(size_t)y * bw + k]);
+            tmp[(size_t)y * bw + x] = m;
+        }
+    for (int x = 0; x < bw; x++)
+        for (int y = 0; y < bh; y++)
+        {
+            uint8_t m = 0;
+            for (int k = std::max(0, y - R); k <= std::min(bh - 1, y + R); k++) m = std::max(m, tmp[(size_t)k * bw + x]);
+            top[(size_t)y * bw + x] = m;
+        }
+    // Quanh đó không có gì sáng cỡ tờ giấy (mặt bàn tối) thì bỏ qua.
+    int brightest = 0;
+    for (uint8_t t : top) brightest = std::max(brightest, (int)t);
+    std::vector<uint8_t> lim(top.size());
+    for (size_t i = 0; i < top.size(); i++) lim[i] = top[i] < brightest * 0.45 ? 255 : (uint8_t)(frac * top[i]);
+    bin.assign((size_t)w * h, 0);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            bin[(size_t)y * w + x] = img[(size_t)y * w + x] > lim[(size_t)(y / B) * bw + x / B] ? 1 : 0;
+}
+
 // Tìm các tứ giác ứng viên trên ảnh nhị phân (tọa độ ảnh nhỏ).
-inline void findQuads(const std::vector<uint8_t>& bin, int w, int h, int minSide, std::vector<std::vector<P2>>& quads)
+inline void findQuads(const std::vector<uint8_t>& bin, int w, int h, int minSide, std::vector<std::vector<P2>>& quads, std::vector<char>& strict)
 {
     static const int DX[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };   // W, NW, N, NE, E, SE, S, SW (theo chiều kim đồng hồ)
     static const int DY[8] = { 0, -1, -1, -1, 0, 1, 1, 1 };
@@ -256,7 +346,8 @@ inline void findQuads(const std::vector<uint8_t>& bin, int w, int h, int minSide
             }
             if ((int)contour.size() < 4 * minSide * 0.6) continue;
             P2 q[4];
-            bool okq = approxQuad(contour, q);
+            bool okq = approxQuad(contour, q), viaHull = false;
+            if (!okq && std::min(bw, bh) >= 2 * minSide) okq = viaHull = hullQuad(contour, q);
 #ifdef ARUCO_DEBUG
             fprintf(stderr, "comp bbox %d,%d-%d,%d contour %zu quad %d\n", minx * 2, miny * 2, maxx * 2, maxy * 2, contour.size(), okq);
 #endif
@@ -269,6 +360,7 @@ inline void findQuads(const std::vector<uint8_t>& bin, int w, int h, int minSide
             for (int i = 0; i < 4; i++) area += q[i].x * q[(i + 1) % 4].y - q[(i + 1) % 4].x * q[i].y;
             if (area < 0) std::swap(q[1], q[3]);
             quads.push_back({ q[0], q[1], q[2], q[3] });
+            strict.push_back(viaHull ? 1 : 0);
         }
 }
 
@@ -294,13 +386,17 @@ inline int decode(const uint8_t* img, int w, int h, int stride, P2 q[4], int max
             cell[r * 6 + c] = s / 9;
             lo = std::min(lo, cell[r * 6 + c]); hi = std::max(hi, cell[r * 6 + c]);
         }
-    if (hi - lo < 30) return -1;
-    double thr = (lo + hi) * 0.5;
+    if (hi - lo < 40) return -1;   // chênh sáng tối quá ít: hoa văn trên mặt bàn, không phải marker in đen trắng
+    // Ngưỡng giữa trước; mực bị đèn hắt sáng thì ô đen xám hẳn lên, thử ngưỡng gần màu giấy và đòi đọc đúng hoàn toàn.
+    for (int attempt = 0; attempt < 2; attempt++)
+    {
+    double thr = lo + (hi - lo) * (attempt == 0 ? 0.5 : 0.72);
+    int allowBorder = attempt == 0 ? 2 : 0, allowBits = attempt == 0 ? maxHamming : 0;
     int borderWhite = 0;
     for (int r = 0; r < 6; r++)
         for (int c = 0; c < 6; c++)
             if ((r == 0 || r == 5 || c == 0 || c == 5) && cell[r * 6 + c] > thr) borderWhite++;
-    if (borderWhite > 2) return -1;
+    if (borderWhite > allowBorder) continue;
     int bits[4][4];
     for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) bits[r][c] = cell[(r + 1) * 6 + c + 1] > thr ? 1 : 0;
     int bestId = -1, bestD = 99, bestS = 0;
@@ -321,15 +417,18 @@ inline int decode(const uint8_t* img, int w, int h, int stride, P2 q[4], int max
             if (d < bestD) { bestD = d; bestId = id; bestS = s; }
         }
     }
-    if (bestD > maxHamming) return -1;
+    if (bestD > allowBits) continue;
     P2 o[4]; for (int i = 0; i < 4; i++) o[i] = q[(i + bestS) % 4];
     for (int i = 0; i < 4; i++) q[i] = o[i];
     hamOut = bestD;
     return bestId;
+    }
+    return -1;
 }
 
 // Tinh chỉnh góc dưới pixel: dò cạnh đen→trắng theo pháp tuyến ra ngoài, khớp đường thẳng từng cạnh.
-inline void refineCorners(const uint8_t* img, int w, int h, int stride, P2 q[4])
+// Góc dời quá maxShift px thì giữ nguyên (cạnh vừa khớp là của vật khác).
+inline void refineCorners(const uint8_t* img, int w, int h, int stride, P2 q[4], double maxShift = 5.0)
 {
     double lines[4][3];   // a x + b y + c = 0
     bool ok[4];
@@ -401,7 +500,7 @@ inline void refineCorners(const uint8_t* img, int w, int h, int stride, P2 q[4])
         double det = a1 * b2 - a2 * b1;
         if (fabs(det) < 1e-9) continue;
         P2 p = { (b1 * c2 - b2 * c1) / det, (a2 * c1 - a1 * c2) / det };
-        if (hypot(p.x - q[i].x, p.y - q[i].y) < 5.0) out[i] = p;
+        if (hypot(p.x - q[i].x, p.y - q[i].y) < maxShift) out[i] = p;
     }
     for (int i = 0; i < 4; i++) q[i] = out[i];
 }
@@ -569,21 +668,55 @@ inline void scanRegion(const uint8_t* gray, int w, int h, int stride, int x0, in
         }
     }
     std::vector<std::vector<P2>> quads;
+    std::vector<char> strict;   // tứ giác dựng từ bao lồi: chỉ nhận khi đọc mã đúng hoàn toàn, không sửa bit
     std::vector<uint8_t> bin;
     int minSide = std::max(8, prm.minSidePx / sc);
     const int wins[2] = { 15, 41 };
     for (int wi = 0; wi < 2; wi++)
     {
         adaptiveThreshold(small.data(), sw, sh, integ, wins[wi], 7, bin);
-        findQuads(bin, sw, sh, minSide, quads);
+        findQuads(bin, sw, sh, minSide, quads, strict);
+    }
+    // Tứ giác là cả tấm thẻ trắng: marker nằm giữa thẻ (cạnh 5 cm trên thẻ 6,6 cm).
+    // Dò trên ảnh thu nhỏ thêm một nửa cho nhanh: chỉ cần vị trí thô, góc được tinh chỉnh ở ảnh gốc.
+    int hw = sw / 2, hh = sh / 2;
+    std::vector<uint8_t> half((size_t)hw * hh);
+    for (int y = 0; y < hh; y++)
+        for (int x = 0; x < hw; x++)
+        {
+            const uint8_t* p = small.data() + (size_t)(2 * y) * sw + 2 * x;
+            half[(size_t)y * hw + x] = (uint8_t)((p[0] + p[1] + p[sw] + p[sw + 1] + 2) >> 2);
+        }
+    size_t firstCard = quads.size();
+    paperThreshold(half.data(), hw, hh, 0.86, bin);
+    findQuads(bin, hw, hh, std::max(16, minSide), quads, strict);
+    for (size_t i = firstCard; i < quads.size(); i++)
+    {
+        strict[i] = 2;
+        for (auto& p : quads[i]) p = { p.x * 2 + 0.5, p.y * 2 + 0.5 };
     }
     st.quads += (int)quads.size();
-    for (auto& qv : quads)
+    // Ba lượt: tứ giác đủ 4 góc trước, rồi tứ giác dựng lại góc khuyết, rồi suy từ viền giấy; lượt sau chỉ cho marker chưa đọc được.
+    std::vector<char> weak(found.size(), 0);
+    for (int pass = 0; pass < 3; pass++)
+    for (size_t qi = 0; qi < quads.size(); qi++)
     {
+        if (strict[qi] != pass) continue;
+        auto& qv = quads[qi];
         P2 q[4];
         for (int i = 0; i < 4; i++) q[i] = { x0 + qv[i].x * sc + (sc - 1) * 0.5, y0 + qv[i].y * sc + (sc - 1) * 0.5 };
+        if (pass == 2)
+        {
+            const double m = 8.0 / 66.0;
+            double src[8] = { 0, 0, 1, 0, 1, 1, 0, 1 }, dst[8], H[9];
+            for (int i = 0; i < 4; i++) { dst[2 * i] = q[i].x; dst[2 * i + 1] = q[i].y; }
+            if (!homography4(src, dst, H)) continue;
+            q[0] = applyH(H, m, m); q[1] = applyH(H, 1 - m, m); q[2] = applyH(H, 1 - m, 1 - m); q[3] = applyH(H, m, 1 - m);
+            double loose = std::max(5.0, 0.06 * hypot(q[1].x - q[0].x, q[1].y - q[0].y));
+            for (int k = 0; k < 2; k++) refineCorners(gray, w, h, stride, q, loose);
+        }
         int ham = 0;
-        int id = decode(gray, w, h, stride, q, prm.maxHamming, ham);
+        int id = decode(gray, w, h, stride, q, strict[qi] ? 0 : prm.maxHamming, ham);
         P2 coarse[4]; for (int i = 0; i < 4; i++) coarse[i] = q[i];
 #ifdef ARUCO_DEBUG
         fprintf(stderr, "quad (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f) -> %d\n", q[0].x, q[0].y, q[1].x, q[1].y, q[2].x, q[2].y, q[3].x, q[3].y, id);
@@ -597,8 +730,12 @@ inline void scanRegion(const uint8_t* gray, int w, int h, int stride, int x0, in
         Marker m; m.id = id; m.hamming = ham;
         for (int i = 0; i < 4; i++) { m.c[2 * i] = (float)q[i].x; m.c[2 * i + 1] = (float)q[i].y; }
         for (int i = 0; i < 4; i++) { m.a.R[2 * i] = coarse[i].x; m.a.R[2 * i + 1] = coarse[i].y; }   // tạm giữ góc thô
-        if (dup >= 0) { if (per > perims[dup]) { found[dup] = m; perims[dup] = per; } continue; }
-        found.push_back(m); perims.push_back(per);
+        if (dup >= 0)
+        {
+            if (per > perims[dup] && weak[dup] == pass) { found[dup] = m; perims[dup] = per; }
+            continue;
+        }
+        found.push_back(m); perims.push_back(per); weak.push_back((char)pass);
     }
 }
 
@@ -672,7 +809,8 @@ struct Box { int x0, y0, x1, y1; };
 
 /// Vùng tìm lại một marker vừa thấy ở các góc c (px): khung bao mở rộng thêm max(0,4 cạnh, 48 px) mỗi phía
 /// để marker di chuyển giữa hai lần dò vẫn nằm trọn trong vùng; tọa độ làm tròn về bội của sc.
-inline Box trackBox(const float c[8], int w, int h, int sc)
+/// (vx, vy): marker đã dời bao nhiêu px giữa hai lần dò trước; vùng kéo dài thêm 1,5 lần đoạn đó theo hướng chạy.
+inline Box trackBox(const float c[8], int w, int h, int sc, float vx = 0, float vy = 0)
 {
     float minx = c[0], maxx = c[0], miny = c[1], maxy = c[1], side = 0;
     for (int i = 0; i < 4; i++)
@@ -683,6 +821,8 @@ inline Box trackBox(const float c[8], int w, int h, int sc)
         side = std::max(side, (float)hypot(c[2 * j] - c[2 * i], c[2 * j + 1] - c[2 * i + 1]));
     }
     float m = std::max(0.4f * side, 48.f);
+    minx += std::min(0.f, 1.5f * vx); maxx += std::max(0.f, 1.5f * vx);
+    miny += std::min(0.f, 1.5f * vy); maxy += std::max(0.f, 1.5f * vy);
     int W = (w / sc) * sc, H = (h / sc) * sc;
     Box b;
     b.x0 = std::max(0, (int)floorf((minx - m) / sc) * sc);
@@ -712,6 +852,131 @@ inline int mergeBoxes(Box* b, int n)
     return n;
 }
 
+/// Tìm lại một marker vừa thấy (đúng id, góc cũ c) mà bước dò tứ giác bị trượt: mực bị đèn hắt sáng, ngón tay chạm sát góc
+/// làm đường viền không còn khép kín. Trượt hoa văn 8×8 ô (marker và một ô giấy trắng quanh nó) của đúng marker đó quanh chỗ cũ,
+/// chọn chỗ có tương quan cao nhất, tinh chỉnh góc theo cạnh rồi đọc lại mã; chỉ nhận khi đọc đúng hoàn toàn.
+/// Chỉ dùng điểm ảnh trong vùng box.
+inline bool matchMarker(const uint8_t* gray, int w, int h, int stride, const float c[8], int id, const Box& box,
+                        const Params& prm, Marker& out)
+{
+    using namespace detail;
+    double side = 0, mx = 0, my = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        int j = (i + 1) % 4;
+        side += 0.25 * hypot(c[2 * j] - c[2 * i], c[2 * j + 1] - c[2 * i + 1]);
+        mx += 0.25 * c[2 * i]; my += 0.25 * c[2 * i + 1];
+    }
+    if (side < prm.minSidePx) return false;
+    // Ảnh thu nhỏ sao cho một ô marker còn khoảng 3 điểm ảnh.
+    int f = std::max(1, (int)(side / 18));
+    int sw = (box.x1 - box.x0) / f, sh = (box.y1 - box.y0) / f;
+    if (sw < 16 || sh < 16) return false;
+    std::vector<float> im((size_t)sw * sh);
+    for (int y = 0; y < sh; y++)
+        for (int x = 0; x < sw; x++)
+        {
+            int s = 0;
+            for (int a = 0; a < f; a++)
+            {
+                const uint8_t* p = gray + (size_t)(box.y0 + y * f + a) * stride + box.x0 + x * f;
+                for (int b = 0; b < f; b++) s += p[b];
+            }
+            im[(size_t)y * sw + x] = (float)s / (f * f);
+        }
+    // Hoa văn: 2×2 điểm mỗi ô, trung bình 0.
+    const int N = 16, M = N * N;
+    float pat[M]; double px[M], py[M], mean = 0;
+    double src[8] = { 0, 0, 6, 0, 6, 6, 0, 6 }, dst[8], H[9];
+    for (int i = 0; i < 8; i++) dst[i] = c[i];
+    if (!homography4(src, dst, H)) return false;
+    for (int r = 0; r < N; r++)
+        for (int k = 0; k < N; k++)
+        {
+            int cr = r / 2 - 1, cc = k / 2 - 1;
+            bool paper = cr < 0 || cr > 5 || cc < 0 || cc > 5;
+            bool inner = cr >= 1 && cr <= 4 && cc >= 1 && cc <= 4;
+            pat[r * N + k] = paper || (inner && ((kArucoDict4x4[id] >> (15 - ((cr - 1) * 4 + cc - 1))) & 1)) ? 1.f : 0.f;
+            mean += pat[r * N + k];
+            P2 q = applyH(H, k * 0.5 - 0.75, r * 0.5 - 0.75);
+            px[r * N + k] = q.x - mx; py[r * N + k] = q.y - my;
+        }
+    mean /= M;
+    float pn = 0;
+    for (int i = 0; i < M; i++) { pat[i] -= (float)mean; pn += pat[i] * pat[i]; }
+    // Tương quan chuẩn hoá tại tâm (ux, uy) (ảnh nhỏ), xoay ang, phóng z; stepK: dùng 1 trong stepK điểm.
+    auto score = [&](const double* ox, const double* oy, double ux, double uy) -> float
+    {
+        float s = 0, s2 = 0, sp = 0;
+        for (int i = 0; i < M; i++)
+        {
+            int x = (int)(ux + ox[i] + 0.5), y = (int)(uy + oy[i] + 0.5);
+            if (x < 0 || y < 0 || x >= sw || y >= sh) return -1;
+            float v = im[(size_t)y * sw + x];
+            s += v; s2 += v * v; sp += v * pat[i];
+        }
+        float var = s2 - s * s / M;
+        return var < M * 60.f ? -1 : sp / sqrtf(var * pn);
+    };
+    double ox[M], oy[M];
+    auto turn = [&](double ang, double z)
+    {
+        double co = cos(ang) * z / f, si = sin(ang) * z / f;
+        for (int i = 0; i < M; i++) { ox[i] = co * px[i] - si * py[i]; oy[i] = si * px[i] + co * py[i]; }
+    };
+    double cx0 = (mx - box.x0) / f - 0.5, cy0 = (my - box.y0) / f - 0.5;
+    double bx = cx0, by = cy0, ba = 0, bz = 1; float best = -1;
+    const double coarse[5] = { 0, 0.14, -0.14, 0.28, -0.28 };
+    for (double a : coarse)
+    {
+        turn(a, 1);
+        for (double y = 0; y < sh; y += 2)
+            for (double x = 0; x < sw; x += 2)
+            {
+                float v = score(ox, oy, x, y);
+                if (v > best) { best = v; bx = x; by = y; ba = a; }
+            }
+    }
+    if (best < 0.45f) return false;
+    double st = 1, sa = 0.07, sz = 0.05;
+    for (int it = 0; it < 4; it++, st *= 0.6, sa *= 0.6, sz *= 0.6)
+        for (int pass = 0; pass < 2; pass++)
+        {
+            double x0 = bx, y0 = by, a0 = ba, z0 = bz;
+            for (int ia = -1; ia <= 1; ia++)
+                for (int iz = -1; iz <= 1; iz++)
+                {
+                    turn(a0 + ia * sa, z0 + iz * sz);
+                    for (int iy = -1; iy <= 1; iy++)
+                        for (int ix = -1; ix <= 1; ix++)
+                        {
+                            float v = score(ox, oy, x0 + ix * st, y0 + iy * st);
+                            if (v > best) { best = v; bx = x0 + ix * st; by = y0 + iy * st; ba = a0 + ia * sa; bz = z0 + iz * sz; }
+                        }
+                }
+        }
+    if (best < 0.7f) return false;
+    P2 q[4];
+    double co = cos(ba) * bz, si = sin(ba) * bz, nx = (bx + 0.5) * f + box.x0, ny = (by + 0.5) * f + box.y0;
+    for (int i = 0; i < 4; i++)
+    {
+        double dx = c[2 * i] - mx, dy = c[2 * i + 1] - my;
+        q[i] = { nx + co * dx - si * dy, ny + si * dx + co * dy };
+    }
+    for (int i = 0; i < 4; i++) if (q[i].x < box.x0 + 2 || q[i].y < box.y0 + 2 || q[i].x > box.x1 - 3 || q[i].y > box.y1 - 3) return false;
+    for (int k = 0; k < 3; k++) refineCorners(gray, w, h, stride, q, k < 2 ? std::max(5.0, 0.06 * side) : 5.0);
+    P2 d[4]; for (int i = 0; i < 4; i++) d[i] = q[i];
+    int ham = 0;
+    if (decode(gray, w, h, stride, d, 0, ham) != id || d[0].x != q[0].x || d[0].y != q[0].y) return false;
+    out.id = id; out.hamming = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        out.c[2 * i] = (float)q[i].x; out.c[2 * i + 1] = (float)q[i].y;
+        out.a.R[2 * i] = q[i].x; out.a.R[2 * i + 1] = q[i].y;   // posePass đọc góc thô ở đây
+    }
+    return true;
+}
+
 /// Như detect() nhưng chỉ dò trong các vùng boxes (đã gộp, tọa độ bội của scaleFor(w)).
 /// Nhanh hơn nhiều khi các thẻ chỉ chiếm một phần nhỏ khung hình; marker mới ngoài vùng sẽ không thấy.
 inline int detectInBoxes(const uint8_t* gray, int w, int h, int stride, const Intrinsics& K, double markerSize,
@@ -727,5 +992,92 @@ inline int detectInBoxes(const uint8_t* gray, int w, int h, int stride, const In
         scanRegion(gray, w, h, stride, boxes[i].x0, boxes[i].y0, boxes[i].x1, boxes[i].y1, sc, prm, found, perims, st);
     return posePass(found, K, markerSize, out, maxOut, prm, st);
 }
+
+// ---------------- Theo dõi qua các khung hình ----------------
+
+/// Dò quanh chỗ cũ: phần lớn khung hình chỉ dò trong vùng quanh các marker vừa thấy (nhanh gấp vài lần), cứ kFullEvery khung
+/// (hoặc khi chưa thấy marker nào, hoặc vừa hụt marker) mới quét toàn ảnh. Marker bị hụt được tìm lại theo hoa văn (matchMarker).
+/// Marker mất quá kTrackAge lần dò thì bỏ. plan() và scan() phải gọi lần lượt, không chồng nhau.
+class Tracker
+{
+public:
+    static const int kFullEvery = 8, kTrackAge = 10;
+    static const int kMissFull = 2;   // vừa hụt marker thì quét toàn ảnh trong chừng này lần dò kế tiếp
+
+    std::vector<Box> boxes;           // vùng cần ảnh ở lần dò này (rỗng khi quét toàn ảnh)
+
+    bool idle() const { return _tracks.empty(); }
+
+    /// Chọn cách dò cho khung hình tới. Trả true nếu quét toàn ảnh, false nếu chỉ dò trong boxes.
+    bool plan(int w, int h)
+    {
+        bool full = _tracks.empty() || (_frame++ % kFullEvery) == 0;
+        for (auto& t : _tracks) if (t.age > 0 && t.age <= kMissFull) full = true;
+        boxes.clear();
+        _w = w; _h = h;
+        if (full) return true;
+        int sc = detail::scaleFor(w);
+        for (auto& t : _tracks) boxes.push_back(trackBox(t.c, w, h, sc, t.vx, t.vy));
+        boxes.resize(mergeBoxes(boxes.data(), (int)boxes.size()));
+        return false;
+    }
+
+    int scan(const uint8_t* gray, int stride, const Intrinsics& K, double markerSize, bool full, Marker* out, int maxOut,
+             const Params& prm = Params())
+    {
+        int n = full ? detect(gray, _w, _h, stride, K, markerSize, out, maxOut, prm)
+                     : detectInBoxes(gray, _w, _h, stride, K, markerSize, boxes.data(), (int)boxes.size(), out, maxOut, prm);
+        int sc = detail::scaleFor(_w);
+        std::vector<Marker> again;
+        for (auto& t : _tracks)
+        {
+            bool seen = false;
+            for (int i = 0; i < n; i++) if (out[i].id == t.id) seen = true;
+            if (seen) continue;
+            // Mất càng lâu thì thẻ có thể đã đi càng xa: vùng tìm nới dần theo số lần hụt.
+            Box b = trackBox(t.c, _w, _h, sc, t.vx * (1 + t.age), t.vy * (1 + t.age));
+            if (full) { int m = 40 * std::min(t.age, 4); b = { std::max(0, b.x0 - m), std::max(0, b.y0 - m), std::min(_w, b.x1 + m), std::min(_h, b.y1 + m) }; }
+            else b = trackBox(t.c, _w, _h, sc, t.vx, t.vy);
+            Marker m;
+            if (matchMarker(gray, _w, _h, stride, t.c, t.id, b, prm, m)) again.push_back(m);
+        }
+        if (!again.empty())
+        {
+            Stats& st = lastStats();
+            int posed = st.posed;
+            int k = detail::posePass(again, K, markerSize, out + n, maxOut - n, prm, st);
+            st.posed = posed + k;
+            matched += k;
+            n += k;
+        }
+        for (auto& t : _tracks) t.age++;
+        for (int i = 0; i < n; i++)
+        {
+            Track* t = nullptr;
+            for (auto& x : _tracks) if (x.id == out[i].id) t = &x;
+            if (!t) { _tracks.push_back(Track{ out[i].id, {}, 0, 0, 0 }); t = &_tracks.back(); }
+            else
+            {
+                float dx = 0, dy = 0;
+                for (int k = 0; k < 4; k++) { dx += (out[i].c[2 * k] - t->c[2 * k]) * 0.25f; dy += (out[i].c[2 * k + 1] - t->c[2 * k + 1]) * 0.25f; }
+                t->vx = dx / t->age; t->vy = dy / t->age;   // age ≥ 1: vừa tăng ở trên
+            }
+            memcpy(t->c, out[i].c, sizeof t->c);
+            t->age = 0;
+        }
+        _tracks.erase(std::remove_if(_tracks.begin(), _tracks.end(), [](const Track& t) { return t.age > kTrackAge; }), _tracks.end());
+        return n;
+    }
+
+    int matched = 0;   // số lần tìm lại được theo hoa văn (chẩn đoán)
+
+    /// Bắt đầu theo dõi một marker từ góc cho trước (kiểm thử).
+    void seed(int id, const float c[8]) { Track t{ id, {}, 0, 0, 0 }; memcpy(t.c, c, sizeof t.c); _tracks.push_back(t); }
+
+private:
+    struct Track { int id; float c[8]; int age; float vx, vy; };
+    std::vector<Track> _tracks;
+    int _frame = 0, _w = 0, _h = 0;
+};
 
 } // namespace aruco

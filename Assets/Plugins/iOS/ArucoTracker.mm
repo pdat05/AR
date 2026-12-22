@@ -31,13 +31,9 @@ static std::vector<uint8_t> sRaw, sGray;
 static int sQuads = 0, sDecoded = 0;
 static std::string sDumpPath;   // khác rỗng: lần dò kế tiếp ghi ảnh xám ra file PGM (chẩn đoán)
 
-// Dò quanh chỗ cũ: phần lớn khung hình chỉ dò trong vùng quanh các marker vừa thấy (nhanh gấp vài lần),
-// cứ kFullEvery khung (hoặc khi chưa thấy marker nào) mới quét toàn ảnh để bắt thẻ mới đưa vào.
-// Marker mất quá kTrackAge lần dò thì bỏ vùng của nó. sTracks chỉ được đọc/ghi khi luồng nền rảnh (sBusy = 0).
-static const int kFullEvery = 8, kTrackAge = 10;
-struct Track { int id; float c[8]; int age; };
-static std::vector<Track> sTracks;
-static int sFrameNo = 0;
+// Theo dõi marker qua các khung hình (chọn quét toàn ảnh hay quét vùng, tìm lại marker bị hụt): xem aruco::Tracker.
+// Chỉ được đọc/ghi khi luồng nền rảnh (sBusy = 0) hoặc từ chính luồng nền.
+static aruco::Tracker sTracker;
 static int sFullCount = 0, sRoiCount = 0;
 static double sFullMs = 0, sRoiMs = 0;
 
@@ -60,20 +56,16 @@ extern "C" int Aruco_Submit(const uint8_t* pixels, int width, int height, int st
     if (sBusy) return 0;
     // Chưa thấy thẻ nào: quét toàn ảnh cách một khung (thẻ mới vẫn được bắt trong ~70 ms) để máy đỡ nóng.
     static bool sIdleSkip = false;
-    if (sTracks.empty() && (sIdleSkip = !sIdleSkip)) return 0;
+    if (sTracker.idle() && (sIdleSkip = !sIdleSkip)) return 0;
     sBusy = 1;
     double tSubmit = NowMs();
-    // Chọn quét toàn ảnh hay chỉ quanh các marker vừa thấy (luồng nền đang rảnh nên đọc sTracks được).
-    bool full = sTracks.empty() || (sFrameNo++ % kFullEvery) == 0;
-    std::vector<aruco::Box> boxes;
+    // Chọn quét toàn ảnh hay chỉ quanh các marker vừa thấy (luồng nền đang rảnh nên gọi được).
+    bool full = sTracker.plan(width, height);
     int rowLo = 0, rowHi = height;
     if (!full)
     {
-        int sc = aruco::detail::scaleFor(width);
-        for (auto& t : sTracks) boxes.push_back(aruco::trackBox(t.c, width, height, sc));
-        boxes.resize(aruco::mergeBoxes(boxes.data(), (int)boxes.size()));
         rowLo = height; rowHi = 0;
-        for (auto& b : boxes) { rowLo = std::min(rowLo, b.y0); rowHi = std::max(rowHi, b.y1); }
+        for (auto& b : sTracker.boxes) { rowLo = std::min(rowLo, b.y0); rowHi = std::max(rowHi, b.y1); }
     }
     // Chép khung hình ngay (bộ đệm của Vuforia chỉ hợp lệ trong khung hình này), xử lý ở luồng nền.
     // Khi chỉ dò vùng thì chỉ chép các hàng ảnh các vùng cần.
@@ -98,25 +90,13 @@ extern "C" int Aruco_Submit(const uint8_t* pixels, int width, int height, int st
                 }
             };
             if (full) toGray(0, height, 0, width);
-            else for (auto& b : boxes) toGray(b.y0, b.y1, b.x0, b.x1);
+            else for (auto& b : sTracker.boxes) toGray(b.y0, b.y1, b.x0, b.x1);
             gray = sGray.data();
             gstride = width;
         }
         aruco::Intrinsics K{ fx, fy, cx, cy };
         aruco::Marker found[kMaxMarkers];
-        int n = full ? aruco::detect(gray, width, height, gstride, K, markerSize, found, kMaxMarkers)
-                     : aruco::detectInBoxes(gray, width, height, gstride, K, markerSize, boxes.data(), (int)boxes.size(), found, kMaxMarkers);
-        // Cập nhật vùng theo dõi: marker vừa thấy lấy góc mới, marker vắng quá kTrackAge lần dò thì bỏ.
-        for (auto& t : sTracks) t.age++;
-        for (int i = 0; i < n; i++)
-        {
-            Track* t = nullptr;
-            for (auto& x : sTracks) if (x.id == found[i].id) t = &x;
-            if (!t) { sTracks.push_back(Track{ found[i].id, {}, 0 }); t = &sTracks.back(); }
-            memcpy(t->c, found[i].c, sizeof t->c);
-            t->age = 0;
-        }
-        sTracks.erase(std::remove_if(sTracks.begin(), sTracks.end(), [](const Track& t) { return t.age > kTrackAge; }), sTracks.end());
+        int n = sTracker.scan(gray, gstride, K, markerSize, full, found, kMaxMarkers);
         std::string dump;
         { std::lock_guard<std::mutex> lk(sMutex); dump.swap(sDumpPath); }
         if (!dump.empty())
