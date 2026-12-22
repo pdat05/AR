@@ -19,6 +19,7 @@ namespace MoleculeAR.AR
     /// Thẻ đang thấy được phủ mặt thẻ ảo (CardFace) che kín marker, như video mẫu.
     /// Trục tọa độ vẽ trên thẻ như OpenCV: X đỏ, Y xanh lá (mép trên), Z xanh dương (pháp tuyến).
     /// </summary>
+    [DefaultExecutionOrder(-50)]   // đặt vị trí thẻ trước khi GameModeManager đặt khung và mô hình, để cả ba cùng một khung hình
     public sealed class ArucoCardTracker : MonoBehaviour
     {
         /// <summary>Cạnh marker in trên thẻ (phần đen), mét.</summary>
@@ -36,7 +37,7 @@ namespace MoleculeAR.AR
         /// chừng này giây, cả cho phần ghép lẫn mặt thẻ ảo, thay vì báo mất sau 0,25 s. Thẻ bị nhấc đi thường
         /// đã chạy (mở khoá) trước khi mất nên không bị giữ lại.
         /// </summary>
-        const float LockedHold = 2f;
+        const float LockedHold = 1f;
 
 #if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
 #if UNITY_IOS
@@ -103,11 +104,14 @@ namespace MoleculeAR.AR
             public CardFace Face;
             public readonly CardPoseFilter Filter = new CardPoseFilter();
             public readonly NewCardGate Gate = new NewCardGate();
+            public readonly float[] Corners = new float[8];   // 4 góc marker của lần đo trước, để nhận ra ảnh trùng
             public float LastSeen => Filter.LastSeen;
         }
 
         Card[] _cards;
         readonly float[] _buf = new float[MaxMarkers * PerMarker];
+        // Thời điểm gửi từng khung hình (theo số khung, vòng 64), để lần đo mang đúng lúc chụp ảnh.
+        readonly float[] _submitTime = new float[64];
         int _lastTag = -1, _fpsCount, _rejected, _ghosts;
         float _fpsStart, _nextLog, _nextThermal;
         Quaternion _lastCamRot;
@@ -153,6 +157,7 @@ namespace MoleculeAR.AR
             if (!Native || !f.HasIntrinsics || Aruco_IsBusy() != 0) return;
             // Máy rất nóng thì dò thưa khung hình hơn để giảm tải CPU; thẻ nằm yên đã được khoá nên không thấy khác.
             if (SubmitEvery > 1 && f.Id % SubmitEvery != 0) return;
+            _submitTime[f.Id % _submitTime.Length] = Time.time;
             Aruco_Submit(f.Pixels, f.Width, f.Height, f.Stride, f.Channels, f.Fx, f.Fy, f.Cx, f.Cy, MarkerMeters, f.Id);
         }
 
@@ -180,13 +185,11 @@ namespace MoleculeAR.AR
                 _fpsCount++;
                 if (now - _fpsStart >= 1f) { FramesPerSecond = _fpsCount; _fpsCount = 0; _fpsStart = now; }
                 if (_hub != null && _hub.TryGetCameraPose(tag, out var camPos, out var camRot))
-                    for (int i = 0; i < n; i++) Apply(i * PerMarker, camPos, camRot, now);
+                    for (int i = 0; i < n; i++) Apply(i * PerMarker, camPos, camRot, Mathf.Min(now, _submitTime[tag % _submitTime.Length]));
             }
 
             bool axes = ShowAxes;
             int visible = 0, locked = 0;
-            // Độ trễ từ lúc chụp tới lúc hiển thị: thời gian dò cộng chừng một khung hình.
-            float latency = LastMs * 0.001f + 0.033f;
             foreach (var c in _cards)
             {
                 bool held = c.Filter.Locked;
@@ -197,9 +200,12 @@ namespace MoleculeAR.AR
                 c.Face.SetVisible(now - c.LastSeen < (held ? LockedHold : FaceHold) && !axes);
                 if (tracked)
                 {
+                    // Ảnh nền đang hiện chụp ở khung hình này, lần đo thì từ ảnh trước đó: bộ lọc bù đúng khoảng chênh.
                     visible++;
                     if (c.Filter.Locked) locked++;
-                    c.T.SetPositionAndRotation(ToUnity(c.Filter.PredictPosition(now, latency)), ToUnity(c.Filter.Rotation));
+                    c.T.SetPositionAndRotation(ToUnity(c.Filter.Display(now, 0f)), ToUnity(c.Filter.Rotation));
+                    // Báo ngay, không đợi LateUpdate của thẻ: khung và mô hình đặt trong khung hình này sẽ khớp với mặt thẻ.
+                    CardRegistry.Instance?.Report(c.Id, true, c.T.position, c.T.rotation);
                 }
             }
             VisibleCount = visible;
@@ -244,7 +250,10 @@ namespace MoleculeAR.AR
         /// </summary>
         float Quality(int o, float err)
         {
-            float q = Mathf.Clamp(Side(o) / 100f, 0.3f, 1f);
+            float side = Side(o);
+            float q = Mathf.Clamp(side / 100f, 0.3f, 1f);
+            // Sai số tính theo cỡ marker: lệch 2 px trên marker 300 px là nhỏ, không được làm thẻ ảo đi chậm lại.
+            err *= 100f / Mathf.Max(100f, side);
             if (_buf[o + 1] > 0.5f) q *= 0.6f;
             return q / (1f + 0.5f * Mathf.Max(0f, err));
         }
@@ -296,13 +305,29 @@ namespace MoleculeAR.AR
             return side * 0.25f;
         }
 
+        /// <summary>Camera chậm hơn khung vẽ thì cùng một ảnh được dò hai lần: 4 góc trùng khít. Ảnh mới luôn có nhiễu.</summary>
+        bool SameImage(Card card, int o)
+        {
+            bool same = true;
+            for (int k = 0; k < 8; k++)
+            {
+                if (Mathf.Abs(card.Corners[k] - _buf[o + 2 + k]) > 1e-3f) same = false;
+                card.Corners[k] = _buf[o + 2 + k];
+            }
+            return same;
+        }
+
+        /// <summary>now: lúc chụp ảnh của lần đo này.</summary>
         void Apply(int o, Vector3 camPos, Quaternion camRot, float now)
         {
             int id = Mathf.RoundToInt(_buf[o]);
             if (id < 0 || id >= _cards.Length) return;
             var card = _cards[id];
-            if (!PassGate(card, o, now)) { _ghosts++; return; }
             var f = card.Filter;
+            // Ảnh trùng mà đưa vào bộ lọc thì vận tốc bị tính bằng 0 rồi gấp đôi, thẻ chạy giật cục.
+            // Ảnh trùng cũng không được tính là lần xác nhận thứ hai của thẻ mới.
+            if (SameImage(card, o)) { f.Touch(now); return; }
+            if (!PassGate(card, o, now)) { _ghosts++; return; }
             var a = Read(o + 10, camPos, camRot);
             var b = Read(o + 23, camPos, camRot);
             bool aOk = a.FacesCamera, bOk = b.FacesCamera && b.Err < 3f;
@@ -330,7 +355,6 @@ namespace MoleculeAR.AR
                 Quality = Quality(o, p.Err),
                 CameraAngularSpeed = CameraAngularSpeed,
             });
-            card.T.SetPositionAndRotation(ToUnity(f.Position), ToUnity(f.Rotation));
         }
 
         // ---------------- Trục tọa độ trên thẻ ----------------

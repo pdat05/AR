@@ -152,6 +152,68 @@ namespace MoleculeAR.Tests
             Assert.AreEqual(g.Position, g.PredictPosition(1.05f, 0.03f));
         }
 
+        /// <summary>
+        /// Học sinh đưa nhanh thẻ đang nằm yên đi 30 cm trong 0,5 s (đỉnh 1,1 m/s): vẽ 60 khung/s, kết quả dò tới sau một khung,
+        /// dropEvery > 0 thì cứ chừng ấy ảnh mất một ảnh vì nhòe. Trả về bước nhảy lớn nhất giữa hai khung và độ lệch lớn nhất.
+        /// </summary>
+        static (float step, float error, float overshoot) FastMove(int dropEvery)
+        {
+            const float frame = 1f / 60f, dist = 0.3f, dur = 0.5f;
+            float X(float t)
+            {
+                float s = Math.Max(0f, Math.Min(1f, (t - 1f) / dur));
+                return dist * s * s * s * (10f - 15f * s + 6f * s * s);
+            }
+            var f = new CardPoseFilter();
+            var rng = new Random(10);
+            float step = 0f, error = 0f, over = 0f, prev = 0f;
+            for (int k = 1; k < 150; k++)
+            {
+                float now = k * frame, shot = now - frame;
+                bool lost = dropEvery > 0 && shot > 1f && shot < 1f + dur && k % dropEvery == 0;
+                if (!lost) f.Add(M(new Vector3(X(shot), 0f, 0.3f) + Noise(rng, 0.001f), shot));
+                float x = f.Display(now, 0f).X;
+                if (now > 1f)
+                {
+                    step = Math.Max(step, Math.Abs(x - prev));
+                    error = Math.Max(error, Math.Abs(x - X(now)));
+                    over = Math.Max(over, x - dist);
+                }
+                prev = x;
+            }
+            return (step, error, over);
+        }
+
+        [Test]
+        public void FastMovedCardDoesNotFreezeAndJump()
+        {
+            var (step, error, over) = FastMove(0);   // thẻ thật đi tối đa 1,9 cm mỗi khung
+            Assert.Less(step, 0.035f, "thẻ ảo không được nhảy cóc");
+            Assert.Less(error, 0.04f, "thẻ ảo không được tụt lại quá 4 cm");
+            Assert.Less(over, 0.02f, "dừng tay thì thẻ ảo không vọt quá 2 cm");
+        }
+
+        [Test]
+        public void FastMovedCardSurvivesBlurredFrames()
+        {
+            var (step, error, _) = FastMove(3);   // cứ ba ảnh mất một
+            Assert.Less(step, 0.04f);
+            Assert.Less(error, 0.05f);
+        }
+
+        [Test]
+        public void RandomFarJumpsStayRejectedWhileStill()
+        {
+            var f = new CardPoseFilter();
+            var rng = new Random(11);
+            float t = Rest(f, Vector3.Zero, 0f, 1f, rng);
+            // Hai lần đo sai liên tiếp về hai phía ngược nhau: không phải thẻ bị dời.
+            Assert.IsFalse(f.Add(M(new Vector3(0.05f, 0f, 0f), t)));
+            Assert.IsFalse(f.Add(M(new Vector3(-0.05f, 0f, 0f), t + Dt)));
+            Assert.IsTrue(f.Locked);
+            Assert.Less(f.Position.Length(), 0.003f);
+        }
+
         [Test]
         public void RotationNoiseIsDampedWhenLocked()
         {
