@@ -173,7 +173,7 @@ namespace MoleculeAR.Game
             art_rt.anchorMin = art_rt.anchorMax = new Vector2(1, 1); art_rt.pivot = new Vector2(1, 1); art_rt.anchoredPosition = new Vector2(20, 10);
             bool tutorial = next != null && ProgressStore.OfferTutorial;
             UIFactory.Label(hero.transform, tutorial ? "BẮT ĐẦU TỪ ĐÂY" : "TIẾP TỤC HỌC", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.85f));
-            var ht = UIFactory.Label(hero.transform, tutorial ? "Làm quen với thẻ AR" : unit != null ? $"Bài {unit.No}. {unit.Title}" : "Đã học xong Chương\u00a03", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
+            var ht = UIFactory.Label(hero.transform, tutorial ? "Làm quen với thẻ\u00a0AR" : unit != null ? $"Bài {unit.No}. {unit.Title}" : "Đã học xong Chương\u00a03", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
             ht.margin = new Vector4(0, 0, 260, 0);
             UIFactory.Label(hero.transform, tutorial ? "8 bước ngắn với thẻ Na, Cl và Mg" : unit != null ? book.Node(next).Title : "Ôn lại bất cứ lúc nào", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
             if (!tutorial) // hướng dẫn không tính vào số phần của SGK
@@ -189,10 +189,7 @@ namespace MoleculeAR.Game
             hb.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = UIFactory.Primary;
             if (tutorial)
             {
-                var skip = UIFactory.Button(hero.transform, $"Bỏ qua, vào Bài {unit.No}",
-                    () => { ProgressStore.TutorialSettled = true; OpenNode(next); }, ButtonStyle.Ghost, UIFactory.FontSmall, 100);
-                skip.name = "SkipTutorial";
-                skip.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = Color.white;
+                SkipButton(hero.transform, $"Bỏ qua, vào Bài {unit.No}", () => { ProgressStore.TutorialSettled = true; OpenNode(next); });
             }
 
             // Lưới chế độ học.
@@ -210,6 +207,24 @@ namespace MoleculeAR.Game
             Tile(grid, "redo", UIFactory.OrangeSoft, UIFactory.Orange, "Ôn tập",
                 toReview > 0 ? $"{toReview} câu cần ôn" : "Chưa có câu nào cần ôn", () => Show("review"));
             Tile(grid, "path", UIFactory.PurpleSoft, UIFactory.Purple, "Lộ trình", $"{book.Units.Count} bài · Chương 3 SGK", () => Show("path"));
+        }
+
+        /// <summary>Nút phụ trong ô xanh: nền xanh nhạt có viền và mũi tên, nhìn ra là nút mà không lấn nút trắng ở trên.</summary>
+        static void SkipButton(Transform parent, string text, Action onClick)
+        {
+            UIFactory.Size(UIFactory.Empty(parent, "Gap"), 6, 6); // đáy đậm của nút trắng ăn mất một phần khoảng cách
+            var btn = UIFactory.Button(parent, "", onClick, ButtonStyle.Ghost, UIFactory.FontSmall, 116);
+            btn.name = "SkipTutorial";
+            btn.transform.Find("Label").gameObject.SetActive(false);
+            btn.GetComponent<Image>().color = Color.Lerp(UIFactory.Primary, Color.white, 0.75f); // viền
+            var face = UIFactory.Box(btn.transform, "Face", Color.Lerp(UIFactory.Primary, Color.white, 0.15f), 40);
+            UIFactory.Anchor(face.rectTransform, 0, 0, 1, 1, 5);
+            var h = UIFactory.Horizontal(face.rectTransform, 4, 0, false);
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childForceExpandHeight = false;
+            UIFactory.Label(face.transform, text, UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Center, Color.white);
+            Chevron(face.transform, 90, Color.white);
+            face.transform.Find("Chevron/Arrow").localScale = Vector3.one * 0.7f; // cho vừa cỡ chữ nhỏ
         }
 
         static void Tile(Transform parent, string icon, Color bg, Color fg, string title, string desc, Action onClick)
