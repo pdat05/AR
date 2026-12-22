@@ -102,12 +102,13 @@ namespace MoleculeAR.AR
             public GameObject Gizmo;
             public CardFace Face;
             public readonly CardPoseFilter Filter = new CardPoseFilter();
+            public readonly NewCardGate Gate = new NewCardGate();
             public float LastSeen => Filter.LastSeen;
         }
 
         Card[] _cards;
         readonly float[] _buf = new float[MaxMarkers * PerMarker];
-        int _lastTag = -1, _fpsCount, _rejected;
+        int _lastTag = -1, _fpsCount, _rejected, _ghosts;
         float _fpsStart, _nextLog, _nextThermal;
         Quaternion _lastCamRot;
         bool _haveCamRot;
@@ -210,7 +211,7 @@ namespace MoleculeAR.AR
                 Aruco_Stats(out int quads, out int decoded);
                 Aruco_ScanInfo(out int fullN, out int roiN, out float fullMs, out float roiMs);
                 var cam = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
-                Debug.Log($"[Aruco] {FramesPerSecond} lần dò/s · {LastMs:0.0} ms · tứ giác {quads} · đọc mã {decoded} · pose {n} · bỏ {_rejected}" +
+                Debug.Log($"[Aruco] {FramesPerSecond} lần dò/s · {LastMs:0.0} ms · tứ giác {quads} · đọc mã {decoded} · pose {n} · bỏ {_rejected} · chưa xác nhận {_ghosts}" +
                           $" · lọc bỏ {_cards.Sum(c => c.Filter.Rejected)} · khoá {locked} · máy xoay {CameraAngularSpeed:0}°/s" +
                           $" · quét toàn ảnh {fullN} lần {fullMs:0.0} ms, quét vùng {roiN} lần {roiMs:0.0} ms · thấy " +
                           (visible == 0 ? "0" : string.Join(", ", _cards.Where(c => now - c.LastSeen < LostAfter)
@@ -243,16 +244,8 @@ namespace MoleculeAR.AR
         /// </summary>
         float Quality(int o, float err)
         {
-            var R = _buf;
-            float side = 0f;
-            for (int k = 0; k < 4; k++)
-            {
-                int a = o + 2 + 2 * k, b = o + 2 + 2 * ((k + 1) % 4);
-                side += Mathf.Sqrt((R[a] - R[b]) * (R[a] - R[b]) + (R[a + 1] - R[b + 1]) * (R[a + 1] - R[b + 1]));
-            }
-            side *= 0.25f;
-            float q = Mathf.Clamp(side / 100f, 0.3f, 1f);
-            if (R[o + 1] > 0.5f) q *= 0.6f;
+            float q = Mathf.Clamp(Side(o) / 100f, 0.3f, 1f);
+            if (_buf[o + 1] > 0.5f) q *= 0.6f;
             return q / (1f + 0.5f * Mathf.Max(0f, err));
         }
 
@@ -282,11 +275,33 @@ namespace MoleculeAR.AR
             return c;
         }
 
+        /// <summary>Thẻ mới phải được xác nhận trước khi hiện, để hoa văn đọc nhầm không thành thẻ ma (NewCardGate).</summary>
+        bool PassGate(Card card, int o, float now)
+        {
+            float x = 0f, y = 0f;
+            for (int k = 0; k < 4; k++) { x += _buf[o + 2 + 2 * k] * 0.25f; y += _buf[o + 3 + 2 * k] * 0.25f; }
+            return card.Gate.Accept(Mathf.RoundToInt(_buf[o + 1]), _buf[o + 22], x, y, Side(o), now);
+        }
+
+        /// <summary>Cạnh trung bình của marker trên ảnh, pixel.</summary>
+        float Side(int o)
+        {
+            var R = _buf;
+            float side = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                int a = o + 2 + 2 * k, b = o + 2 + 2 * ((k + 1) % 4);
+                side += Mathf.Sqrt((R[a] - R[b]) * (R[a] - R[b]) + (R[a + 1] - R[b + 1]) * (R[a + 1] - R[b + 1]));
+            }
+            return side * 0.25f;
+        }
+
         void Apply(int o, Vector3 camPos, Quaternion camRot, float now)
         {
             int id = Mathf.RoundToInt(_buf[o]);
             if (id < 0 || id >= _cards.Length) return;
             var card = _cards[id];
+            if (!PassGate(card, o, now)) { _ghosts++; return; }
             var f = card.Filter;
             var a = Read(o + 10, camPos, camRot);
             var b = Read(o + 23, camPos, camRot);
