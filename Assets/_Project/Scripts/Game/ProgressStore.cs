@@ -14,6 +14,7 @@ namespace MoleculeAR.Game
         const string Key = "progress.v1";
         /// <summary>Tiến độ chế độ học theo SGK (bài 10–12).</summary>
         const string LessonKey = "progress.v2";
+        const string TutorialKey = "tutorial.settled";
 
         static Dictionary<string, int> _taskStars;
         static Dictionary<string, bool> _answers;
@@ -36,6 +37,16 @@ namespace MoleculeAR.Game
                 return _lessonProgress;
             }
         }
+
+        /// <summary>Đã làm xong hoặc đã chọn bỏ qua hướng dẫn dùng thẻ. Xoá tiến độ thì hướng dẫn hiện lại từ đầu.</summary>
+        public static bool TutorialSettled
+        {
+            get => PlayerPrefs.GetInt(TutorialKey, 0) == 1;
+            set { PlayerPrefs.SetInt(TutorialKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Trang chủ mời làm hướng dẫn trước Bài 10: người học mới, chưa xong phần nào và chưa làm hay bỏ qua hướng dẫn.</summary>
+        public static bool OfferTutorial => !TutorialSettled && Lessons.NodesDone.Count == 0;
 
         public static void SaveLessons()
         {
@@ -175,6 +186,7 @@ namespace MoleculeAR.Game
         {
             PlayerPrefs.DeleteKey(Key);
             PlayerPrefs.DeleteKey(LessonKey);
+            PlayerPrefs.DeleteKey(TutorialKey);
             PlayerPrefs.Save();
             _lessonProgress = null;
             _taskStars = null;
