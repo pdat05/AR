@@ -16,7 +16,6 @@ namespace MoleculeAR.Game
     /// </summary>
     public sealed class TutorialScreen : MonoBehaviour
     {
-        const string InvitedKey = "tutorial.invited";
         const float Margin = 36;
         /// <summary>Khoảng cách máy – bàn dùng để tính cỡ khung mờ thứ nhất, mét.</summary>
         const float ViewDistance = 0.35f;
@@ -61,13 +60,6 @@ namespace MoleculeAR.Game
         /// <summary>Bước đang làm, tính từ 0; -1 khi đang ở khung chuẩn bị hoặc đã xong.</summary>
         int _step = -1;
         bool _detailsOpened;
-
-        /// <summary>Đã mời làm hướng dẫn lần nào trên máy này chưa (Menu chỉ tự mời một lần).</summary>
-        public static bool Invited
-        {
-            get => PlayerPrefs.GetInt(InvitedKey, 0) == 1;
-            set { PlayerPrefs.SetInt(InvitedKey, value ? 1 : 0); PlayerPrefs.Save(); }
-        }
 
         // ---------------- Dựng màn hình ----------------
 
@@ -164,6 +156,7 @@ namespace MoleculeAR.Game
 
         void Finish()
         {
+            ProgressStore.TutorialSettled = true; // trang chủ chuyển sang Bài 10
             _step = -1;
             _top.gameObject.SetActive(false);
             _overlay.Clear();

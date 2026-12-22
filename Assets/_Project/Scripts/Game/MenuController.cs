@@ -43,7 +43,6 @@ namespace MoleculeAR.Game
             Show(AppSession.MenuPage);
             if (Notice != null) Toast(Notice);
             Notice = null;
-            InviteTutorial();
         }
 
         // ---------------- Thanh điều hướng ----------------
@@ -159,7 +158,7 @@ namespace MoleculeAR.Game
             UIFactory.Label(chip.rectTransform, ProgressStore.Lessons.TotalStars.ToString(), UIFactory.FontH3, Weight.Black, TextAlignmentOptions.Center);
             chip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // Ô "Tiếp tục học".
+            // Ô lớn: người học mới thì làm hướng dẫn trước, còn lại là "Tiếp tục học".
             var book = GameData.Lessons;
             var progress = ProgressStore.Lessons;
             int total = book.Nodes.Count(), done = book.Nodes.Count(n => progress.NodesDone.Contains(n.Id));
@@ -172,16 +171,29 @@ namespace MoleculeAR.Game
             art.GetComponent<LayoutElement>().ignoreLayout = true;
             var art_rt = (RectTransform)art.transform;
             art_rt.anchorMin = art_rt.anchorMax = new Vector2(1, 1); art_rt.pivot = new Vector2(1, 1); art_rt.anchoredPosition = new Vector2(20, 10);
-            UIFactory.Label(hero.transform, "TIẾP TỤC HỌC", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.85f));
-            var ht = UIFactory.Label(hero.transform, unit != null ? $"Bài {unit.No}. {unit.Title}" : "Đã học xong Chương\u00a03", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
+            bool tutorial = next != null && ProgressStore.OfferTutorial;
+            UIFactory.Label(hero.transform, tutorial ? "BẮT ĐẦU TỪ ĐÂY" : "TIẾP TỤC HỌC", UIFactory.FontTiny, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.85f));
+            var ht = UIFactory.Label(hero.transform, tutorial ? "Làm quen với thẻ AR" : unit != null ? $"Bài {unit.No}. {unit.Title}" : "Đã học xong Chương\u00a03", UIFactory.FontH2, Weight.Black, TextAlignmentOptions.Left, Color.white);
             ht.margin = new Vector4(0, 0, 260, 0);
-            UIFactory.Label(hero.transform, unit != null ? book.Node(next).Title : "Ôn lại bất cứ lúc nào", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
-            var bar = UIFactory.ProgressBar(hero.transform, new Color(1, 1, 1, 0.3f), Color.white, 34);
-            SetProgress(bar, (float)done / total);
-            UIFactory.Label(hero.transform, $"{done}/{total} phần đã xong", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
-            var hb = UIFactory.Button(hero.transform, next == null ? "XEM LỘ TRÌNH" : done == 0 ? "BẮT ĐẦU" : "HỌC TIẾP",
-                () => { if (next == null) Show("path"); else OpenNode(next); }, ButtonStyle.White, UIFactory.FontButton, 150);
+            UIFactory.Label(hero.transform, tutorial ? "8 bước ngắn với thẻ Na, Cl và Mg" : unit != null ? book.Node(next).Title : "Ôn lại bất cứ lúc nào", UIFactory.FontSmall, Weight.Bold, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
+            if (!tutorial) // hướng dẫn không tính vào số phần của SGK
+            {
+                var bar = UIFactory.ProgressBar(hero.transform, new Color(1, 1, 1, 0.3f), Color.white, 34);
+                SetProgress(bar, (float)done / total);
+                UIFactory.Label(hero.transform, $"{done}/{total} phần đã xong", UIFactory.FontSmall, Weight.Black, TextAlignmentOptions.Left, new Color(1, 1, 1, 0.92f));
+            }
+            var hb = UIFactory.Button(hero.transform, tutorial ? "LÀM THỬ" : next == null ? "XEM LỘ TRÌNH" : done == 0 ? "BẮT ĐẦU" : "HỌC TIẾP",
+                () => { if (tutorial) Go(AppSession.Mode.Tutorial, null); else if (next == null) Show("path"); else OpenNode(next); },
+                ButtonStyle.White, UIFactory.FontButton, 150);
+            hb.name = "HeroButton";
             hb.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = UIFactory.Primary;
+            if (tutorial)
+            {
+                var skip = UIFactory.Button(hero.transform, $"Bỏ qua, vào Bài {unit.No}",
+                    () => { ProgressStore.TutorialSettled = true; OpenNode(next); }, ButtonStyle.Ghost, UIFactory.FontSmall, 100);
+                skip.name = "SkipTutorial";
+                skip.transform.Find("Label").GetComponent<TextMeshProUGUI>().color = Color.white;
+            }
 
             // Lưới chế độ học.
             UIFactory.Label(_page, "Chế độ học", UIFactory.FontH2, Weight.Black);
@@ -518,7 +530,7 @@ namespace MoleculeAR.Game
         void ConfirmReset()
         {
             UIFactory.Dialog(_canvas.transform, "Xoá tiến độ học tập?",
-                body => Paragraph(body, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Cỡ chữ vẫn giữ nguyên."),
+                body => Paragraph(body, "Sao, các phần đã học và danh sách Ôn tập sẽ bị xoá, không lấy lại được. Trang chủ sẽ mời làm lại hướng dẫn. Cỡ chữ vẫn giữ nguyên."),
                 ("XOÁ", ButtonStyle.Red, () =>
                 {
                     ResultLogger.Clear();
@@ -527,19 +539,6 @@ namespace MoleculeAR.Game
                     Toast("Đã xoá tiến độ học tập.");
                 }),
                 ("HUỶ", ButtonStyle.White, null));
-        }
-
-        // ---------------- Mời làm hướng dẫn ----------------
-
-        /// <summary>Lần đầu mở app thì mời làm hướng dẫn, chỉ mời một lần; làm lại được từ Cài đặt.</summary>
-        void InviteTutorial()
-        {
-            if (TutorialScreen.Invited) return;
-            TutorialScreen.Invited = true;
-            UIFactory.Dialog(_canvas.transform, "Làm quen với thẻ AR",
-                body => Paragraph(body, "Làm thử 8 bước ngắn với thẻ Na, Mg và Cl trên bàn: đặt thẻ, ghép, tách và cất thẻ. Em có thể làm lại bất cứ lúc nào trong Cài đặt."),
-                ("LÀM THỬ", ButtonStyle.Green, () => Go(AppSession.Mode.Tutorial, null)),
-                ("ĐỂ SAU", ButtonStyle.White, null));
         }
 
         static void Paragraph(Transform parent, string text) =>
